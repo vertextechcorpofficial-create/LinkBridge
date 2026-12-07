@@ -318,7 +318,7 @@ export default function VerifyIdentityClient({
                                 {govIdStatus === "rejected" && getRejectionNote("gov_id") && (
                                     <div className="rounded-lg p-3 text-xs bg-destructive/10 border border-destructive/20 text-destructive flex items-start gap-2">
                                         <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
-                                        <div>
+                                        <div className="min-w-0 flex-1 [overflow-wrap:anywhere] break-words">
                                             <span className="font-semibold">Reviewer Feedback: </span>
                                             {getRejectionNote("gov_id")}
                                         </div>
@@ -400,7 +400,7 @@ export default function VerifyIdentityClient({
                                 {addressStatus === "rejected" && getRejectionNote("address") && (
                                     <div className="rounded-lg p-3 text-xs bg-destructive/10 border border-destructive/20 text-destructive flex items-start gap-2">
                                         <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
-                                        <div>
+                                        <div className="min-w-0 flex-1 [overflow-wrap:anywhere] break-words">
                                             <span className="font-semibold">Reviewer Feedback: </span>
                                             {getRejectionNote("address")}
                                         </div>

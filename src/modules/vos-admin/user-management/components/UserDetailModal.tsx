@@ -2,6 +2,7 @@
 "use client";
 
 import React, { useState } from "react";
+import { toast } from "sonner";
 import {
   Dialog,
   DialogContent,
@@ -37,12 +38,13 @@ interface Props {
   user: VsUser | null;
   isOpen: boolean;
   onClose: () => void;
-  onReview: (verificationId: number, status: 'approved' | 'rejected', rejectionNote?: string) => Promise<boolean>;
+  onReview: (verificationIds: number[], status: 'approved' | 'rejected', rejectionNote?: string) => Promise<boolean>;
 }
 
 export function UserDetailModal({ user, isOpen, onClose, onReview }: Props) {
-  const [rejectionNotes, setRejectionNotes] = useState<Record<number, string>>({});
-  const [submitting, setSubmitting] = useState<Record<number, boolean>>({});
+  const [rejectionNote, setRejectionNote] = useState<string>("");
+  const [rejectionError, setRejectionError] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState<boolean>(false);
   const [previewImage, setPreviewImage] = useState<{ url: string; title: string } | null>(null);
 
   if (!user) return null;
@@ -78,35 +80,35 @@ export function UserDetailModal({ user, isOpen, onClose, onReview }: Props) {
     return getImageUrl(img);
   };
 
-  const handleAction = async (verificationId: number, status: 'approved' | 'rejected') => {
-    const note = rejectionNotes[verificationId] || "";
-    if (status === 'rejected' && !note.trim()) {
-      alert("Please provide a rejection note.");
+  const handleAction = async (verificationIds: number[], status: 'approved' | 'rejected') => {
+    if (verificationIds.length === 0) return;
+    if (status === 'rejected' && !rejectionNote.trim()) {
+      const msg = "Please provide a rejection note.";
+      setRejectionError(msg);
+      toast.error(msg);
       return;
     }
 
-    setSubmitting(prev => ({ ...prev, [verificationId]: true }));
-    const success = await onReview(verificationId, status, note);
-    setSubmitting(prev => ({ ...prev, [verificationId]: false }));
+    setRejectionError(null);
+    setSubmitting(true);
+    const success = await onReview(verificationIds, status, rejectionNote);
+    setSubmitting(false);
 
     if (success) {
-      setRejectionNotes(prev => {
-        const copy = { ...prev };
-        delete copy[verificationId];
-        return copy;
-      });
+      setRejectionNote("");
+      setRejectionError(null);
       onClose();
     }
   };
 
   const getVerificationStatus = (user: VsUser): 'pending' | 'approved' | 'rejected' | 'not_submitted' => {
-    const verifs = user.verifications || [];
+    const verifs = (user.verifications || []).filter(v => v.type !== 'mobile_number');
     if (verifs.length === 0) return 'not_submitted';
     if (verifs.some(v => v.status === 'pending')) return 'pending';
     if (verifs.some(v => v.status === 'rejected')) return 'rejected';
     
     const typesPresent = new Set(verifs.filter(v => v.status === 'approved').map(v => v.type));
-    if (typesPresent.has('gov_id') && typesPresent.has('address') && typesPresent.has('mobile_number')) {
+    if (typesPresent.has('gov_id') && typesPresent.has('address')) {
       return 'approved';
     }
     
@@ -117,7 +119,8 @@ export function UserDetailModal({ user, isOpen, onClose, onReview }: Props) {
     return 'not_submitted';
   };
 
-  const verifications = user.verifications || [];
+  const verifications = (user.verifications || []).filter(v => v.type !== 'mobile_number');
+  const pendingVerifications = verifications.filter(v => v.status === 'pending');
   const overallStatus = getVerificationStatus(user);
   const initials = `${user.user_fname?.[0] || ""}${user.user_lname?.[0] || ""}`.toUpperCase() || "US";
 
@@ -407,113 +410,109 @@ export function UserDetailModal({ user, isOpen, onClose, onReview }: Props) {
                             </div>
                           </div>
 
-                          {/* List of files or mobile number verification */}
-                          {v.type === "mobile_number" ? (
-                            <div className="flex items-center justify-between border rounded-xl p-3 bg-card hover:bg-muted/30 transition-colors">
-                              <div className="flex items-center gap-3">
-                                <div className="p-2 rounded-lg bg-primary/10 text-primary">
-                                  <Phone className="h-4 w-4" />
-                                </div>
-                                <div>
-                                  <div className="text-[10px] text-muted-foreground uppercase font-semibold">Verified Mobile Number</div>
-                                  <div className="font-mono font-bold text-foreground text-sm mt-0.5">
-                                    {v.mobile_number || user.user_contact || "No phone number recorded"}
-                                  </div>
-                                </div>
-                              </div>
-                              <Badge variant="outline" className="text-[10px] bg-emerald-500/10 text-emerald-600 border-emerald-500/20 px-2 py-0.5">
-                                SMS Verified
-                              </Badge>
-                            </div>
-                          ) : (
-                            <div className="space-y-3">
-                              {attachments.length === 0 ? (
-                                <div className="text-xs text-muted-foreground italic">No image file attachments.</div>
-                              ) : (
-                                attachments.map((attach, idx) => (
-                                  <div key={idx} className="flex items-center justify-between border rounded-xl p-3 bg-card hover:bg-muted/30 transition-colors">
-                                    <div className="flex items-center gap-3">
-                                      <div className="p-2 rounded-lg bg-primary/10 text-primary">
-                                        <FileText className="h-4 w-4" />
-                                      </div>
-                                      <div>
-                                        <div className="font-bold text-foreground text-xs">{attach.name}</div>
-                                        <div className="text-[10px] text-muted-foreground flex items-center gap-2 mt-0.5">
-                                          <Badge variant="outline" className="text-[9px] px-1 py-0">{attach.type}</Badge>
-                                        </div>
+                          {/* List of files */}
+                          <div className="space-y-3">
+                            {attachments.length === 0 ? (
+                              <div className="text-xs text-muted-foreground italic">No image file attachments.</div>
+                            ) : (
+                              attachments.map((attach, idx) => (
+                                <div key={idx} className="flex items-center justify-between border rounded-xl p-3 bg-card hover:bg-muted/30 transition-colors">
+                                  <div className="flex items-center gap-3">
+                                    <div className="p-2 rounded-lg bg-primary/10 text-primary">
+                                      <FileText className="h-4 w-4" />
+                                    </div>
+                                    <div>
+                                      <div className="font-bold text-foreground text-xs">{attach.name}</div>
+                                      <div className="text-[10px] text-muted-foreground flex items-center gap-2 mt-0.5">
+                                        <Badge variant="outline" className="text-[9px] px-1 py-0">{attach.type}</Badge>
                                       </div>
                                     </div>
-                                    <div className="flex items-center gap-2">
-                                      <Button
-                                        variant="outline"
-                                        size="sm"
-                                        onClick={() => setPreviewImage({ url: getImageUrl(attach.uuid), title: attach.name })}
-                                        className="h-7 gap-1 text-[11px]"
-                                      >
-                                        <ExternalLink className="h-3 w-3" />
-                                        Preview
-                                      </Button>
-                                      <a
-                                        href={`${getImageUrl(attach.uuid)}?download`}
-                                        download
-                                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-primary text-primary-foreground text-[11px] font-semibold hover:bg-primary/90 transition-colors h-7"
-                                      >
-                                        <Download className="h-3 w-3" />
-                                        Download
-                                      </a>
-                                    </div>
                                   </div>
-                                ))
-                              )}
-                            </div>
-                          )}
+                                  <div className="flex items-center gap-2">
+                                    <Button
+                                      variant="outline"
+                                      size="sm"
+                                      onClick={() => setPreviewImage({ url: getImageUrl(attach.uuid), title: attach.name })}
+                                      className="h-7 gap-1 text-[11px]"
+                                    >
+                                      <ExternalLink className="h-3 w-3" />
+                                      Preview
+                                    </Button>
+                                    <a
+                                      href={`${getImageUrl(attach.uuid)}?download`}
+                                      download
+                                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-primary text-primary-foreground text-[11px] font-semibold hover:bg-primary/90 transition-colors h-7"
+                                    >
+                                      <Download className="h-3 w-3" />
+                                      Download
+                                    </a>
+                                  </div>
+                                </div>
+                              ))
+                            )}
+                          </div>
 
                           {v.rejection_note && (
                             <div className="p-3 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-900/50 rounded-lg text-red-800 dark:text-red-400 text-xs flex gap-2 items-start">
                               <AlertTriangle className="h-4 w-4 mt-0.5 flex-shrink-0" />
-                              <div>
+                              <div className="min-w-0 flex-1 [overflow-wrap:anywhere] break-words">
                                 <span className="font-semibold">Rejection Note:</span> {v.rejection_note}
-                              </div>
-                            </div>
-                          )}
-
-                          {/* Actions for Admin Review */}
-                          {v.status === 'pending' && (
-                            <div className="border-t pt-4 space-y-3">
-                              <p className="text-[10px] font-bold text-zinc-500 uppercase">Review Action</p>
-                              <div className="flex flex-col gap-2">
-                                <Input
-                                  placeholder="Rejection note (required for rejection)"
-                                  value={rejectionNotes[v.id] || ""}
-                                  onChange={(e) => setRejectionNotes(prev => ({ ...prev, [v.id]: e.target.value }))}
-                                  className="bg-white dark:bg-zinc-900 border dark:border-zinc-700 text-xs"
-                                />
-                                <div className="flex gap-2 justify-end">
-                                  <Button
-                                    variant="destructive"
-                                    size="sm"
-                                    disabled={submitting[v.id]}
-                                    onClick={() => handleAction(v.id, 'rejected')}
-                                    className="flex items-center gap-1.5 text-xs h-8"
-                                  >
-                                    <X className="h-3.5 w-3.5" /> Reject Document
-                                  </Button>
-                                  <Button
-                                    variant="default"
-                                    size="sm"
-                                    disabled={submitting[v.id]}
-                                    onClick={() => handleAction(v.id, 'approved')}
-                                    className="bg-emerald-600 hover:bg-emerald-700 text-white flex items-center gap-1.5 text-xs h-8"
-                                  >
-                                    <Check className="h-3.5 w-3.5" /> Approve Document
-                                  </Button>
-                                </div>
                               </div>
                             </div>
                           )}
                         </div>
                       );
                     })}
+
+                    {/* Unified Review Action for all pending documents */}
+                    {pendingVerifications.length > 0 && (
+                      <div className="border dark:border-zinc-700 rounded-xl p-5 bg-card space-y-3">
+                        <p className="text-[10px] font-bold text-zinc-500 uppercase">Review Action</p>
+                        <div className="flex flex-col gap-2">
+                          <Input
+                            placeholder="Rejection note (required for rejection)"
+                            value={rejectionNote}
+                            onChange={(e) => {
+                              setRejectionNote(e.target.value);
+                              if (rejectionError && e.target.value.trim()) {
+                                setRejectionError(null);
+                              }
+                            }}
+                            className={`bg-white dark:bg-zinc-900 border text-xs ${
+                              rejectionError
+                                ? "border-red-500 focus-visible:ring-red-500"
+                                : "dark:border-zinc-700"
+                            }`}
+                          />
+                          {rejectionError && (
+                            <p className="text-xs text-red-600 dark:text-red-400 flex items-center gap-1.5">
+                              <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
+                              {rejectionError}
+                            </p>
+                          )}
+                          <div className="flex gap-2 justify-end">
+                            <Button
+                              variant="destructive"
+                              size="sm"
+                              disabled={submitting}
+                              onClick={() => handleAction(pendingVerifications.map(v => v.id), 'rejected')}
+                              className="flex items-center gap-1.5 text-xs h-8"
+                            >
+                              <X className="h-3.5 w-3.5" /> Reject Documents
+                            </Button>
+                            <Button
+                              variant="default"
+                              size="sm"
+                              disabled={submitting}
+                              onClick={() => handleAction(pendingVerifications.map(v => v.id), 'approved')}
+                              className="bg-emerald-600 hover:bg-emerald-700 text-white flex items-center gap-1.5 text-xs h-8"
+                            >
+                              <Check className="h-3.5 w-3.5" /> Approve Documents
+                            </Button>
+                          </div>
+                        </div>
+                      </div>
+                    )}
                   </div>
                 )}
               </TabsContent>

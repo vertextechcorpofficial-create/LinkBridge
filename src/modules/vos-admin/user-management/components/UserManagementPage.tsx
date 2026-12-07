@@ -41,8 +41,8 @@ export function UserManagementPage() {
     setDetailOpen(true);
   };
 
-  const handleReviewDocument = async (verificationId: number, status: 'approved' | 'rejected', rejectionNote?: string) => {
-    const success = await reviewIdentity(verificationId, status, rejectionNote);
+  const handleReviewDocument = async (verificationIds: number[], status: 'approved' | 'rejected', rejectionNote?: string) => {
+    const success = await reviewIdentity(verificationIds, status, rejectionNote);
     if (success) {
       loadData();
     }
@@ -50,13 +50,13 @@ export function UserManagementPage() {
   };
 
   const getVerificationStatus = (user: VsUser): 'pending' | 'approved' | 'rejected' | 'not_submitted' => {
-    const verifs = user.verifications || [];
+    const verifs = (user.verifications || []).filter(v => v.type !== 'mobile_number');
     if (verifs.length === 0) return 'not_submitted';
     if (verifs.some(v => v.status === 'pending')) return 'pending';
     if (verifs.some(v => v.status === 'rejected')) return 'rejected';
     
     const typesPresent = new Set(verifs.filter(v => v.status === 'approved').map(v => v.type));
-    if (typesPresent.has('gov_id') && typesPresent.has('address') && typesPresent.has('mobile_number')) {
+    if (typesPresent.has('gov_id') && typesPresent.has('address')) {
       return 'approved';
     }
     

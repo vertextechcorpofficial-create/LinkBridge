@@ -126,6 +126,26 @@ export async function POST(req: NextRequest) {
       }
     }
 
+    if (verification && verification.user_id && status === "rejected") {
+      try {
+        const noteText = typeof rejectionNote === "string" && rejectionNote.trim()
+          ? ` Reason: ${rejectionNote.trim()}`
+          : "";
+        await createNotification({
+          event_type: "identity_verification_rejected",
+          recipient_user_id: verification.user_id,
+          entity_type: "user",
+          entity_id: verification.user_id,
+          category: "System Activity",
+          title: "Identity Documents Rejected",
+          message: `Your identity verification documents were rejected.${noteText}`,
+          action_url: "/linkbridge/freelancer/verify-identity",
+        });
+      } catch (notifErr) {
+        console.warn("Failed to create rejection notification:", notifErr);
+      }
+    }
+
     // The review is already committed, so a failed log is reported as a warning
     // rather than an error that would invite a second review.
     try {

@@ -2,6 +2,7 @@
 "use client";
 
 import React, { useState } from "react";
+import { toast } from "sonner";
 import {
   Dialog,
   DialogContent,
@@ -42,6 +43,7 @@ interface Props {
 
 export function UserDetailModal({ user, isOpen, onClose, onReview }: Props) {
   const [rejectionNote, setRejectionNote] = useState<string>("");
+  const [rejectionError, setRejectionError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState<boolean>(false);
   const [previewImage, setPreviewImage] = useState<{ url: string; title: string } | null>(null);
 
@@ -81,16 +83,20 @@ export function UserDetailModal({ user, isOpen, onClose, onReview }: Props) {
   const handleAction = async (verificationIds: number[], status: 'approved' | 'rejected') => {
     if (verificationIds.length === 0) return;
     if (status === 'rejected' && !rejectionNote.trim()) {
-      alert("Please provide a rejection note.");
+      const msg = "Please provide a rejection note.";
+      setRejectionError(msg);
+      toast.error(msg);
       return;
     }
 
+    setRejectionError(null);
     setSubmitting(true);
     const success = await onReview(verificationIds, status, rejectionNote);
     setSubmitting(false);
 
     if (success) {
       setRejectionNote("");
+      setRejectionError(null);
       onClose();
     }
   };
@@ -466,9 +472,24 @@ export function UserDetailModal({ user, isOpen, onClose, onReview }: Props) {
                           <Input
                             placeholder="Rejection note (required for rejection)"
                             value={rejectionNote}
-                            onChange={(e) => setRejectionNote(e.target.value)}
-                            className="bg-white dark:bg-zinc-900 border dark:border-zinc-700 text-xs"
+                            onChange={(e) => {
+                              setRejectionNote(e.target.value);
+                              if (rejectionError && e.target.value.trim()) {
+                                setRejectionError(null);
+                              }
+                            }}
+                            className={`bg-white dark:bg-zinc-900 border text-xs ${
+                              rejectionError
+                                ? "border-red-500 focus-visible:ring-red-500"
+                                : "dark:border-zinc-700"
+                            }`}
                           />
+                          {rejectionError && (
+                            <p className="text-xs text-red-600 dark:text-red-400 flex items-center gap-1.5">
+                              <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
+                              {rejectionError}
+                            </p>
+                          )}
                           <div className="flex gap-2 justify-end">
                             <Button
                               variant="destructive"

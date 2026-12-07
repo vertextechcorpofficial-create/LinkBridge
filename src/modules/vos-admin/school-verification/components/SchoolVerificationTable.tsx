@@ -27,6 +27,13 @@ import { SchoolVerificationRecord } from "../types";
 import { SchoolVerificationStatusBadge } from "./SchoolVerificationStatusBadge";
 import { formatPHDate } from "../services/schoolVerification.helpers";
 import { motion, AnimatePresence } from "framer-motion";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 
 interface SchoolVerificationTableProps {
   records: SchoolVerificationRecord[];
@@ -53,7 +60,7 @@ export const SchoolVerificationTable: React.FC<SchoolVerificationTableProps> = (
   onSelectSchool,
 }) => {
   const [currentPage, setCurrentPage] = useState<number>(1);
-  const pageSize = 8;
+  const [pageSize, setPageSize] = useState<number>(8);
 
   if (loading) {
     return (
@@ -289,7 +296,28 @@ export const SchoolVerificationTable: React.FC<SchoolVerificationTableProps> = (
           </span>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-3">
+          <div className="flex items-center gap-1.5">
+            <span className="text-xs font-medium">Rows per page</span>
+            <Select
+              value={`${pageSize}`}
+              onValueChange={(value) => {
+                setPageSize(Number(value));
+                setCurrentPage(1);
+              }}
+            >
+              <SelectTrigger className="h-7 w-[64px] rounded-lg text-xs" aria-label="Rows per page">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent side="top">
+                {[8, 10, 25, 50].map((size) => (
+                  <SelectItem key={size} value={`${size}`}>
+                    {size}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
           <span className="text-xs font-medium mr-2">
             Page {validPage} of {totalPages}
           </span>

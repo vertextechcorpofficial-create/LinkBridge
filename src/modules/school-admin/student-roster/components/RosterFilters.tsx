@@ -2,7 +2,7 @@
 
 import React from 'react';
 import { VsSchoolCourse } from '@/modules/school-admin/types/school-admin.types';
-import { SearchableSelect } from '@/components/ui/searchable-select';
+import { RosterCourseSelect } from './RosterCourseSelect';
 
 interface RosterFiltersProps {
   selectedSchoolYear: string;
@@ -114,7 +114,7 @@ export const RosterFilters: React.FC<RosterFiltersProps> = ({
 
         {/* Course Filter */}
         <div className="w-full sm:w-[220px]">
-          <SearchableSelect
+          <RosterCourseSelect
             options={[
               { value: 'all', label: 'All Courses' },
               ...courses.map((course) => ({

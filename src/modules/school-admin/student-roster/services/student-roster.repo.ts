@@ -17,12 +17,12 @@ export function isAlumniRow(value: unknown): boolean {
 }
 
 function mapStudentRow(item: Record<string, unknown>): VsSchoolStudent {
-  let courseName: string | undefined = undefined;
+  let courseName: string | undefined = item.course_name ? String(item.course_name) : undefined;
   let courseId: number | null = null;
 
   if (item.school_course_id && typeof item.school_course_id === 'object') {
     const courseObj = item.school_course_id as Record<string, unknown>;
-    courseName = courseObj.course_name ? String(courseObj.course_name) : undefined;
+    courseName = courseObj.course_name ? String(courseObj.course_name) : courseName;
     courseId = courseObj.school_course_id ? Number(courseObj.school_course_id) : null;
   } else if (item.school_course_id) {
     courseId = Number(item.school_course_id);
@@ -31,9 +31,22 @@ function mapStudentRow(item: Record<string, unknown>): VsSchoolStudent {
   const rawGpa = item.gpa !== null && item.gpa !== undefined && item.gpa !== '' ? Number(item.gpa) : null;
   const gpa = rawGpa !== null && !isNaN(rawGpa) ? rawGpa : null;
 
+  const rawRank =
+    item.overall_rank !== null && item.overall_rank !== undefined && item.overall_rank !== ''
+      ? Number(item.overall_rank)
+      : item.rank !== null && item.rank !== undefined && item.rank !== ''
+      ? Number(item.rank)
+      : null;
+  const rank = rawRank !== null && !isNaN(rawRank) ? rawRank : null;
+
+  const rawCohort = item.cohort_total !== null && item.cohort_total !== undefined ? Number(item.cohort_total) : undefined;
+  const cohort_total = rawCohort !== undefined && !isNaN(rawCohort) ? rawCohort : undefined;
+
   return {
     ...item,
     gpa,
+    rank,
+    cohort_total,
     course_name: courseName,
     school_course_id: courseId,
   } as VsSchoolStudent;
@@ -67,11 +80,27 @@ export async function fetchStudentsRepo(filter: StudentRosterFilter): Promise<{ 
 
   queryParams.push('sort[]=-created_at');
   queryParams.push('fields=*,school_course_id.school_course_id,school_course_id.course_name');
+  if (filter.limit) {
+    queryParams.push(`limit=${filter.limit}`);
+  }
+  if (filter.page) {
+    queryParams.push(`page=${filter.page}`);
+  }
 
   const queryString = queryParams.join('&');
   const url = `${DIRECTUS_BASE}/items/vs_school_student?${queryString}`;
 
-  const res = await fetch(url, { headers: getHeaders(), cache: "no-store" });
+  // Lightweight distinct-GPA aggregate query for current students only (uses (school_id, is_alumni, gpa) index)
+  const rankUrl =
+    filter.is_alumni !== true
+      ? `${DIRECTUS_BASE}/items/vs_school_student?filter[school_id][_eq]=${filter.school_id}&filter[is_alumni][_eq]=false&filter[gpa][_nnull]=true&groupBy[]=gpa&aggregate[count]=student_id&sort[]=gpa`
+      : null;
+
+  const [res, rankRes] = await Promise.all([
+    fetch(url, { headers: getHeaders(), cache: "no-store" }),
+    rankUrl ? fetch(rankUrl, { headers: getHeaders(), cache: "no-store" }) : Promise.resolve(null),
+  ]);
+
   if (!res.ok) {
     throw new Error(`Failed to fetch student roster: ${res.statusText}`);
   }
@@ -81,7 +110,7 @@ export async function fetchStudentsRepo(filter: StudentRosterFilter): Promise<{ 
 
   const mappedData: VsSchoolStudent[] = rawData.map((item: Record<string, unknown>) => mapStudentRow(item));
 
-  // 1. Sort overall list: lowest GPA at the top, nulls at the bottom
+  // Sort overall list: lowest GPA at the top, nulls at the bottom
   mappedData.sort((a, b) => {
     if (a.gpa !== null && b.gpa !== null) {
       if (a.gpa !== b.gpa) return a.gpa - b.gpa;
@@ -92,34 +121,35 @@ export async function fetchStudentsRepo(filter: StudentRosterFilter): Promise<{ 
     return (a.last_name || '').localeCompare(b.last_name || '');
   });
 
-  // 2. Compute Dense Rank over CURRENT rows only — alumni are never ranked.
-  const rankable = mappedData.filter((s) => !isAlumniRow(s.is_alumni));
-  let currentDenseRank = 1;
-  const withGpaCount = rankable.filter((s) => s.gpa !== null && s.gpa !== undefined).length;
+  // Compute static dense rank map from distinct current-student GPAs
+  const gpaRankMap = new Map<number, number>();
+  let withGpaCount = 0;
 
-  const rankById = new Map<number, number | null>();
-  rankable.forEach((student, index) => {
-    if (student.gpa === null || student.gpa === undefined) {
-      rankById.set(student.student_id, null);
-      return;
-    }
+  if (rankRes && rankRes.ok) {
+    const rankJson = await rankRes.json();
+    const groups: Array<{ gpa?: unknown; count?: { student_id?: unknown } }> = rankJson.data || [];
+    const distinctGpas: number[] = [];
 
-    if (index > 0) {
-      const prev = rankable[index - 1];
-      if (prev.gpa !== null && prev.gpa !== undefined && student.gpa === prev.gpa) {
-        rankById.set(student.student_id, rankById.get(prev.student_id) ?? null);
-      } else {
-        currentDenseRank += 1;
-        rankById.set(student.student_id, currentDenseRank);
+    for (const g of groups) {
+      const numGpa = g.gpa !== null && g.gpa !== undefined && g.gpa !== '' ? Number(g.gpa) : null;
+      if (numGpa !== null && !isNaN(numGpa)) {
+        distinctGpas.push(numGpa);
+        withGpaCount += Number(g.count?.student_id ?? 0) || 0;
       }
-    } else {
-      currentDenseRank = 1;
-      rankById.set(student.student_id, 1);
     }
-  });
+
+    const sortedUniqueGpas = Array.from(new Set(distinctGpas)).sort((a, b) => a - b);
+    sortedUniqueGpas.forEach((gpaVal, idx) => {
+      gpaRankMap.set(gpaVal, idx + 1);
+    });
+  }
 
   mappedData.forEach((student) => {
-    student.rank = rankById.has(student.student_id) ? rankById.get(student.student_id) ?? null : null;
+    if (!isAlumniRow(student.is_alumni) && student.gpa !== null && gpaRankMap.has(student.gpa)) {
+      student.rank = gpaRankMap.get(student.gpa) ?? null;
+    } else {
+      student.rank = null;
+    }
     student.cohort_total = withGpaCount;
   });
 

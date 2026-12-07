@@ -64,7 +64,10 @@ export const StudentRosterLeaderboard: React.FC<StudentRosterLeaderboardProps> =
           currentDenseRank += 1;
         }
       }
-      rankedList.push({ ...student, leaderboard_rank: currentDenseRank });
+      rankedList.push({
+        ...student,
+        leaderboard_rank: typeof student.rank === 'number' ? student.rank : currentDenseRank,
+      });
     }
 
     return rankedList;
@@ -197,7 +200,7 @@ export const StudentRosterLeaderboard: React.FC<StudentRosterLeaderboardProps> =
                     <span>#{rank}</span>
                   </span>
                   <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground bg-muted px-2 py-0.5 rounded-md">
-                    {isGold ? '1st Place' : isSilver ? '2nd Place' : '3rd Place'}
+                    {isGold ? '1st Place' : isSilver ? '2nd Place' : rank === 3 ? '3rd Place' : `Rank #${rank}`}
                   </span>
                 </div>
 

@@ -51,7 +51,7 @@ export function useUsers() {
   }, [abortRead]);
 
   const reviewIdentity = useCallback(async (
-    verificationId: number,
+    verificationIds: number[],
     status: 'approved' | 'rejected',
     rejectionNote?: string
   ): Promise<boolean> => {
@@ -60,7 +60,7 @@ export function useUsers() {
       const res = await fetch('/api/vos-admin/users/verify', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ verificationId, status, rejectionNote }),
+        body: JSON.stringify({ verificationIds, status, rejectionNote }),
       });
       const json = await res.json();
       if (!res.ok) throw new Error(json.error || 'Failed to review verification');

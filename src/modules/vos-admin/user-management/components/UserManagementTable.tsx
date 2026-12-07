@@ -84,13 +84,13 @@ export const UserManagementTable: React.FC<UserManagementTableProps> = ({
   };
 
   const getVerificationStatus = (user: VsUser): 'pending' | 'approved' | 'rejected' | 'not_submitted' => {
-    const verifs = user.verifications || [];
+    const verifs = (user.verifications || []).filter(v => v.type !== 'mobile_number');
     if (verifs.length === 0) return 'not_submitted';
     if (verifs.some(v => v.status === 'pending')) return 'pending';
     if (verifs.some(v => v.status === 'rejected')) return 'rejected';
     
     const typesPresent = new Set(verifs.filter(v => v.status === 'approved').map(v => v.type));
-    if (typesPresent.has('gov_id') && typesPresent.has('address') && typesPresent.has('mobile_number')) {
+    if (typesPresent.has('gov_id') && typesPresent.has('address')) {
       return 'approved';
     }
     
@@ -147,7 +147,7 @@ export const UserManagementTable: React.FC<UserManagementTableProps> = ({
               const rawCompletion = user.role_id === 1 && profileObj
                 ? Number(profileObj.profile_completion_percent || 0)
                 : null;
-              const pendingDocsCount = (user.verifications || []).filter(v => v.status === 'pending').length;
+              const pendingDocsCount = (user.verifications || []).filter(v => v.type !== 'mobile_number' && v.status === 'pending').length;
               const completionPercent = rawCompletion !== null && rawCompletion === 0 && pendingDocsCount > 0
                 ? Math.min(30, pendingDocsCount * 10)
                 : rawCompletion;
@@ -244,7 +244,7 @@ export const UserManagementTable: React.FC<UserManagementTableProps> = ({
                   {/* Actions */}
                   <TableCell className="py-4 pr-6 pl-4 text-right">
                     {(() => {
-                      const hasPendingDocuments = (user.verifications || []).some(v => v.status === 'pending');
+                      const hasPendingDocuments = (user.verifications || []).some(v => v.type !== 'mobile_number' && v.status === 'pending');
                       const isActionableReview = status === 'pending' || hasPendingDocuments;
 
                       return (

@@ -18,22 +18,35 @@ export async function POST(req: NextRequest) {
     const adminId = Number(session.userId);
 
     const body = await req.json();
-    const { verificationId, status, rejectionNote } = body;
+    const { verificationId, verificationIds, status, rejectionNote } = body;
 
-    if (!verificationId || !status) {
-      return NextResponse.json({ error: "Missing verificationId or status" }, { status: 400 });
+    const targetIds: number[] = Array.isArray(verificationIds) && verificationIds.length > 0
+      ? verificationIds.map((id: unknown) => Number(id)).filter((id: number) => Number.isFinite(id) && id > 0)
+      : verificationId
+        ? [Number(verificationId)]
+        : [];
+
+    if (targetIds.length === 0 || !status) {
+      return NextResponse.json({ error: "Missing verificationId(s) or status" }, { status: 400 });
     }
 
     if (status !== 'approved' && status !== 'rejected') {
       return NextResponse.json({ error: "Invalid status value" }, { status: 400 });
     }
 
-    const verification = await reviewIdentityDocument(
-      Number(verificationId),
-      status,
-      adminId,
-      rejectionNote
-    );
+    const verifications = [];
+    for (const id of targetIds) {
+      const updated = await reviewIdentityDocument(
+        id,
+        status,
+        adminId,
+        rejectionNote
+      );
+      if (updated) {
+        verifications.push(updated);
+      }
+    }
+    const verification = verifications[0] ?? null;
 
     if (verification && verification.user_id) {
       try {
@@ -63,7 +76,7 @@ export async function POST(req: NextRequest) {
               adminEmail,
               "GOV_ID_VERIFIED",
               "Your identity has been verified by an administrator.",
-              `Auto-activated upon approval of Government ID verification #${verificationId}`
+              `Auto-activated upon approval of identity verification #${targetIds.join(", #")}`
             );
             if (statusWarnings && statusWarnings.length > 0) {
               warnings.push(...statusWarnings);
@@ -138,7 +151,7 @@ export async function POST(req: NextRequest) {
         actor_type: "ADMIN",
         actor_user_id: adminId,
         resource_type: "USER",
-        resource_id: String(verification?.user_id || verificationId),
+        resource_id: String(verification?.user_id || targetIds[0]),
         reason: rejectionNote || `Identity document ${status} by admin #${adminId}${newAccountStatus ? " (Account Activated)" : ""}`,
         old_values: oldVals,
         new_values: newVals,
@@ -148,7 +161,7 @@ export async function POST(req: NextRequest) {
       warnings.push("The review was applied but is not in the audit trail.");
     }
 
-    return NextResponse.json({ verification, warnings });
+    return NextResponse.json({ verification, verifications, warnings });
   } catch (error: unknown) {
     return NextResponse.json({ error: safeErrorMessage(error, "Internal server error.") }, { status: 500 });
   }

@@ -22,12 +22,12 @@ export function usePushNotifications() {
       // Register Service Worker
       navigator.serviceWorker
         .register("/sw.js")
-        .then(() => {
-          console.log("⚡ [Push] Service worker registered successfully");
-        })
-        .catch((err) => {
-          console.warn("[Push] Service worker registration failed:", err);
-        });
+        // .then(() => {
+        //   console.log("⚡ [Push] Service worker registered successfully");
+        // })
+        // .catch((err) => {
+        //   console.warn("[Push] Service worker registration failed:", err);
+        // });
     }
   }, [isSupported]);
 

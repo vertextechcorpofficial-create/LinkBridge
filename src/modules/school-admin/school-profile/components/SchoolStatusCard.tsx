@@ -101,13 +101,13 @@ export default function SchoolStatusCard({ status, remarks }: SchoolStatusCardPr
 
   return (
     <div className={`rounded-xl border p-4 space-y-3 ${cfg.container}`}>
-      <div className="flex items-start justify-between gap-3">
-        <div className="flex items-start gap-3">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="flex min-w-0 flex-1 items-start gap-3">
           <div className={`p-2 rounded-lg border shrink-0 ${cfg.iconWrapper}`}>
             <Icon className="h-4 w-4" />
           </div>
           <div className="space-y-0.5 min-w-0">
-            <h4 className={`font-bold text-xs uppercase tracking-wider ${cfg.titleClass}`}>
+            <h4 className={`break-words font-bold text-xs uppercase tracking-wider ${cfg.titleClass}`}>
               {cfg.title}
             </h4>
             <p className={`text-xs leading-relaxed ${cfg.bodyClass}`}>

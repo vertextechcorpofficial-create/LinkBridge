@@ -18,7 +18,9 @@ import {
   FileText
 } from "lucide-react";
 import { SchoolWithStats, VsSchool } from "@/modules/school-admin/types/school-admin.types";
+import type { SchoolProfileUpdateResult } from "@/modules/school-admin/hooks/useSchoolAdmin";
 import { EditableSchoolFields } from "./types/school-profile.types";
+import { updateSchoolProfileSchema } from "./types/school-profile.schema";
 import SchoolBasicInfo from "./components/SchoolBasicInfo";
 import SchoolAddress from "./components/SchoolAddress";
 import SchoolCompletionBar from "./components/SchoolCompletionBar";
@@ -53,7 +55,7 @@ const itemVariants = {
 
 interface SchoolProfilePageProps {
   school: SchoolWithStats;
-  onUpdate: (data: Partial<VsSchool>) => Promise<boolean>;
+  onUpdate: (data: Partial<VsSchool>) => Promise<SchoolProfileUpdateResult>;
 }
 
 export function SchoolProfilePage({
@@ -64,7 +66,11 @@ export function SchoolProfilePage({
   const [isEditingAddress, setIsEditingAddress] = useState(false);
   const [saving, setSaving] = useState(false);
   const [draft, setDraft] = useState<Partial<EditableSchoolFields>>({});
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [showPreview, setShowPreview] = useState(false);
+
+  const toFieldErrors = (issues: { path: string; message: string }[]) =>
+    Object.fromEntries(issues.map((i) => [i.path, i.message]));
 
   // Sync draft from school data
   const populateDraftFromSchool = () => {
@@ -105,6 +111,7 @@ export function SchoolProfilePage({
   const handleSaveInfo = async (e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
+    if (saving) return;
     setSaving(true);
     try {
       const payload: Partial<VsSchool> = {
@@ -121,11 +128,25 @@ export function SchoolProfilePage({
         school_facebook: draft.school_facebook,
         school_linkedin: draft.school_linkedin,
       };
-      const success = await onUpdate(payload);
-      if (success) {
+      const parsed = updateSchoolProfileSchema.partial().safeParse(payload);
+      if (!parsed.success) {
+        const issues = parsed.error.issues.map((issue) => ({
+          path: issue.path.join("."),
+          message: issue.message,
+        }));
+        setFieldErrors(toFieldErrors(issues));
+        toast.error(parsed.error.issues[0]?.message ?? "Please fix the highlighted fields.");
+        return;
+      }
+      setFieldErrors({});
+      const result = await onUpdate(payload);
+      if (result.ok) {
         toast.success("School information saved successfully.");
         setIsEditingInfo(false);
         if (!isEditingAddress) setDraft({});
+      } else if (result.issues.length > 0) {
+        setFieldErrors(toFieldErrors(result.issues));
+        toast.error(result.issues[0].message);
       }
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : "Failed to update school information.";
@@ -155,6 +176,7 @@ export function SchoolProfilePage({
   const handleSaveAddress = async (e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
+    if (saving) return;
     setSaving(true);
     try {
       const payload: Partial<VsSchool> = {
@@ -165,11 +187,25 @@ export function SchoolProfilePage({
         postal_code: draft.postal_code,
         country: draft.country || "Philippines",
       };
-      const success = await onUpdate(payload);
-      if (success) {
+      const parsed = updateSchoolProfileSchema.partial().safeParse(payload);
+      if (!parsed.success) {
+        const issues = parsed.error.issues.map((issue) => ({
+          path: issue.path.join("."),
+          message: issue.message,
+        }));
+        setFieldErrors(toFieldErrors(issues));
+        toast.error(parsed.error.issues[0]?.message ?? "Please fix the highlighted fields.");
+        return;
+      }
+      setFieldErrors({});
+      const result = await onUpdate(payload);
+      if (result.ok) {
         toast.success("Campus address saved successfully.");
         setIsEditingAddress(false);
         if (!isEditingInfo) setDraft({});
+      } else if (result.issues.length > 0) {
+        setFieldErrors(toFieldErrors(result.issues));
+        toast.error(result.issues[0].message);
       }
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : "Failed to update campus address.";
@@ -191,16 +227,25 @@ export function SchoolProfilePage({
     value: string | boolean | number
   ) => {
     setDraft((prev) => ({ ...prev, [field]: value }));
+    setFieldErrors((prev) => {
+      if (!(field in prev)) return prev;
+      const next = { ...prev };
+      delete next[field];
+      return next;
+    });
   };
 
   const handleToggleVisibility = async (e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
+    if (saving) return;
     setSaving(true);
     try {
       const nextVal = Number(school.is_public) === 1 ? 0 : 1;
-      await onUpdate({ is_public: nextVal });
-      toast.success(`Profile set to ${nextVal === 1 ? "Public" : "Private"}.`);
+      const result = await onUpdate({ is_public: nextVal });
+      if (result.ok) {
+        toast.success(`Profile set to ${nextVal === 1 ? "Public" : "Private"}.`);
+      }
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : "Failed to update visibility.";
       toast.error(msg);
@@ -225,21 +270,21 @@ export function SchoolProfilePage({
       variants={containerVariants}
       initial="hidden"
       animate="show"
-      className="w-[92%] max-w-[2000px] mx-auto space-y-6 pb-12"
+      className="w-[92%] max-w-[2000px] mx-auto space-y-6 pb-12 min-w-0 overflow-x-hidden"
     >
       {/* ── Main 2-Column Grid (Starts directly without redundant gradient header) ── */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-start">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-start min-w-0">
         {/* ── Left Column (Main Profile Details) ── */}
-        <div className="lg:col-span-2 space-y-6">
+        <div className="min-w-0 lg:col-span-2 space-y-6">
           {/* Card 1: School Information */}
           <motion.div variants={itemVariants}>
             <Card className="shadow-sm border border-border bg-card rounded-2xl py-0 gap-0 overflow-hidden">
-              <CardHeader className="border-b border-border px-6 py-4 bg-muted/20 flex flex-row justify-between items-center">
-                <div className="flex items-center gap-2.5">
+              <CardHeader className="border-b border-border px-6 py-4 bg-muted/20 flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2.5 min-w-0">
                   <div className="p-1.5 rounded-lg bg-primary/10 text-primary">
                     <Building2 className="h-5 w-5" />
                   </div>
-                  <CardTitle className="text-sm font-bold text-foreground uppercase tracking-wider">
+                  <CardTitle className="text-sm font-bold text-foreground uppercase tracking-wider break-words">
                     School Information
                   </CardTitle>
                 </div>
@@ -273,6 +318,7 @@ export function SchoolProfilePage({
                         data={displayDataInfo}
                         onChange={handleFieldChange}
                         readOnly={false}
+                        errors={fieldErrors}
                       />
                       <div className="flex justify-end gap-3 pt-4 border-t border-border">
                         <Button
@@ -319,6 +365,7 @@ export function SchoolProfilePage({
                         data={school}
                         onChange={() => {}}
                         readOnly={true}
+                        errors={fieldErrors}
                       />
                     </motion.div>
                   )}
@@ -330,12 +377,12 @@ export function SchoolProfilePage({
           {/* Card 2: Campus Address & Location */}
           <motion.div variants={itemVariants}>
             <Card className="shadow-sm border border-border bg-card rounded-2xl py-0 gap-0 overflow-hidden">
-              <CardHeader className="border-b border-border px-6 py-4 bg-muted/20 flex flex-row justify-between items-center">
-                <div className="flex items-center gap-2.5">
+              <CardHeader className="border-b border-border px-6 py-4 bg-muted/20 flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2.5 min-w-0">
                   <div className="p-1.5 rounded-lg bg-primary/10 text-primary">
                     <MapPin className="h-5 w-5" />
                   </div>
-                  <CardTitle className="text-sm font-bold text-foreground uppercase tracking-wider">
+                  <CardTitle className="text-sm font-bold text-foreground uppercase tracking-wider break-words">
                     Campus Location & Address
                   </CardTitle>
                 </div>
@@ -369,6 +416,7 @@ export function SchoolProfilePage({
                         data={displayDataAddress}
                         onChange={handleFieldChange}
                         readOnly={false}
+                        errors={fieldErrors}
                       />
                       <div className="flex justify-end gap-3 pt-4 border-t border-border">
                         <Button
@@ -415,6 +463,7 @@ export function SchoolProfilePage({
                         data={school}
                         onChange={() => {}}
                         readOnly={true}
+                        errors={fieldErrors}
                       />
                     </motion.div>
                   )}
@@ -425,7 +474,7 @@ export function SchoolProfilePage({
         </div>
 
         {/* ── Right Column (Sidebar Widgets) ── */}
-        <div className="lg:col-span-1 space-y-6">
+        <div className="min-w-0 lg:col-span-1 space-y-6">
           {/* Widget 1: Profile Completion Bar */}
           <motion.div variants={itemVariants}>
             <Card className="shadow-sm border border-border bg-card rounded-2xl py-0 gap-0 overflow-hidden">
@@ -438,9 +487,9 @@ export function SchoolProfilePage({
           {/* Widget 2: Verification Status */}
           <motion.div variants={itemVariants}>
             <Card className="shadow-sm border border-border bg-card rounded-2xl py-0 gap-0 overflow-hidden">
-              <CardHeader className="border-b border-border px-5 py-3.5 bg-muted/20 flex flex-row items-center gap-2">
+              <CardHeader className="border-b border-border px-5 py-3.5 bg-muted/20 flex flex-row items-center gap-2 min-w-0">
                 <ShieldCheck className="h-4 w-4 text-primary" />
-                <CardTitle className="text-xs font-bold text-foreground uppercase tracking-wider">
+                <CardTitle className="text-xs font-bold text-foreground uppercase tracking-wider break-words">
                   Verification Status
                 </CardTitle>
               </CardHeader>
@@ -455,9 +504,9 @@ export function SchoolProfilePage({
           {/* Widget 3: Verification Documents (Dedicated Component between Status and Metrics) */}
           <motion.div variants={itemVariants}>
             <Card className="shadow-sm border border-border bg-card rounded-2xl py-0 gap-0 overflow-hidden">
-              <CardHeader className="border-b border-border px-5 py-3.5 bg-muted/20 flex flex-row items-center gap-2">
+              <CardHeader className="border-b border-border px-5 py-3.5 bg-muted/20 flex flex-row items-center gap-2 min-w-0">
                 <FileText className="h-4 w-4 text-primary" />
-                <CardTitle className="text-xs font-bold text-foreground uppercase tracking-wider">
+                <CardTitle className="text-xs font-bold text-foreground uppercase tracking-wider break-words">
                   Verification Documents
                 </CardTitle>
               </CardHeader>
@@ -470,9 +519,9 @@ export function SchoolProfilePage({
           {/* Widget 4: Academic Quick Metrics */}
           <motion.div variants={itemVariants}>
             <Card className="shadow-sm border border-border bg-card rounded-2xl py-0 gap-0 overflow-hidden">
-              <CardHeader className="border-b border-border px-5 py-3.5 bg-muted/20 flex flex-row items-center gap-2">
+              <CardHeader className="border-b border-border px-5 py-3.5 bg-muted/20 flex flex-row items-center gap-2 min-w-0">
                 <GraduationCap className="h-4 w-4 text-primary" />
-                <CardTitle className="text-xs font-bold text-foreground uppercase tracking-wider">
+                <CardTitle className="text-xs font-bold text-foreground uppercase tracking-wider break-words">
                   Institutional Metrics
                 </CardTitle>
               </CardHeader>
@@ -489,9 +538,9 @@ export function SchoolProfilePage({
           {/* Widget 5: Public Profile Preview Button */}
           <motion.div variants={itemVariants}>
             <Card className="shadow-sm border border-border bg-card rounded-2xl py-0 gap-0 overflow-hidden">
-              <CardHeader className="border-b border-border px-5 py-3.5 bg-muted/20 flex flex-row items-center gap-2">
+              <CardHeader className="border-b border-border px-5 py-3.5 bg-muted/20 flex flex-row items-center gap-2 min-w-0">
                 <Eye className="h-4 w-4 text-primary" />
-                <CardTitle className="text-xs font-bold text-foreground uppercase tracking-wider">
+                <CardTitle className="text-xs font-bold text-foreground uppercase tracking-wider break-words">
                   Public Profile Preview
                 </CardTitle>
               </CardHeader>
@@ -519,15 +568,15 @@ export function SchoolProfilePage({
           {/* Widget 6: Public Visibility Settings */}
           <motion.div variants={itemVariants}>
             <Card className="shadow-sm border border-border bg-card rounded-2xl py-0 gap-0 overflow-hidden">
-              <CardHeader className="border-b border-border px-5 py-3.5 bg-muted/20 flex flex-row items-center gap-2">
+              <CardHeader className="border-b border-border px-5 py-3.5 bg-muted/20 flex flex-row items-center gap-2 min-w-0">
                 <Globe className="h-4 w-4 text-primary" />
-                <CardTitle className="text-xs font-bold text-foreground uppercase tracking-wider">
+                <CardTitle className="text-xs font-bold text-foreground uppercase tracking-wider break-words">
                   Public Visibility
                 </CardTitle>
               </CardHeader>
               <CardContent className="p-4 sm:p-5 space-y-4">
-                <div className="flex items-center justify-between gap-3">
-                  <div>
+                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                  <div className="min-w-0">
                     <p className="text-xs font-bold text-foreground">
                       {isPublic ? "Public Profile" : "Private Profile"}
                     </p>

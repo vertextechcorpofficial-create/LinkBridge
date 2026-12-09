@@ -66,7 +66,7 @@ function EditCourseForm({
 
     const input = selectionToCourseInput(selection);
     if (input === null) {
-      setError("Choose a degree level and a program, or enter a course name.");
+      setError("Choose a degree level and a program, or enter a program name.");
       return;
     }
 
@@ -142,7 +142,7 @@ export function EditCourseModal({
     <Dialog open={isOpen} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-md max-h-[90vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>Edit Course</DialogTitle>
+          <DialogTitle>Edit Program</DialogTitle>
         </DialogHeader>
         {course && (
           <EditCourseForm

@@ -93,7 +93,7 @@ export function CourseCatalogPicker({
 
       {value.isOther ? (
         <div className="space-y-2">
-          <Label htmlFor={`${id}-other`}>Course Name *</Label>
+          <Label htmlFor={`${id}-other`}>Program Name *</Label>
           <Input
             id={`${id}-other`}
             data-testid="catalog-other-name"
@@ -141,7 +141,7 @@ export function CourseCatalogPicker({
       )}
 
       <div className="space-y-2">
-        <Label htmlFor={`${id}-code`}>Course Code (Optional)</Label>
+        <Label htmlFor={`${id}-code`}>Program Code (Optional)</Label>
         <Input
           id={`${id}-code`}
           data-testid="catalog-course-code"

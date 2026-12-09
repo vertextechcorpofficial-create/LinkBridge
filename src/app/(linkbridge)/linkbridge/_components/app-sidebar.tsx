@@ -86,7 +86,7 @@ const SCHOOL_DASHBOARD_SIDEBAR_CONFIG: SidebarConfig = {
     navItems: [
         { label: "Dashboard", href: "/linkbridge/school-admin", icon: LayoutDashboard, group: "Overview" },
         { label: "My School", href: "/linkbridge/school-admin/profile", icon: Building2 },
-        { label: "My Courses", href: "/linkbridge/school-admin/courses", icon: GraduationCap, group: "Programs" },
+        { label: "My Programs", href: "/linkbridge/school-admin/courses", icon: GraduationCap, group: "Programs" },
         { label: "Student Roster", href: "/linkbridge/school-admin/students", icon: Users },
         { label: "Requests", href: "/linkbridge/school-admin/requests", icon: ClipboardCheck },
         { label: "Job Referrals", href: "/linkbridge/school-admin/job-referrals", icon: Briefcase, group: "Careers" },

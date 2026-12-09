@@ -138,7 +138,7 @@ export const PORTAL_SEARCH_CONFIG: Record<Portal, PortalSearchConfig> = {
       { label: "Dashboard", href: "/linkbridge/school-admin", icon: LayoutDashboard, iconClass: "text-primary" },
       { label: "My School", href: "/linkbridge/school-admin/profile", icon: School, iconClass: "text-muted-foreground" },
       { label: "Students", href: "/linkbridge/school-admin/students", icon: Users, iconClass: "text-emerald-500" },
-      { label: "Courses", href: "/linkbridge/school-admin/courses", icon: GraduationCap, iconClass: "text-muted-foreground" },
+      { label: "Programs", href: "/linkbridge/school-admin/courses", icon: GraduationCap, iconClass: "text-muted-foreground" },
       { label: "Requests", href: "/linkbridge/school-admin/requests", icon: ClipboardCheck, iconClass: "text-muted-foreground" },
       { label: "Settings", href: "/linkbridge/school-admin/settings", icon: Settings, iconClass: "text-muted-foreground" },
     ],

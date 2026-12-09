@@ -294,8 +294,15 @@ export function EducationModal({ isOpen, onClose, userId, educationToEdit }: Edu
             }
         }
 
-        if ((isUnverifiedSchool || isUnverifiedCourse) && !rawCourseName.trim()) {
-            toast.error("Please enter the course/degree name.");
+        const hasCourse = isUnverifiedSchool || isUnverifiedCourse
+            ? Boolean(rawCourseName.trim())
+            : Boolean(courseId);
+        if (!hasCourse) {
+            toast.error(
+                isUnverifiedSchool || isUnverifiedCourse
+                    ? "Please enter the course/degree name."
+                    : "Please select a course/degree."
+            );
             return;
         }
 
@@ -494,7 +501,9 @@ export function EducationModal({ isOpen, onClose, userId, educationToEdit }: Edu
                         </div>
 
                         <div className="space-y-2">
-                            <label className="text-sm font-medium text-foreground">Course / Degree (Optional)</label>
+                            <label className="text-sm font-medium text-foreground">
+                                Course / Degree *
+                            </label>
                             <div className="flex gap-2 flex-col">
                                 {isUnverifiedSchool || isUnverifiedCourse ? (
                                     <>

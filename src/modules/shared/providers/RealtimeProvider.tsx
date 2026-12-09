@@ -7,21 +7,52 @@ import { usePathname } from "next/navigation";
 import { toast } from "sonner";
 import { usePushNotifications } from "../hooks/usePushNotifications";
 
-function isAuthRoute(path: string | null): boolean {
-  if (!path) return false;
-  return (
-    path === "/login" ||
-    path.startsWith("/login/") ||
-    path === "/signup" ||
-    path.startsWith("/signup/") ||
-    path === "/forgot-password" ||
-    path.startsWith("/forgot-password/") ||
-    path === "/student-register" ||
-    path.startsWith("/student-register/") ||
-    path === "/school-register" ||
-    path.startsWith("/school-register/") ||
-    path.startsWith("/auth/")
+type RouteMode = "auth" | "public" | "protected";
+
+const PROTECTED_PREFIXES = [
+  "/dashboard",
+  "/scm",
+  "/fm",
+  "/hrm",
+  "/bia",
+  "/arf",
+  "/cafeteria",
+  "/linkbridge",
+  "/main-dashboard",
+];
+
+function getRouteMode(path: string | null): RouteMode {
+  if (!path) return "public";
+  const lower = path.toLowerCase();
+  if (
+    lower === "/login" ||
+    lower.startsWith("/login/") ||
+    lower === "/signup" ||
+    lower.startsWith("/signup/") ||
+    lower === "/forgot-password" ||
+    lower.startsWith("/forgot-password/") ||
+    lower === "/student-register" ||
+    lower.startsWith("/student-register/") ||
+    lower === "/school-register" ||
+    lower.startsWith("/school-register/") ||
+    lower.startsWith("/auth/") ||
+    lower === "/server-down" ||
+    lower.startsWith("/server-down/")
+  ) {
+    return "auth";
+  }
+
+  if (
+    lower === "/linkbridge/freelancer/jobs" ||
+    lower.startsWith("/linkbridge/freelancer/jobs/")
+  ) {
+    return "public";
+  }
+
+  const isProtected = PROTECTED_PREFIXES.some(
+    (p) => lower === p || lower.startsWith(`${p}/`)
   );
+  return isProtected ? "protected" : "public";
 }
 
 export type RealtimeEventType = "create" | "update" | "delete" | "init";
@@ -76,14 +107,15 @@ const USER_RESYNC_MIN_GAP_MS = 5000;
 
 type ConnStatus = "connected" | "no-internet" | "server-unreachable" | "updates-off";
 type ProbeResult = "ok" | "server-unreachable";
+type AuthCheckResult = "authenticated" | "unauthenticated" | "unknown";
 
 export const RealtimeProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   // Ensure Service Worker is registered automatically across the entire app
   usePushNotifications();
 
   // Derived, not the raw pathname: the stream must survive in-app navigation, so
-  // only crossing into/out of an auth page may tear the EventSource down.
-  const onAuthRoute = isAuthRoute(usePathname());
+  // only crossing between auth, public, and protected route groups re-evaluates it.
+  const routeMode = getRouteMode(usePathname());
 
   const [isConnected, setIsConnected] = useState(false);
 
@@ -229,11 +261,11 @@ export const RealtimeProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 
   // ─── Connection engine ────────────────────────────────────────────────────
   // Everything below lives in one effect so its timers, flags and listeners share
-  // one lifetime and are all torn down together (auth routes, unmount, StrictMode).
+  // one lifetime and are all torn down together (auth/public routes, unmount, StrictMode).
   useEffect(() => {
     if (typeof window === "undefined") return;
 
-    if (onAuthRoute) {
+    if (routeMode === "auth") {
       toast.dismiss(TOAST_ID);
       reconnectRef.current = () => {};
       window.requestAnimationFrame(() => setIsConnected(false));
@@ -241,6 +273,8 @@ export const RealtimeProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     }
 
     let disposed = false;
+    let authBlocked = false;
+    let listenersAttached = false;
     let es: EventSource | null = null;
     let streamUp = false;
 
@@ -397,6 +431,27 @@ export const RealtimeProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       return run;
     };
 
+    const checkAuthenticated = async (): Promise<AuthCheckResult> => {
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), PROBE_TIMEOUT_MS);
+      try {
+        const res = await fetch("/api/auth/me", {
+          cache: "no-store",
+          signal: ctrl.signal,
+        });
+        if (res.status === 401 || res.status === 403) return "unauthenticated";
+        if (!res.ok) return "unknown";
+        const body = (await res.json()) as { authenticated?: boolean };
+        if (body?.authenticated === true) return "authenticated";
+        if (body?.authenticated === false) return "unauthenticated";
+        return "unknown";
+      } catch {
+        return "unknown";
+      } finally {
+        clearTimeout(timer);
+      }
+    };
+
     // ── Resync: at most one queued, spread out, wider after long outages ──
     const takeOutageMs = () => {
       const ms = outageStart ? Date.now() - outageStart : 0;
@@ -451,7 +506,7 @@ export const RealtimeProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     };
 
     const scheduleReconnect = (delay?: number) => {
-      if (disposed || reconnectTimer) return;
+      if (disposed || authBlocked || reconnectTimer) return;
       reconnectTimer = setTimeout(() => {
         reconnectTimer = null;
         openStream();
@@ -475,12 +530,23 @@ export const RealtimeProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       const result = await probe();
       if (disposed) return;
       serverDown = result !== "ok";
-      // Server reachable but the stream keeps being refused (401/500): a retry
-      // loop cannot fix it, so say updates are off instead of "server unreachable".
-      if (!serverDown) streamRejected = failCount >= STREAM_REJECTED_AFTER_FAILURES;
+      if (!serverDown) {
+        const authState = await checkAuthenticated();
+        if (disposed) return;
+        if (authState === "unauthenticated") {
+          authBlocked = true;
+          reconnectTimer = clearTimer(reconnectTimer);
+          closeStream();
+          toast.dismiss(TOAST_ID);
+          return;
+        }
+        // Server reachable and session is not signed out, but the stream keeps
+        // being refused (e.g. 500): say updates are off instead of "server unreachable".
+        streamRejected = failCount >= STREAM_REJECTED_AFTER_FAILURES;
+      }
       reportStatus();
 
-      if (!es) scheduleReconnect();
+      if (!es && !authBlocked) scheduleReconnect();
     };
 
     const resetWatchdog = (source: EventSource) => {
@@ -510,7 +576,7 @@ export const RealtimeProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     };
 
     function openStream() {
-      if (disposed || es) return;
+      if (disposed || authBlocked || es) return;
 
       if (!isOnline()) {
         sawFailure = true;
@@ -633,10 +699,9 @@ export const RealtimeProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       scheduleResync({ user: true });
     }
 
-    reconnectRef.current = reconnectNow;
-
     // ── Browser events ──
     const handleOffline = () => {
+      if (authBlocked) return;
       console.warn("🔌 [Realtime] Device went offline.");
       sawFailure = true;
       outageStart ??= Date.now();
@@ -649,6 +714,7 @@ export const RealtimeProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     // Do not clear the no-internet toast here: the success toast replaces it
     // only once the stream is actually back.
     const handleOnline = () => {
+      if (authBlocked) return;
       console.log("🌐 [Realtime] Device came back online. Reconnecting…");
       attempt = 0;
       failCount = 0;
@@ -660,7 +726,7 @@ export const RealtimeProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     };
 
     const handleVisibilityChange = () => {
-      if (document.visibilityState !== "visible") return;
+      if (authBlocked || document.visibilityState !== "visible") return;
       if (pendingResync) {
         pendingResync = false;
         scheduleResync(); // fresh jitter, so returning tabs do not fire together
@@ -671,24 +737,47 @@ export const RealtimeProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       }
     };
 
-    window.addEventListener("online", handleOnline);
-    window.addEventListener("offline", handleOffline);
-    document.addEventListener("visibilitychange", handleVisibilityChange);
+    const startEngine = () => {
+      if (disposed || authBlocked) return;
+      if (!listenersAttached) {
+        window.addEventListener("online", handleOnline);
+        window.addEventListener("offline", handleOffline);
+        document.addEventListener("visibilitychange", handleVisibilityChange);
+        listenersAttached = true;
+      }
+      reconnectRef.current = reconnectNow;
+      openStream();
+    };
 
-    openStream();
+    if (routeMode === "public") {
+      void checkAuthenticated().then((state) => {
+        if (disposed) return;
+        if (state !== "authenticated") {
+          authBlocked = true;
+          toast.dismiss(TOAST_ID);
+          setIsConnected(false);
+          return;
+        }
+        startEngine();
+      });
+    } else {
+      startEngine();
+    }
 
     return () => {
       disposed = true;
-      window.removeEventListener("online", handleOnline);
-      window.removeEventListener("offline", handleOffline);
-      document.removeEventListener("visibilitychange", handleVisibilityChange);
+      if (listenersAttached) {
+        window.removeEventListener("online", handleOnline);
+        window.removeEventListener("offline", handleOffline);
+        document.removeEventListener("visibilitychange", handleVisibilityChange);
+      }
       reconnectTimer = clearTimer(reconnectTimer);
       resyncTimer = clearTimer(resyncTimer);
       closeStream();
       toast.dismiss(TOAST_ID);
       reconnectRef.current = () => {};
     };
-  }, [onAuthRoute, handleIncomingStreamPayload, notifySubscribers]);
+  }, [routeMode, handleIncomingStreamPayload, notifySubscribers]);
 
   const reconnect = useCallback(() => {
     reconnectRef.current();

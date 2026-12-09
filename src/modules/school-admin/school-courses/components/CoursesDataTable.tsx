@@ -115,7 +115,7 @@ interface CoursesDataTableProps<TData, TValue> {
 export function CoursesDataTable<TData, TValue>({
   columns,
   data,
-  searchPlaceholder = "Search courses...",
+  searchPlaceholder = "Search programs...",
   onSearchChange,
   statusFilter = "all",
   onStatusFilterChange,
@@ -259,8 +259,8 @@ export function CoursesDataTable<TData, TValue>({
                   className="h-32 text-center"
                 >
                   <EmptyPlaceholder
-                    title="No courses found"
-                    description="No courses match your current search or filter criteria."
+                    title="No programs found"
+                    description="No programs match your current search or filter criteria."
                   />
                 </TableCell>
               </TableRow>
@@ -272,7 +272,7 @@ export function CoursesDataTable<TData, TValue>({
       {/* Pagination Bar */}
       <div className="flex items-center justify-between px-2">
         <div className="flex-1 text-sm text-muted-foreground">
-          Showing {table.getFilteredRowModel().rows.length} total course(s)
+          Showing {table.getFilteredRowModel().rows.length} total program(s)
         </div>
         <div className="flex items-center space-x-6 lg:space-x-8">
           <div className="flex items-center space-x-2">

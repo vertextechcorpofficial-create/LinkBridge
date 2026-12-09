@@ -431,7 +431,7 @@ export default function CampusTalentModule() {
   const [inviteTarget, setInviteTarget] = useState<CampusMatchResult | null>(null);
 
   // ── School Search & Category Filters ─────────────────────────────────────
-  const [selectedSchoolType] = useState<string>("ALL");
+  const [selectedSchoolType, setSelectedSchoolType] = useState<string>("ALL");
 
   const abortRead = useRequestAbort();
 
@@ -475,13 +475,31 @@ export default function CampusTalentModule() {
   // nothing summed yet — may swap these three metrics for a placeholder.
   const schoolStatsPending = schoolsLoading && schools.length === 0;
 
-  // const availableSchoolTypes = useMemo(() => {
-  //   const types = new Set<string>();
-  //   for (const s of schools) {
-  //     if (s.school_type?.trim()) types.add(s.school_type.trim());
-  //   }
-  //   return Array.from(types);
-  // }, [schools]);
+  const availableSchoolTypes = useMemo(() => {
+    // Always offer the enumerated values of vs_school.school_type (the SchoolType
+    // type), then append any legacy values present in the current results.
+    const canonical = ["University", "College", "Technical/Vocational", "Other"];
+    const seen = new Set(canonical.map((type) => type.toLowerCase()));
+    const extras: string[] = [];
+    for (const s of schools) {
+      const type = s.school_type?.trim();
+      if (!type) continue;
+      const key = type.toLowerCase();
+      if (seen.has(key)) continue;
+      seen.add(key);
+      extras.push(type);
+    }
+    extras.sort((a, b) => a.localeCompare(b));
+    return [...canonical, ...extras];
+  }, [schools]);
+
+  const schoolTypeOptions = useMemo(
+    () => [
+      { value: "ALL", label: "All Types" },
+      ...availableSchoolTypes.map((t) => ({ value: t, label: t })),
+    ],
+    [availableSchoolTypes]
+  );
 
   const filteredSchools = useMemo(() => {
     if (selectedSchoolType === "ALL") return schools;
@@ -732,7 +750,16 @@ export default function CampusTalentModule() {
                   </Button>
                 </div>
 
-        
+                <div className="w-full md:w-[200px]">
+                  <SearchableSelect
+                    options={schoolTypeOptions}
+                    value={selectedSchoolType}
+                    onValueChange={setSelectedSchoolType}
+                    placeholder="All Types"
+                    ariaLabel="School Type"
+                    className="h-10 bg-background text-xs sm:text-sm font-normal rounded-xl"
+                  />
+                </div>
               </div>
 
               {schoolsError && (
@@ -881,6 +908,7 @@ export default function CampusTalentModule() {
                   studentCount={candidates.length}
                   containerClassName="w-full"
                   badgeText="Partner Institution"
+                  showHeaderAddress={false}
                   headerAction={
                     <Button
                       variant="outline"

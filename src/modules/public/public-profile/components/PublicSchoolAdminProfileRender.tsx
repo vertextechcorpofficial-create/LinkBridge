@@ -35,6 +35,7 @@ interface Props {
   headerAction?: React.ReactNode;
   containerClassName?: string;
   badgeText?: string;
+  showHeaderAddress?: boolean;
 }
 
 function sanitizeWebsiteUrl(url?: string | null): string | undefined {
@@ -95,6 +96,7 @@ export function PublicSchoolAdminProfileRender({
   headerAction,
   containerClassName,
   badgeText,
+  showHeaderAddress = true,
 }: Props) {
   const [internalTab, setInternalTab] = useState("about");
   const currentTab = activeTab ?? internalTab;
@@ -192,7 +194,7 @@ export function PublicSchoolAdminProfileRender({
                   )}
                 </p>
 
-                {address && (
+                {showHeaderAddress && address && (
                   <p className="text-xs text-muted-foreground flex items-center gap-1 pt-0.5">
                     <MapPin className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
                     <span>{address}</span>

@@ -20,14 +20,14 @@ export default function SchoolCompletionBar({ percent = 0 }: SchoolCompletionBar
 
   return (
     <div className="space-y-3">
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-1.5">
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex min-w-0 items-center gap-1.5">
           {rounded >= 100 ? (
             <CheckCircle2 className="h-4 w-4 text-emerald-500" />
           ) : (
             <Sparkles className="h-4 w-4 text-primary" />
           )}
-          <span className="text-xs font-bold text-foreground uppercase tracking-wider">
+          <span className="truncate text-xs font-bold text-foreground uppercase tracking-wider">
             Profile Completion
           </span>
         </div>

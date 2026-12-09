@@ -687,6 +687,7 @@ export async function confirmPasswordReset(email: string, code: string, newPassw
             actor_user_id: Number(user.user_id),
             reason: "Expired password reset code submitted",
         });
+        await clearResetToken(user.user_id);
         throw new Error('Reset code has expired.');
     }
     
@@ -708,6 +709,91 @@ export async function confirmPasswordReset(email: string, code: string, newPassw
     });
 
     return { ok: true };
+}
+
+/**
+ * Non-consuming check of a password-reset code, mirroring the pre-checks in
+ * `confirmPasswordReset`. A valid code is left in place so the final
+ * `/api/auth/reset-password` call can still redeem it.
+ */
+export async function verifyPasswordResetCode(email: string, code: string): Promise<{ ok: true }> {
+    if (!email || !code) {
+        throw new Error('Email and reset code are required.');
+    }
+
+    const INVALID_CODE = 'Invalid or expired code.';
+    const user = await getUserByEmail(email);
+    const hasPendingReset = Boolean(user?.reset_token_hash);
+    const tokenHash = hasPendingReset ? String(user.reset_token_hash) : await getDummyCredentialHash();
+    const codeMatches = await bcrypt.compare(String(code), tokenHash);
+    const currentAttempts = user?.failed_attempts || 0;
+    const budgetExhausted = currentAttempts >= MAX_FAILED_ATTEMPTS;
+
+    if (hasPendingReset && budgetExhausted) {
+        await clearResetToken(user.user_id);
+    }
+
+    if (!user || !hasPendingReset || budgetExhausted || !codeMatches) {
+        if (user && hasPendingReset && !budgetExhausted) {
+            const nextAttempts = currentAttempts + 1;
+            if (nextAttempts >= MAX_FAILED_ATTEMPTS) {
+                await clearResetToken(user.user_id);
+            } else {
+                await updateFailedAttempts(user.user_id, nextAttempts);
+            }
+            createAuditRecordRepo({
+                event_type: "PASSWORD_RESET_FAILED",
+                event_category: "AUTHENTICATION",
+                action: "PASSWORD_RESET",
+                status: "FAILED",
+                actor_type: "USER",
+                actor_user_id: Number(user.user_id),
+                reason: `Invalid password reset code submitted (attempt ${nextAttempts})`,
+            });
+        } else if (user) {
+            createAuditRecordRepo({
+                event_type: "PASSWORD_RESET_FAILED",
+                event_category: "AUTHENTICATION",
+                action: "PASSWORD_RESET",
+                status: "FAILED",
+                actor_type: "USER",
+                actor_user_id: Number(user.user_id),
+                reason: budgetExhausted
+                    ? "Password reset code invalidated after too many failed attempts"
+                    : "Password reset code submitted with no pending reset on the account",
+            });
+        } else {
+            createAuditRecordRepo({
+                event_type: "PASSWORD_RESET_FAILED",
+                event_category: "AUTHENTICATION",
+                action: "PASSWORD_RESET",
+                status: "FAILED",
+                actor_type: "USER",
+                reason: `Password reset code submitted for unknown email ${email}`,
+            });
+        }
+        throw new Error(INVALID_CODE);
+    }
+
+    // Validate expiry — only reachable with the correct code.
+    const expiryStr = String(user.reset_token_expiry).replace('T', ' ').substring(0, 19);
+    const nowPH = getPHTimeString(new Date());
+
+    if (expiryStr < nowPH) {
+        createAuditRecordRepo({
+            event_type: "PASSWORD_RESET_EXPIRED",
+            event_category: "AUTHENTICATION",
+            action: "PASSWORD_RESET",
+            status: "FAILED",
+            actor_type: "USER",
+            actor_user_id: Number(user.user_id),
+            reason: "Expired password reset code submitted",
+        });
+        await clearResetToken(user.user_id);
+        throw new Error('Reset code has expired.');
+    }
+
+    return { ok: true as const };
 }
 
 async function associateSkills(userId: number, skillsStr: string) {

@@ -12,6 +12,12 @@ import {
   CompanyReviewReport
 } from "../types";
 import { formatAssetUrl } from "@/lib/utils";
+import {
+  resolveTrustedCompanies,
+  type TrustedEmployersConfig,
+} from "@/modules/public/landing-content/types";
+
+export { resolveTrustedCompanies };
 
 const DIRECTUS_BASE = (process.env.NEXT_PUBLIC_API_BASE_URL || "").replace(/\/$/, "");
 const DIRECTUS_TOKEN = process.env.DIRECTUS_STATIC_TOKEN;
@@ -40,10 +46,15 @@ function clampPage(value: number | undefined): number {
   return Number.isFinite(n) && n > 0 ? n : 1;
 }
 
-export async function getTrustedCompanies(limit = 20): Promise<TrustedCompany[]> {
+export async function getTrustedCompanies(
+  limit = 20,
+  config?: Partial<TrustedEmployersConfig>
+): Promise<TrustedCompany[]> {
   try {
     const headers = getHeaders();
-    
+    const effectiveLimit = clampLimit(config?.maxCompanies ?? limit, 20);
+    const fetchLimit = Math.max(effectiveLimit, MAX_PAGE_LIMIT);
+
     // 1. Fetch active jobs to compute counts per company
     const jobsRes = await fetch(
       `${DIRECTUS_BASE}/items/vs_job_posting?filter[status][_eq]=ACTIVE&limit=${DIRECTUS_SCAN_LIMIT}&fields=company_id`,
@@ -59,29 +70,56 @@ export async function getTrustedCompanies(limit = 20): Promise<TrustedCompany[]>
       }
     });
 
-    // 2. Fetch verified public active companies
-    const url = new URL(`${DIRECTUS_BASE}/items/vs_company`);
-    url.searchParams.append("filter[verification_status][_eq]", "VERIFIED");
-    url.searchParams.append("filter[is_public][_eq]", "true");
-    url.searchParams.append("filter[is_active][_eq]", "true");
-    url.searchParams.append("fields", "company_id,company_code,company_name,company_logo,industry_id.industry_name,verification_status");
-    url.searchParams.append("limit", String(clampLimit(limit, 20)));
-
-    const res = await fetch(url.toString(), { headers, cache: "no-store" });
-    if (!res.ok) return [];
-    
-    const json = await res.json();
-    const records = json.data || [];
-
-    return records.map((c: any) => ({
-      companyId: c.company_id,
+    const mapRecord = (c: any): TrustedCompany => ({
+      companyId: Number(c.company_id),
       companyCode: c.company_code,
       companyName: c.company_name,
       companyLogo: formatAssetUrl(c.company_logo),
       industryName: c.industry_id?.industry_name || null,
       activeJobs: jobCounts[c.company_id] || 0,
       verified: c.verification_status === "VERIFIED",
-    }));
+    });
+
+    // 2. Fetch verified public active companies
+    const url = new URL(`${DIRECTUS_BASE}/items/vs_company`);
+    url.searchParams.append("filter[verification_status][_eq]", "VERIFIED");
+    url.searchParams.append("filter[is_public][_eq]", "true");
+    url.searchParams.append("filter[is_active][_eq]", "true");
+    url.searchParams.append("fields", "company_id,company_code,company_name,company_logo,industry_id.industry_name,verification_status");
+    url.searchParams.append("limit", String(fetchLimit));
+
+    const res = await fetch(url.toString(), { headers, cache: "no-store" });
+    if (!res.ok) return [];
+
+    const json = await res.json();
+    const records: TrustedCompany[] = (json.data || []).map(mapRecord);
+
+    // 3. Ensure any explicitly configured company IDs outside the initial page are also fetched (still enforcing verified + public + active)
+    const featuredIds = config?.featuredCompanyIds ?? [];
+    if (featuredIds.length > 0) {
+      const loadedIds = new Set(records.map((r) => r.companyId));
+      const missingIds = featuredIds.filter((id) => !loadedIds.has(id));
+      if (missingIds.length > 0) {
+        const extraUrl = new URL(`${DIRECTUS_BASE}/items/vs_company`);
+        extraUrl.searchParams.append("filter[company_id][_in]", missingIds.join(","));
+        extraUrl.searchParams.append("filter[verification_status][_eq]", "VERIFIED");
+        extraUrl.searchParams.append("filter[is_public][_eq]", "true");
+        extraUrl.searchParams.append("filter[is_active][_eq]", "true");
+        extraUrl.searchParams.append("fields", "company_id,company_code,company_name,company_logo,industry_id.industry_name,verification_status");
+        extraUrl.searchParams.append("limit", String(clampLimit(missingIds.length, 20)));
+
+        const extraRes = await fetch(extraUrl.toString(), { headers, cache: "no-store" });
+        if (extraRes.ok) {
+          const extraJson = await extraRes.json();
+          records.push(...(extraJson.data || []).map(mapRecord));
+        }
+      }
+    }
+
+    return resolveTrustedCompanies(records, {
+      ...config,
+      maxCompanies: effectiveLimit,
+    });
   } catch (err) {
     console.error("Error fetching trusted companies:", err);
     return [];

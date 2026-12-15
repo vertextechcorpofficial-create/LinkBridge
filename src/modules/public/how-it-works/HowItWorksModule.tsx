@@ -1,11 +1,11 @@
 // src/modules/public/how-it-works/HowItWorksModule.tsx
 "use client";
 
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import { useSearchParams, useRouter, usePathname } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { isRoleKey, type RoleKey } from "./types";
+import { isRoleKey, type RoleGuide, type RoleKey } from "./types";
 import { ROLE_GUIDES, SECTION_IDS } from "./config";
 import {
   HeroSection,
@@ -19,6 +19,13 @@ import {
   RoleNavigationProvider,
   type AuthenticatedCtaOverride,
 } from "./components";
+import type { EcosystemFlowNode } from "./components/HeroSection";
+import type {
+  PublicFaqRecord,
+  PublicPageSectionRecord,
+  PublicRoleGuideStepRecord,
+  RoleGuideKey,
+} from "@/modules/public/landing-content/types";
 
 const ROLE_GUIDE_PATHS = ["/client", "/freelancer", "/school-admin"];
 const PUBLIC_PATHS = ["/how-it-works", "/how-it-works/"];
@@ -27,12 +34,20 @@ interface Props {
   defaultRole?: RoleKey;
   singleRoleMode?: boolean;
   authenticatedCta?: AuthenticatedCtaOverride;
+  heroSection?: PublicPageSectionRecord | null;
+  roleMetaSection?: PublicPageSectionRecord | null;
+  dbFaqs?: PublicFaqRecord[];
+  dbRoleSteps?: Record<RoleGuideKey, PublicRoleGuideStepRecord[]>;
 }
 
 export default function HowItWorksModule({
   defaultRole = "employee",
   singleRoleMode = false,
   authenticatedCta,
+  heroSection = null,
+  roleMetaSection = null,
+  dbFaqs,
+  dbRoleSteps,
 }: Props) {
   const searchParams = useSearchParams();
   const router = useRouter();
@@ -45,7 +60,6 @@ export default function HowItWorksModule({
   const rawRole = searchParams.get("role")?.toLowerCase();
   const queryRole: RoleKey = singleRoleMode ? defaultRole : isRoleKey(rawRole) ? rawRole : defaultRole;
 
-  // Optimistic role: update the UI instantly, let the URL catch up.
   const [optimisticRole, setOptimisticRole] = useState<RoleKey | null>(null);
   const [lastQueryRole, setLastQueryRole] = useState(queryRole);
   if (queryRole !== lastQueryRole) {
@@ -54,7 +68,64 @@ export default function HowItWorksModule({
   }
 
   const activeRole = optimisticRole ?? queryRole;
-  const guide = ROLE_GUIDES[activeRole];
+
+  const guide: RoleGuide = useMemo(() => {
+    const base = ROLE_GUIDES[activeRole];
+    const metaOverride = roleMetaSection?.content_json?.[activeRole] as
+      | Partial<{
+          heading: string;
+          introduction: string;
+          totalOnboardingTime: string;
+          summary: string;
+          finalCtaTitle: string;
+          finalCtaSubtitle: string;
+        }>
+      | undefined;
+
+    const mergedBase: RoleGuide = {
+      ...base,
+      heading: metaOverride?.heading || base.heading,
+      introduction: metaOverride?.introduction || base.introduction,
+      totalOnboardingTime: metaOverride?.totalOnboardingTime || base.totalOnboardingTime,
+      summary: metaOverride?.summary || base.summary,
+      finalCta: {
+        ...base.finalCta,
+        title: metaOverride?.finalCtaTitle || base.finalCta.title,
+        subtitle: metaOverride?.finalCtaSubtitle || base.finalCta.subtitle,
+      },
+    };
+
+    const overrideSteps = dbRoleSteps?.[activeRole];
+    if (!overrideSteps || overrideSteps.length === 0) return mergedBase;
+
+    return {
+      ...mergedBase,
+      steps: overrideSteps.map((step, idx) => {
+        const fallbackStep = mergedBase.steps[idx];
+        return {
+          title: step.title,
+          statusChip: step.status_chip || fallbackStep?.statusChip || `Step ${step.step_number}`,
+          estimatedTime: step.estimated_time || fallbackStep?.estimatedTime || "Quick step",
+          description: step.description,
+          outcome: step.outcome || fallbackStep?.outcome || "",
+          requirements:
+            step.requirements.length > 0 ? step.requirements : fallbackStep?.requirements ?? [],
+          action:
+            step.cta_label && step.cta_route
+              ? {
+                  kind: step.cta_route.includes("signup") || step.cta_route.includes("register")
+                    ? "register"
+                    : "link",
+                  label: step.cta_label,
+                  route: step.cta_route,
+                }
+              : fallbackStep?.action,
+          illustration: step.illustration_slug || fallbackStep?.illustration || "register",
+          illustrationAlt: step.illustration_alt || fallbackStep?.illustrationAlt || step.title,
+        };
+      }),
+    };
+  }, [activeRole, dbRoleSteps, roleMetaSection]);
 
   const handleRoleChange = (role: RoleKey) => {
     if (singleRoleMode) return;
@@ -68,6 +139,10 @@ export default function HowItWorksModule({
     handleRoleChange(role);
     document.getElementById(SECTION_IDS.overview)?.scrollIntoView({ behavior: "smooth", block: "start" });
   };
+
+  const ecosystemFlow = Array.isArray(heroSection?.content_json?.ecosystemFlow)
+    ? (heroSection.content_json.ecosystemFlow as EcosystemFlowNode[])
+    : undefined;
 
   return (
     <RoleNavigationProvider authenticatedCta={authenticatedCta}>
@@ -86,7 +161,14 @@ export default function HowItWorksModule({
           </div>
         )}
 
-        <HeroSection />
+        {heroSection?.is_visible !== false && (
+          <HeroSection
+            badgeText={heroSection?.badge_text}
+            title={heroSection?.title}
+            subtitle={heroSection?.subtitle}
+            ecosystemFlow={ecosystemFlow}
+          />
+        )}
 
         {!singleRoleMode && (
           <>
@@ -99,7 +181,7 @@ export default function HowItWorksModule({
 
         {!singleRoleMode && <FinalCTA guide={guide} />}
 
-        <FAQSection activeRole={activeRole} />
+        <FAQSection activeRole={activeRole} dbFaqs={dbFaqs} />
 
         {!singleRoleMode && <RoleSwitcherCards activeRole={activeRole} onSelectRole={handleSwitchFromBottom} />}
 

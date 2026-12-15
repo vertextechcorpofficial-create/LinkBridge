@@ -1,7 +1,23 @@
 "use client";
 
 import { useState, useEffect, useMemo, useRef } from "react";
-import { Search, MapPin, SlidersHorizontal, Loader2, Check, Building2, Briefcase, DollarSign, MessageSquare, Filter, ChevronDown } from "lucide-react";
+import Link from "next/link";
+import {
+  Search,
+  MapPin,
+  SlidersHorizontal,
+  Loader2,
+  Check,
+  Building2,
+  Briefcase,
+  DollarSign,
+  MessageSquare,
+  Filter,
+  ChevronDown,
+  Heart,
+  ShieldCheck,
+  ArrowRight,
+} from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { PublicCompanyProfile, TrustedCompany } from "./types";
 import { TrustedEmployersMarquee } from "./components/TrustedEmployersMarquee";
@@ -10,7 +26,38 @@ import { CompanyBrowseSkeleton } from "./components/CompanyBrowseSkeleton";
 import { SearchableSelect } from "@/components/ui/searchable-select";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { DEFAULT_PAGE_SECTIONS } from "@/modules/public/landing-content/defaults";
+import {
+  parseTrustedEmployersConfig,
+  type PublicPageSectionRecord,
+} from "@/modules/public/landing-content/types";
+
+interface ResearchGuideCard {
+  icon: string;
+  tone: string;
+  title: string;
+  description: string;
+}
+
+const GUIDE_ICON_MAP: Record<string, React.ComponentType<{ className?: string }>> = {
+  Building2,
+  Heart,
+  Briefcase,
+  DollarSign,
+  MessageSquare,
+  ShieldCheck,
+};
+
+const GUIDE_TONE_MAP: Record<string, string> = {
+  primary: "bg-primary/10 text-primary border-primary/20",
+  rose: "bg-rose-500/10 text-rose-500 border-rose-500/20",
+  blue: "bg-blue-500/10 text-blue-500 border-blue-500/20",
+  emerald: "bg-emerald-500/10 text-emerald-500 border-emerald-500/20",
+  amber: "bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20",
+  sky: "bg-sky-500/10 text-sky-600 dark:text-sky-400 border-sky-500/20",
+};
 
 interface BrowseModuleProps {
   initialCompanies: PublicCompanyProfile[];
@@ -18,6 +65,10 @@ interface BrowseModuleProps {
   industries: { industry_id: number; industry_name: string }[];
   sizes: { company_size_id: number; company_size_name: string }[];
   trustedCompanies: TrustedCompany[];
+  heroSection?: PublicPageSectionRecord | null;
+  trustedEmployersSection?: PublicPageSectionRecord | null;
+  researchGuideSection?: PublicPageSectionRecord | null;
+  employerCtaSection?: PublicPageSectionRecord | null;
 }
 
 export default function CompaniesBrowseModule({
@@ -26,6 +77,10 @@ export default function CompaniesBrowseModule({
   industries,
   sizes,
   trustedCompanies,
+  heroSection = null,
+  trustedEmployersSection = null,
+  researchGuideSection = null,
+  employerCtaSection = null,
 }: BrowseModuleProps) {
   // Search states
   const [search, setSearch] = useState("");
@@ -258,27 +313,63 @@ export default function CompaniesBrowseModule({
     </>
   );
 
+  const ctaPrimaryLabel =
+    typeof employerCtaSection?.content_json?.primaryLabel === "string"
+      ? employerCtaSection.content_json.primaryLabel
+      : "Register Your Company";
+  const ctaPrimaryHref =
+    typeof employerCtaSection?.content_json?.primaryHref === "string"
+      ? employerCtaSection.content_json.primaryHref
+      : "/signup?role=employer";
+  const ctaSecondaryLabel =
+    typeof employerCtaSection?.content_json?.secondaryLabel === "string"
+      ? employerCtaSection.content_json.secondaryLabel
+      : "How Employer Verification Works";
+  const ctaSecondaryHref =
+    typeof employerCtaSection?.content_json?.secondaryHref === "string"
+      ? employerCtaSection.content_json.secondaryHref
+      : "/how-it-works?role=employer";
+
   return (
     <div className="w-full pb-20 font-sans">
       {/* 1. Header Section */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-4 md:pt-12 text-center">
-        <h1 className="text-3xl font-extrabold tracking-tight text-foreground sm:text-5xl">
-          Get the full picture before you apply
-        </h1>
-        <p className="text-muted-foreground mt-4 text-base sm:text-lg max-w-2xl mx-auto leading-relaxed">
-          Learn about company culture, explore open roles, and discover what it&apos;s like to work there before making your next career move.
-        </p>
-      </div>
-
-      {/* 2. Marquee section */}
-      <div className="mt-8 md:mt-12">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mb-4 text-center">
-          <p className="text-xs font-bold text-muted-foreground uppercase tracking-widest block">
-            Trusted employers hiring on LinkBridge
+      {heroSection?.is_visible !== false && (
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-4 md:pt-12 text-center wrap-anywhere">
+          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-600 dark:text-emerald-400 text-xs font-semibold mb-4">
+            <ShieldCheck className="w-3.5 h-3.5" />
+            <span>{heroSection?.badge_text || "Verified Employer Directory"}</span>
+          </div>
+          <h1 className="text-3xl font-extrabold tracking-tight text-foreground sm:text-5xl">
+            {heroSection?.title || "Get the full picture before you apply"}
+          </h1>
+          <p className="text-muted-foreground mt-4 text-base sm:text-lg max-w-2xl mx-auto leading-relaxed">
+            {heroSection?.subtitle ||
+              "Explore compliance-verified employers hiring on LinkBridge — inspect company culture, open positions, and verified organization profiles."}
           </p>
         </div>
-        <TrustedEmployersMarquee companies={trustedCompanies} />
-      </div>
+      )}
+
+      {/* 2. Marquee section */}
+      {trustedEmployersSection?.is_visible !== false && (() => {
+        const marqueeConfig = parseTrustedEmployersConfig(trustedEmployersSection?.content_json);
+        if (marqueeConfig.hideWhenEmpty && trustedCompanies.length === 0) return null;
+        return (
+          <div className="mt-8 md:mt-12">
+            <TrustedEmployersMarquee
+              companies={trustedCompanies}
+              badgeText={trustedEmployersSection?.badge_text ?? "Trusted Employers Hiring on LinkBridge"}
+              title={trustedEmployersSection?.title ?? "Companies Hiring Through LinkBridge"}
+              subtitle={
+                trustedEmployersSection?.subtitle ??
+                "From startups to enterprise organizations, employers use LinkBridge to connect with qualified professionals."
+              }
+              minToAnimate={marqueeConfig.minToAnimate}
+              minForTwoRows={marqueeConfig.minForTwoRows}
+              hideWhenEmpty={marqueeConfig.hideWhenEmpty}
+            />
+          </div>
+        );
+      })()}
 
 
       {/* Browse Container + Research Guide — listings lead on mobile, the guide leads on md+ */}
@@ -300,9 +391,9 @@ export default function CompaniesBrowseModule({
           </div>
 
           {/* 2. Filters & Content Grid */}
-          <div className="grid grid-cols-1 lg:grid-cols-4 gap-8">
-            {/* Mobile filter trigger (below md only; the inline panel stays at >=768px) */}
-            <div className="md:hidden">
+          <div className="grid grid-cols-1 lg:grid-cols-4 gap-8 items-start">
+            {/* Mobile & tablet filter trigger (below lg only; the inline panel stays at >=1024px) */}
+            <div className="lg:hidden">
               <Button
                 type="button"
                 onClick={() => setIsFilterSheetOpen(true)}
@@ -325,8 +416,8 @@ export default function CompaniesBrowseModule({
               </Button>
             </div>
 
-            {/* Filters Sidebar (inline at >=768px; below md the same panel renders in the sheet) */}
-            <div className="hidden md:block lg:col-span-1 bg-white/85 dark:bg-card/75 backdrop-blur-xl border border-border/80 rounded-2xl p-6 shadow-[0_4px_20px_rgba(0,0,0,0.04)] dark:shadow-[0_4px_20px_rgba(0,0,0,0.3)] h-fit sticky top-24">
+            {/* Filters Sidebar (inline at >=1024px; below lg the same panel renders in the sheet) */}
+            <div className="hidden lg:block lg:col-span-1 bg-white/85 dark:bg-card/75 backdrop-blur-xl border border-border/80 rounded-2xl p-6 shadow-[0_4px_20px_rgba(0,0,0,0.04)] dark:shadow-[0_4px_20px_rgba(0,0,0,0.3)] h-fit lg:sticky lg:top-24">
               {filterPanel}
             </div>
 
@@ -427,87 +518,90 @@ export default function CompaniesBrowseModule({
             </SheetContent>
           </Sheet>
         </div>
-        {/* 3. Research Experience Guide Section */}
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 md:py-16 border-b border-border mb-10 md:mb-16 md:order-1">
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 md:gap-12 items-start">
-            <div className="lg:sticky lg:top-24">
-              <h2 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
-                Explore companies with confidence
-              </h2>
-              <p className="text-muted-foreground mt-3 text-sm sm:text-base leading-relaxed">
-                Get to know potential employers in one place — from their mission and workplace culture to open positions and employee insights.
-              </p>
+        {/* 3. Research Experience Guide Section (DB-editable via companies/research_guide) */}
+        {(() => {
+          const guideSec = researchGuideSection ?? DEFAULT_PAGE_SECTIONS.companies.research_guide;
+          if (!guideSec.is_visible) return null;
+          const cards = Array.isArray(guideSec.content_json?.cards)
+            ? (guideSec.content_json.cards as ResearchGuideCard[])
+            : (DEFAULT_PAGE_SECTIONS.companies.research_guide.content_json.cards as ResearchGuideCard[]);
+          if (cards.length === 0) return null;
+
+          return (
+            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 md:py-16 border-b border-border mb-10 md:mb-16 md:order-1">
+              <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 md:gap-12 items-start">
+                <div className="lg:sticky lg:top-24 wrap-anywhere">
+                  <h2 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
+                    {guideSec.title}
+                  </h2>
+                  {guideSec.subtitle && (
+                    <p className="text-muted-foreground mt-3 text-sm sm:text-base leading-relaxed">
+                      {guideSec.subtitle}
+                    </p>
+                  )}
+                </div>
+
+                <div className="lg:col-span-2 grid grid-cols-1 sm:grid-cols-2 gap-5">
+                  {cards.map((card, idx) => {
+                    const Icon = GUIDE_ICON_MAP[card.icon] ?? Building2;
+                    const toneClass = GUIDE_TONE_MAP[card.tone] ?? GUIDE_TONE_MAP.primary;
+                    return (
+                      <div
+                        key={`${card.title}-${idx}`}
+                        className="bg-white/85 dark:bg-card/75 backdrop-blur-xl border border-border/80 rounded-2xl p-5 hover:shadow-md hover:border-primary/40 transition-all duration-300 flex gap-4 wrap-anywhere"
+                      >
+                        <div
+                          className={`w-10 h-10 rounded-xl border flex items-center justify-center shrink-0 ${toneClass}`}
+                        >
+                          <Icon className="w-5 h-5" />
+                        </div>
+                        <div>
+                          <h3 className="font-bold text-foreground text-sm">{card.title}</h3>
+                          <p className="text-muted-foreground text-xs leading-relaxed mt-1">
+                            {card.description}
+                          </p>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
             </div>
+          );
+        })()}
+      </div>
 
-            <div className="lg:col-span-2 grid grid-cols-1 sm:grid-cols-2 gap-6">
-              {/* About Card */}
-              <div className="bg-card border border-border rounded-2xl p-5 hover:shadow-md hover:border-zinc-300 dark:hover:border-zinc-700 transition-all duration-300 flex gap-4">
-                <div className="w-10 h-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
-                  <Building2 className="w-5 h-5" />
-                </div>
-                <div>
-                  <h3 className="font-bold text-foreground text-sm">About</h3>
-                  <p className="text-muted-foreground text-xs leading-relaxed mt-1">
-                    Learn what the company does, what it stands for, where it&apos;s located, and the story behind its organization.
-                  </p>
-                </div>
-              </div>
-
-              {/* Life & Culture Card */}
-              <div className="bg-card border border-border rounded-2xl p-5 hover:shadow-md hover:border-zinc-300 dark:hover:border-zinc-700 transition-all duration-300 flex gap-4">
-                <div className="w-10 h-10 rounded-xl bg-rose-500/10 text-rose-500 flex items-center justify-center shrink-0">
-
-                </div>
-                <div>
-                  <h3 className="font-bold text-foreground text-sm">Life & Culture</h3>
-                  <p className="text-muted-foreground text-xs leading-relaxed mt-1">
-                    Discover the company&apos;s values, workplace culture, benefits, and what they aim to offer their people.
-                  </p>
-                </div>
-              </div>
-
-              {/* Open Jobs Card */}
-              <div className="bg-card border border-border rounded-2xl p-5 hover:shadow-md hover:border-zinc-300 dark:hover:border-zinc-700 transition-all duration-300 flex gap-4">
-                <div className="w-10 h-10 rounded-xl bg-blue-500/10 text-blue-500 flex items-center justify-center shrink-0">
-                  <Briefcase className="w-5 h-5" />
-                </div>
-                <div>
-                  <h3 className="font-bold text-foreground text-sm">Open Jobs</h3>
-                  <p className="text-muted-foreground text-xs leading-relaxed mt-1">
-                    Explore current opportunities, compare roles, and find positions that match your skills, experience, and career goals.
-                  </p>
-                </div>
-              </div>
-
-              {/* Salary Insights Card */}
-              <div className="bg-card border border-border rounded-2xl p-5 hover:shadow-md hover:border-zinc-300 dark:hover:border-zinc-700 transition-all duration-300 flex gap-4">
-                <div className="w-10 h-10 rounded-xl bg-emerald-500/10 text-emerald-500 flex items-center justify-center shrink-0">
-                  <DollarSign className="w-5 h-5" />
-                </div>
-                <div>
-                  <h3 className="font-bold text-foreground text-sm">Salary Insights</h3>
-                  <p className="text-muted-foreground text-xs leading-relaxed mt-1">
-                    Get a better understanding of compensation expectations and make more informed career decisions.
-                  </p>
-                </div>
-              </div>
-
-              {/* Employee Reviews Card */}
-              <div className="bg-card border border-border rounded-2xl p-5 hover:shadow-md hover:border-zinc-300 dark:hover:border-zinc-700 transition-all duration-300 flex gap-4 sm:col-span-2">
-                <div className="w-10 h-10 rounded-xl bg-amber-500/10 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
-                  <MessageSquare className="w-5 h-5" />
-                </div>
-                <div>
-                  <h3 className="font-bold text-foreground text-sm">Employee Reviews</h3>
-                  <p className="text-muted-foreground text-xs leading-relaxed mt-1">
-                    Hear from people with experience at the company and gain additional perspectives before you apply.
-                  </p>
-                </div>
-              </div>
+      {/* Employer-Focused Verification CTA */}
+      {employerCtaSection?.is_visible !== false && (
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-16">
+          <div className="bg-white/85 dark:bg-card/75 backdrop-blur-xl border border-border/80 rounded-3xl p-8 md:p-12 text-center shadow-[0_12px_40px_rgba(0,0,0,0.06)] dark:shadow-[0_12px_40px_rgba(0,0,0,0.35)] wrap-anywhere">
+            <Badge
+              variant="secondary"
+              className="mb-3 py-1 px-3 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 text-xs font-semibold"
+            >
+              {employerCtaSection?.badge_text || "For Hiring Teams"}
+            </Badge>
+            <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground mb-3">
+              {employerCtaSection?.title || "Want your company featured in the verified directory?"}
+            </h2>
+            <p className="text-sm sm:text-base text-muted-foreground max-w-2xl mx-auto mb-7">
+              {employerCtaSection?.subtitle ||
+                "Create an Employer account, complete verification, and showcase your brand, culture, and active openings."}
+            </p>
+            <div className="flex flex-col sm:flex-row gap-3 justify-center">
+              <Button asChild size="lg" className="rounded-full px-7 cursor-pointer">
+                <Link href={ctaPrimaryHref}>
+                  {ctaPrimaryLabel}
+                  <ArrowRight className="w-4 h-4 ml-2" />
+                </Link>
+              </Button>
+              <Button asChild size="lg" variant="outline" className="rounded-full px-7 cursor-pointer">
+                <Link href={ctaSecondaryHref}>{ctaSecondaryLabel}</Link>
+              </Button>
             </div>
           </div>
         </div>
-      </div>
+      )}
     </div>
   );
 }

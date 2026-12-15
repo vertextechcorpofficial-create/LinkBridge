@@ -5,6 +5,8 @@ import React from "react";
 import { Search, MapPin, Loader2 } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
+import { useThemeSettings } from "@/components/theme/useThemeSettings";
+import { SeasonalSearchAccent } from "@/components/seasonal/SeasonalElementAccents";
 import type { PopularPreset } from "../types";
 
 interface Props {
@@ -13,7 +15,7 @@ interface Props {
   onSearchChange: (q: string) => void;
   onLocationChange: (loc: string) => void;
   onSearchSubmit: (e: React.FormEvent) => void;
-  totalJobs: number;
+  totalJobs?: number;
   popularPresets?: PopularPreset[];
   selectedJobType?: string;
   selectedWorkSetup?: string;
@@ -21,6 +23,10 @@ interface Props {
   onQuickPresetClick?: (preset: PopularPreset) => void;
   onQuickCategoryClick?: (cat: string) => void;
   isLoading?: boolean;
+  showHeroHeader?: boolean;
+  badgeText?: string | null;
+  title?: string | null;
+  subtitle?: string | null;
 }
 
 export function JobHeroBanner({
@@ -36,6 +42,10 @@ export function JobHeroBanner({
   onQuickPresetClick,
   onQuickCategoryClick,
   isLoading = false,
+  showHeroHeader = true,
+  badgeText,
+  title,
+  subtitle,
 }: Props) {
   const handleTagClick = (preset: PopularPreset) => {
     if (onQuickPresetClick) {
@@ -45,22 +55,36 @@ export function JobHeroBanner({
     }
   };
 
+  const { activeSeasonMotif, activeMotifConfig, showSeasonalDecor } = useThemeSettings();
   const isSearchEmpty = !searchQuery.trim() && !locationQuery.trim();
 
   return (
-    <div className="relative overflow-hidden border-b border-border/60 pt-4 pb-16 md:pt-22 px-4 sm:px-6 lg:px-8">
+    <div className="relative overflow-hidden border-b border-border/60 pt-6 pb-10 md:pt-10 md:pb-12 px-4 sm:px-6 lg:px-8">
       <div className="max-w-5xl mx-auto text-center space-y-6 relative z-10">
-        <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-primary/10 border border-primary/20 text-primary text-xs font-semibold tracking-wide uppercase shadow-2xs">
-          <span>Discover Your Next Career Opportunity</span>
-        </div>
+        {showHeroHeader && (
+          <>
+            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-primary/10 border border-primary/20 text-primary text-xs font-semibold tracking-wide uppercase shadow-2xs">
+              <span>{badgeText || "Verified Job Listings"}</span>
+            </div>
 
-        <h1 className="text-3xl sm:text-5xl font-extrabold text-foreground tracking-tight leading-tight">
-          Explore <span className="text-primary underline decoration-primary/30 underline-offset-8">Top Open Jobs</span> Across the Philippines
-        </h1>
+            <h1 className="text-3xl sm:text-5xl font-extrabold text-foreground tracking-tight leading-tight wrap-anywhere">
+              {title || (
+                <>
+                  Explore{" "}
+                  <span className="text-primary underline decoration-primary/30 underline-offset-8">
+                    Top Open Jobs
+                  </span>{" "}
+                  Across the Philippines
+                </>
+              )}
+            </h1>
 
-        <p className="text-sm sm:text-base text-muted-foreground max-w-2xl mx-auto leading-relaxed">
-          Connect directly with verified employers, remote opportunities, and career openings without hassle.
-        </p>
+            <p className="text-sm sm:text-base text-muted-foreground max-w-2xl mx-auto leading-relaxed wrap-anywhere">
+              {subtitle ||
+                "Connect directly with compliance-verified employers offering remote, hybrid, and on-site career opportunities."}
+            </p>
+          </>
+        )}
 
         {/* Hero Search Bar Box */}
         <form
@@ -71,8 +95,11 @@ export function JobHeroBanner({
             }
             onSearchSubmit(e);
           }}
-          className="bg-white/90 dark:bg-card/75 border border-border/80 rounded-2xl shadow-[0_8px_30px_rgba(0,0,0,0.06)] dark:shadow-[0_8px_32px_rgba(0,0,0,0.4)] p-3 max-w-4xl mx-auto grid grid-cols-1 md:grid-cols-12 gap-3 backdrop-blur-xl"
+          className="relative bg-white/90 dark:bg-card/75 border border-border/80 focus-within:border-primary/45 focus-within:shadow-[0_8px_30px_var(--season-glow)] transition-[border-color,box-shadow] rounded-2xl shadow-[0_8px_30px_rgba(0,0,0,0.06)] dark:shadow-[0_8px_32px_rgba(0,0,0,0.4)] p-3 max-w-4xl mx-auto grid grid-cols-1 md:grid-cols-12 gap-3 backdrop-blur-xl"
         >
+          {showSeasonalDecor && (activeMotifConfig || activeSeasonMotif) && (
+            <SeasonalSearchAccent config={activeMotifConfig} palette={activeSeasonMotif} />
+          )}
           {/* Keyword Search Input */}
           <div className="md:col-span-5 relative flex items-center">
             <Search className="absolute left-3.5 h-4 w-4 text-muted-foreground pointer-events-none" />

@@ -186,7 +186,7 @@ export default function FreelancerMessagingModule({ currentUserId }: Props) {
         <div className="flex h-[calc(100dvh-170px)] min-h-[550px] w-full min-w-0 overflow-hidden max-md:flex-1 max-md:min-h-0 max-md:min-w-0">
           <div
             className={cn(
-              "w-full sm:w-80 lg:w-96 shrink-0 flex flex-col",
+              "h-full min-h-0 w-full sm:w-80 lg:w-96 shrink-0 flex flex-col overflow-hidden",
               mobileShowChat ? "hidden sm:flex" : "flex"
             )}
           >

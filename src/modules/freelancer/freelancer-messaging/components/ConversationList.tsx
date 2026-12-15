@@ -7,7 +7,6 @@ import { Search, MessageSquare, RefreshCw, Archive } from "lucide-react";
 import { Conversation } from "../types";
 import ConversationItem from "./ConversationItem";
 import ConversationGroupItem, { FreelancerConversationGroup } from "./ConversationGroupItem";
-import { ScrollArea } from "@/components/ui/scroll-area";
 import { cn } from "@/lib/utils";
 import { LayoutGroup, motion, AnimatePresence } from "framer-motion";
 import {
@@ -221,7 +220,7 @@ export default function ConversationList({
       </div>
 
       {/* List */}
-      <ScrollArea className="flex-1 min-h-0">
+      <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden overscroll-contain [scrollbar-gutter:stable]">
         <AnimatePresence mode="wait" initial={false}>
           {loading ? (
             <motion.div
@@ -299,7 +298,7 @@ export default function ConversationList({
             </motion.div>
           )}
         </AnimatePresence>
-      </ScrollArea>
+      </div>
     </div>
   </TooltipProvider>
   );

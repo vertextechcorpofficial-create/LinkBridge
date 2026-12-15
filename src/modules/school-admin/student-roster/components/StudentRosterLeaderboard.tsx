@@ -33,7 +33,7 @@ export const StudentRosterLeaderboard: React.FC<StudentRosterLeaderboardProps> =
   selectedSchoolYear,
   isLoading,
 }) => {
-  const [limit, setLimit] = useState<number>(10);
+  const [rankLimit, setRankLimit] = useState<number>(10);
 
   // Filter CURRENT students with a valid numerical GPA. Alumni are never
   // ranked here — the Current/Alumni separation is enforced server-side and
@@ -75,8 +75,8 @@ export const StudentRosterLeaderboard: React.FC<StudentRosterLeaderboardProps> =
 
 
   const displayedStudents = useMemo(() => {
-    return rankedStudents.slice(0, limit);
-  }, [rankedStudents, limit]);
+    return rankedStudents.filter((student) => student.leaderboard_rank <= rankLimit);
+  }, [rankedStudents, rankLimit]);
 
   const topThree = displayedStudents.slice(0, 3);
   const remainingStudents = displayedStudents.slice(3);
@@ -143,17 +143,16 @@ export const StudentRosterLeaderboard: React.FC<StudentRosterLeaderboardProps> =
           </div>
         </div>
 
-        {/* Limit Selector */}
+        {/* Rank Tier Limit Selector */}
         <div className="flex items-center gap-3">
           <span className="text-xs font-medium text-muted-foreground shrink-0">Display:</span>
-          <Select value={String(limit)} onValueChange={(val) => setLimit(Number(val))}>
+          <Select value={String(rankLimit)} onValueChange={(val) => setRankLimit(Number(val))}>
             <SelectTrigger className="w-[170px] h-9 text-xs font-medium">
-              <SelectValue placeholder="Select limit" />
+              <SelectValue placeholder="Select rank tier" />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="10">Top 10 Students</SelectItem>
-              <SelectItem value="20">Top 20 Students</SelectItem>
-              <SelectItem value="50">Top 50 Students</SelectItem>
+              <SelectItem value="5">Top 5 Ranks</SelectItem>
+              <SelectItem value="10">Top 10 Ranks</SelectItem>
             </SelectContent>
           </Select>
         </div>
@@ -237,15 +236,15 @@ export const StudentRosterLeaderboard: React.FC<StudentRosterLeaderboardProps> =
         </div>
       )}
 
-      {/* Ranks 4 to N Table */}
+      {/* Remaining Ranks Table */}
       {remainingStudents.length > 0 && (
         <div className="bg-card border border-border rounded-2xl overflow-hidden shadow-sm">
           <div className="p-4 border-b border-border flex items-center justify-between">
             <h3 className="text-sm font-bold text-foreground">
-              Ranks 4 to {Math.min(limit, rankedStudents.length)}
+              Remaining Ranks (Up to Rank {rankLimit})
             </h3>
             <span className="text-xs text-muted-foreground font-mono">
-              Showing {displayedStudents.length} of {rankedStudents.length} ranked students
+              Showing {displayedStudents.length} {displayedStudents.length === 1 ? 'student' : 'students'} across Top {rankLimit} ranks
             </span>
           </div>
 

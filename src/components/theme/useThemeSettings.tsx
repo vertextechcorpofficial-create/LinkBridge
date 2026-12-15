@@ -4,11 +4,18 @@
 import * as React from "react";
 import type { ThemeSettings } from "./theme-settings";
 
+import type { PaletteKey, PresetPaletteKey } from "@/modules/public/site-season/palettes";
+import type { ResolvedMotifConfig } from "@/modules/public/site-season/motif-config";
+
 type Ctx = {
     settings: ThemeSettings;
     setSettings: (next: ThemeSettings) => void;
     updateSettings: (patch: Partial<ThemeSettings>) => void;
     resetSettings: () => void;
+    activeSeasonPalette: PaletteKey | null;
+    activeSeasonMotif: PresetPaletteKey | null;
+    activeMotifConfig: ResolvedMotifConfig | null;
+    showSeasonalDecor: boolean;
 };
 
 const ThemeSettingsContext = React.createContext<Ctx | null>(null);

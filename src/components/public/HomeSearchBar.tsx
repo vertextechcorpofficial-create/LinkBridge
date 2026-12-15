@@ -5,9 +5,12 @@ import { useRouter } from "next/navigation";
 import { Search, MapPin } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
+import { useThemeSettings } from "@/components/theme/useThemeSettings";
+import { SeasonalSearchAccent } from "@/components/seasonal/SeasonalElementAccents";
 
 export function HomeSearchBar() {
   const router = useRouter();
+  const { activeSeasonMotif, activeMotifConfig, showSeasonalDecor } = useThemeSettings();
   const [keyword, setKeyword] = useState("");
   const [location, setLocation] = useState("");
 
@@ -27,10 +30,13 @@ export function HomeSearchBar() {
   return (
     <form
       onSubmit={handleSubmit}
-      className="max-w-4xl mx-auto bg-white/90 dark:bg-card/75 backdrop-blur-xl p-2 rounded-2xl shadow-[0_8px_30px_rgba(0,0,0,0.06)] dark:shadow-[0_8px_32px_rgba(0,0,0,0.4)] border border-border/80 flex flex-col md:flex-row gap-2 relative z-10"
+      className="max-w-4xl mx-auto bg-white/90 dark:bg-card/75 backdrop-blur-xl p-2 rounded-2xl shadow-[0_8px_30px_rgba(0,0,0,0.06)] dark:shadow-[0_8px_32px_rgba(0,0,0,0.4)] border border-border/80 focus-within:border-primary/45 focus-within:shadow-[0_8px_30px_var(--season-glow)] transition-[border-color,box-shadow] flex flex-col md:flex-row gap-2 relative z-10"
       role="search"
       aria-label="Find jobs search"
     >
+      {showSeasonalDecor && (activeMotifConfig || activeSeasonMotif) && (
+        <SeasonalSearchAccent config={activeMotifConfig} palette={activeSeasonMotif} />
+      )}
       <div className="flex-1 flex items-center px-4 py-2 min-h-10 md:min-h-0 border-b md:border-b-0 md:border-r border-border">
         <Search className="w-5 h-5 text-muted-foreground mr-3 shrink-0" />
         <Input

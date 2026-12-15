@@ -9,6 +9,8 @@ import { motion } from "framer-motion"
 
 import { Button } from "@/components/ui/button"
 import { ThemeSelector } from "@/components/theme/ThemeSelector"
+import { useThemeSettings } from "@/components/theme/useThemeSettings"
+import { SeasonalLogoAccessory } from "@/components/seasonal/SeasonalBrandDecor"
 import { cn, formatAssetUrl } from "@/lib/utils"
 import { usePrimaryPlatformCompany } from "@/hooks/usePrimaryPlatformCompany"
 import {
@@ -40,6 +42,7 @@ const NAV_LINKS = [
 export function Header() {
   const pathname = usePathname()
   const { company } = usePrimaryPlatformCompany()
+  const { activeSeasonMotif, activeMotifConfig, showSeasonalDecor } = useThemeSettings()
   const [isScrolled, setIsScrolled] = React.useState(false)
   const [mobileMenuPath, setMobileMenuPath] = React.useState<string | null>(null)
   const [user, setUser] = React.useState<AuthUser | null>(null)
@@ -191,9 +194,9 @@ export function Header() {
 
   return (
     <motion.header
-      initial={{ y: -80, opacity: 0 }}
+      initial={false}
       animate={{ y: 0, opacity: 1 }}
-      transition={{ duration: 0.5, ease: "easeOut" }}
+      transition={{ duration: 0.3, ease: "easeOut" }}
       className={`fixed top-0 w-full z-50 h-[72px] flex items-center border-b transition-[background-color,border-color,box-shadow,backdrop-filter] duration-300 ease-out motion-reduce:transition-none ${
         showScrolledBg
           ? "bg-background/85 backdrop-blur-xl border-border/80 shadow-md shadow-primary/5"
@@ -206,9 +209,15 @@ export function Header() {
           className="group flex min-h-11 cursor-pointer items-center gap-2.5 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
         >
           <div
-            className="flex items-center justify-center overflow-hidden shrink-0"
+            className="relative flex items-center justify-center overflow-visible shrink-0"
             style={{ width: 32, height: 32, minWidth: 32, minHeight: 32 }}
           >
+            {showSeasonalDecor && (activeMotifConfig || activeSeasonMotif) && (
+              <SeasonalLogoAccessory
+                config={activeMotifConfig}
+                palette={activeSeasonMotif}
+              />
+            )}
             {company?.platform_icon &&
             (company.platform_icon.startsWith("/") ||
               company.platform_icon.startsWith("http") ||

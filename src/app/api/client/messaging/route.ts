@@ -64,7 +64,12 @@ function uniqueIds(rows: Row[], key: string): number[] {
   );
 }
 
-function previewFrom(lastMsg: Row, otherPartyFirstName: string, otherPartyName: string): string {
+function previewFrom(
+  lastMsg: Row,
+  otherPartyFirstName: string,
+  otherPartyName: string,
+  conversationId?: number
+): string {
   const rawContent = (lastMsg.message_content as string) ?? "";
 
   if (lastMsg.message_type === "SYSTEM") {
@@ -88,7 +93,7 @@ function previewFrom(lastMsg: Row, otherPartyFirstName: string, otherPartyName: 
   }
 
   if (lastMsg.message_type === "TEXT") {
-    const content = safeDecryptMessage(rawContent) ?? "";
+    const content = safeDecryptMessage(rawContent, conversationId) ?? "";
     const fullText = `${otherPartyFirstName}: ${content}`;
     return fullText.length > 60 ? `${fullText.slice(0, 60)}…` : fullText;
   }
@@ -178,7 +183,7 @@ export const GET = withRoute(async ({ req, session }) => {
     if (lastMsg) {
       const isOwn = (lastMsg.sender_id as number) === userId;
       const senderPrefix = isOwn ? "You" : otherPartyFirstName;
-      lastMessagePreview = previewFrom(lastMsg, senderPrefix, otherPartyName);
+      lastMessagePreview = previewFrom(lastMsg, senderPrefix, otherPartyName, cid);
     }
 
     return {

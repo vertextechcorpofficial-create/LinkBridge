@@ -2,7 +2,7 @@
 // src/app/api/client/jobs/[id]/route.ts
 import { NextRequest, NextResponse } from "next/server";
 import * as jobService from "../service.directus";
-import { checkRestrictionState } from "@/lib/status-validator";
+import { checkCompanyVerificationStatus, checkRestrictionState } from "@/lib/status-validator";
 import { getPHTimeString } from "@/lib/utils";
 import {
   authenticateRequest,
@@ -268,6 +268,54 @@ export async function PATCH(
         );
       }
       safePayload.job_title = title;
+    }
+
+    if ("status" in safePayload) {
+      const nextStatus =
+        typeof safePayload.status === "string" ? safePayload.status.trim().toUpperCase() : "";
+      if (!["ACTIVE", "DRAFT", "CLOSED"].includes(nextStatus)) {
+        return NextResponse.json(
+          { error: "Invalid job status. Allowed values are ACTIVE, DRAFT, or CLOSED." },
+          { status: 400 }
+        );
+      }
+      safePayload.status = nextStatus;
+
+      if (!isAdmin && nextStatus === "ACTIVE" && existingJob.status !== "ACTIVE") {
+        const verification = await checkCompanyVerificationStatus(userId);
+        if (verification.readFailed) {
+          return NextResponse.json(
+            { error: "Your company verification status could not be checked. Please try again." },
+            { status: 503 }
+          );
+        }
+        if (!verification.isVerified) {
+          return NextResponse.json(
+            {
+              error: `Activating jobs is restricted until your company is verified (current status: ${verification.verification_status ?? "DRAFT"}).`,
+            },
+            { status: 403 }
+          );
+        }
+
+        const mergedTitle = String(safePayload.job_title ?? existingJob.job_title ?? "").trim();
+        const mergedType = String(safePayload.job_type ?? existingJob.job_type ?? "").trim();
+        const mergedLocation = String(safePayload.job_location ?? existingJob.job_location ?? "").trim();
+        const mergedSalaryMin = safePayload.salary_min ?? existingJob.salary_min;
+        const mergedSalaryMax = safePayload.salary_max ?? existingJob.salary_max;
+        const mergedNegotiable = safePayload.salary_negotiable ?? existingJob.salary_negotiable;
+        const missing: string[] = [];
+        if (!mergedTitle) missing.push("Job title");
+        if (!mergedType) missing.push("Job type");
+        if (!mergedLocation) missing.push("Job location");
+        if (!mergedSalaryMin && !mergedSalaryMax && !mergedNegotiable) missing.push("Salary information");
+        if (missing.length > 0) {
+          return NextResponse.json(
+            { error: `Cannot activate job posting. Missing required fields: ${missing.join(", ")}.` },
+            { status: 400 }
+          );
+        }
+      }
     }
 
     const { job: updatedJob, warnings } = await jobService.updateJob(id, safePayload);

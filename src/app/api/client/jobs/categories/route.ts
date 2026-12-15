@@ -34,6 +34,9 @@ const FALLBACK_CATEGORIES: RoleCategory[] = [
   { category_id: 9, category_code: "design", category_name: "UI/UX & Product Design", description: "Figma, UX research, interface design" },
 ];
 
+const CATEGORIES_CACHE_TTL_MS = 5 * 60 * 1000;
+let categoriesCache: { data: RoleCategory[]; expiresAt: number } | null = null;
+
 export async function GET(req: NextRequest) {
   try {
     const session = await authenticateRequest(req);
@@ -46,6 +49,14 @@ export async function GET(req: NextRequest) {
 
     if (!DIRECTUS_BASE) {
       return NextResponse.json({ categories: FALLBACK_CATEGORIES });
+    }
+
+    const now = Date.now();
+    if (categoriesCache && categoriesCache.expiresAt > now) {
+      return NextResponse.json(
+        { categories: categoriesCache.data },
+        { headers: { "cache-control": "private, max-age=300" } }
+      );
     }
 
     const res = await fetch(`${DIRECTUS_BASE}/items/vs_role_category?limit=-1&sort=category_name`, {
@@ -61,10 +72,18 @@ export async function GET(req: NextRequest) {
     const categories: RoleCategory[] = (json.data ?? []).filter(
       (c: RoleCategory) => c.is_active !== false
     );
+    const resolved = categories.length > 0 ? categories : FALLBACK_CATEGORIES;
+    if (categories.length > 0) {
+      categoriesCache = {
+        data: resolved,
+        expiresAt: now + CATEGORIES_CACHE_TTL_MS,
+      };
+    }
 
-    return NextResponse.json({
-      categories: categories.length > 0 ? categories : FALLBACK_CATEGORIES,
-    });
+    return NextResponse.json(
+      { categories: resolved },
+      { headers: { "cache-control": "private, max-age=300" } }
+    );
   } catch (err: unknown) {
     console.error("Error fetching job categories from Directus:", err);
     return NextResponse.json({ categories: FALLBACK_CATEGORIES });

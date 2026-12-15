@@ -1,7 +1,7 @@
 import { NextRequest } from "next/server";
 import { checkRestrictionState, checkCompanyVerificationStatus } from "@/lib/status-validator";
 import { getPHTimeString } from "@/lib/utils";
-import { encryptMessage, safeDecryptMessage } from "@/lib/message-encryption";
+import { encryptMessage, safeDecryptMessage, shouldEncryptMessageContent } from "@/lib/message-encryption";
 
 import { authenticateRequest, isClientSession } from "@/lib/authenticated-session";
 import { safeErrorMessage } from "@/lib/api-error";
@@ -699,7 +699,7 @@ export async function GET(
 
           for (const rm of replyItems) {
             const isRemoved = Boolean(rm.is_deleted);
-            const dec = isRemoved ? null : safeDecryptMessage(rm.message_content as string | null);
+            const dec = isRemoved ? null : safeDecryptMessage(rm.message_content as string | null, convId);
             const sId = rm.sender_id as number;
             const resolvedName = userNamesMap.get(sId);
             const sName =
@@ -766,7 +766,7 @@ export async function GET(
     // Enrich messages with attachments, system_message, system_card_data, reactions, and reply_to
     // Reverse array so messages returned are in chronological order (oldest -> newest)
     const enriched = messages.map((msg) => {
-      let content = safeDecryptMessage(msg.message_content as string | null | undefined);
+      let content = safeDecryptMessage(msg.message_content as string | null | undefined, convId);
       if (msg.is_deleted) {
         content = null;
       }
@@ -927,13 +927,9 @@ export async function POST(
 
     const nowPH = getPHTimeString();
 
-    const shouldEncrypt =
-      typeof body.message_content === "string" &&
-      body.message_content.length > 0 &&
-      (body.message_type ?? "TEXT") === "TEXT";
-
-    const contentToStore = shouldEncrypt
-      ? encryptMessage(body.message_content)
+    const messageType = body.message_type ?? "TEXT";
+    const contentToStore = shouldEncryptMessageContent(messageType, body.message_content)
+      ? encryptMessage(body.message_content, convId)
       : body.message_content ?? null;
 
     const messageInsertBody: Record<string, unknown> = {
@@ -1055,7 +1051,7 @@ export async function POST(
           const pMsgJson = await pMsgRes.json();
           const pMsg = Array.isArray(pMsgJson.data) ? pMsgJson.data[0] : pMsgJson.data;
           if (pMsg) {
-            const dec = safeDecryptMessage(pMsg.message_content as string | null);
+            const dec = safeDecryptMessage(pMsg.message_content as string | null, convId);
             const pAttJson = pAttRes.ok ? await pAttRes.json().catch(() => null) : null;
             const pAtts = Array.isArray(pAttJson?.data) ? pAttJson.data : [];
             const firstAtt = pAtts[0] as { file_name?: string } | undefined;
@@ -1081,7 +1077,7 @@ export async function POST(
       {
         message: {
           ...newMessage,
-          message_content: safeDecryptMessage(newMessage?.message_content),
+          message_content: safeDecryptMessage(newMessage?.message_content, convId),
           attachments,
           reply_to_message_id: body.reply_to_message_id ? Number(body.reply_to_message_id) : null,
           reply_to: replyToObj,

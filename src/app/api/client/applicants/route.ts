@@ -276,6 +276,9 @@ export async function GET(req: NextRequest) {
     const extraFilters: string[] = [];
     if (status && status !== "ALL") {
       extraFilters.push(`filter[application_status][_eq]=${encodeURIComponent(status)}`);
+    } else {
+      // Never expose unsubmitted candidate DRAFT rows in the default employer list.
+      extraFilters.push("filter[application_status][_neq]=DRAFT");
     }
     if (jobId) {
       extraFilters.push(`filter[job_id][_eq]=${encodeURIComponent(jobId)}`);

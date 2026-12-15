@@ -10,7 +10,8 @@ import ConversationGroupItem, { ClientConversationGroup } from "./ConversationGr
 import { cn } from "@/lib/utils";
 import { LayoutGroup, motion, AnimatePresence } from "framer-motion";
 
-type Filter = "all" | "unread";
+import { MessageHistory } from "./MessageHistory";
+type Filter = "all" | "unread" | "history";
 
 interface Props {
   conversations: Conversation[];
@@ -21,6 +22,7 @@ interface Props {
   showArchived: boolean;
   searchInputRef?: React.Ref<HTMLInputElement>;
   onSelect: (conv: Conversation) => void;
+  onOpenMessage: (conv: Conversation, id: number) => void;
   onArchive: (conversationId: number, nextArchived: boolean) => void;
   onSearch: (q: string) => void;
   onRefresh: () => void;
@@ -36,6 +38,7 @@ export default function ConversationList({
   showArchived,
   searchInputRef,
   onSelect,
+  onOpenMessage,
   onArchive,
   onSearch,
   onRefresh,
@@ -140,8 +143,8 @@ export default function ConversationList({
               aria-label={showArchived ? "Back to inbox" : "View archived conversations"}
               aria-pressed={showArchived}
               className={cn(
-                "rounded-lg p-1.5 text-zinc-400 transition-colors hover:text-zinc-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 max-md:size-10 max-md:p-0 dark:hover:text-zinc-300",
-                showArchived && "bg-indigo-50 text-indigo-600 dark:bg-indigo-950/40 dark:text-indigo-400"
+                "rounded-lg p-1.5 text-zinc-400 transition-colors hover:text-zinc-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary max-md:size-10 max-md:p-0 dark:hover:text-zinc-300",
+                showArchived && "bg-primary/10 text-primary"
               )}
             >
               <Archive className="mx-auto h-4 w-4" />
@@ -152,7 +155,7 @@ export default function ConversationList({
               disabled={loading}
               title="Refresh"
               aria-label="Refresh conversations"
-              className="rounded-lg p-1.5 text-zinc-400 transition-colors hover:text-zinc-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 disabled:opacity-40 max-md:size-10 max-md:p-0 dark:hover:text-zinc-300"
+              className="rounded-lg p-1.5 text-zinc-400 transition-colors hover:text-zinc-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:opacity-40 max-md:size-10 max-md:p-0 dark:hover:text-zinc-300"
             >
               <RefreshCw className={cn("mx-auto h-4 w-4", loading && "animate-spin")} />
             </button>
@@ -173,9 +176,9 @@ export default function ConversationList({
                 onSearch("");
               }
             }}
-            placeholder="Search people, jobs, messages"
+            placeholder={filter === "history" ? "Search message text" : "People, jobs, previews"}
             aria-label="Search conversations"
-            className="w-full rounded-xl border border-zinc-200 bg-zinc-100 py-2 pl-9 pr-8 text-zinc-700 transition placeholder:text-zinc-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/40 max-md:h-10 max-md:text-base md:text-xs dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-300"
+            className="w-full rounded-xl border border-zinc-200 bg-zinc-100 py-2 pl-9 pr-8 text-zinc-700 transition placeholder:text-zinc-400 focus:outline-none focus:ring-2 focus:ring-primary/40 max-md:h-10 max-md:text-base md:text-xs dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-300"
           />
           {searchQuery && (
             <button
@@ -191,7 +194,7 @@ export default function ConversationList({
 
         {/* Filter tabs */}
         <div role="tablist" aria-label="Filter conversations" className="mt-3 flex gap-1">
-          {(["all", "unread"] as const).map((value) => {
+          {(["all", "unread", "history"] as const).map((value) => {
             const selected = filter === value;
             return (
               <button
@@ -201,7 +204,7 @@ export default function ConversationList({
                 aria-selected={selected}
                 onClick={() => setFilter(value)}
                 className={cn(
-                  "relative rounded-full px-3 py-1 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 max-md:min-h-9",
+                  "relative rounded-full px-3 py-1 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary max-md:min-h-9",
                   selected
                     ? "text-white dark:text-zinc-900"
                     : "text-zinc-500 hover:text-zinc-700 dark:text-zinc-400 dark:hover:text-zinc-200"
@@ -215,7 +218,7 @@ export default function ConversationList({
                   />
                 )}
                 <span className="relative z-10">
-                  {value === "all" ? "All" : `Unread${unreadConversations > 0 ? ` (${unreadConversations})` : ""}`}
+                  {value === "all" ? "All" : value === "history" ? "History" : `Unread${unreadConversations > 0 ? ` (${unreadConversations})` : ""}`}
                 </span>
               </button>
             );
@@ -261,11 +264,14 @@ export default function ConversationList({
               <button
                 type="button"
                 onClick={onRefresh}
-                className="rounded-lg px-3 py-1.5 text-xs font-semibold text-indigo-600 hover:bg-indigo-50 dark:text-indigo-400 dark:hover:bg-indigo-950/40"
+                className="rounded-lg px-3 py-1.5 text-xs font-semibold text-primary hover:bg-primary/10"
               >
                 Try again
               </button>
             </motion.div>
+          ) : filter === "history" ? (
+            <MessageHistory key={`${showArchived}-${q}`} query={q} archived={showArchived}
+              conversations={conversations} onOpen={onOpenMessage} />
           ) : filtered.length === 0 ? (
             <motion.div
               key={`empty-${filter}-${searchQuery ? "search" : "idle"}`}
@@ -286,7 +292,7 @@ export default function ConversationList({
                 <button
                   type="button"
                   onClick={() => onSearch("")}
-                  className="rounded-lg px-3 py-1.5 text-xs font-semibold text-indigo-600 hover:bg-indigo-50 dark:text-indigo-400 dark:hover:bg-indigo-950/40"
+                  className="rounded-lg px-3 py-1.5 text-xs font-semibold text-primary hover:bg-primary/10"
                 >
                   Clear search
                 </button>

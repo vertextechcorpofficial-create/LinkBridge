@@ -15,9 +15,10 @@ const BASE = "/api/client/messaging";
 
 export async function fetchConversations(params?: {
   archived?: boolean;
+  signal?: AbortSignal;
 }): Promise<Conversation[]> {
   const qs = params?.archived ? "?archived=true" : "";
-  const res = await fetch(`${BASE}${qs}`, { cache: "no-store" });
+  const res = await fetch(`${BASE}${qs}`, { cache: "no-store", signal: params?.signal });
   const json = await parseConversationsResponse(res);
   if (!res.ok) throw new Error(json.error ?? "Failed to fetch conversations.");
   // The wire rows are untyped under either format, exactly as `res.json()` left

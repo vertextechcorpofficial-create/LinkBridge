@@ -7,6 +7,7 @@ import { authenticateRequest, isFreelancerSession } from "@/lib/authenticated-se
 import { safeErrorMessage } from "@/lib/api-error";
 import { pageParams } from "@/lib/server/paging";
 import { json, toId } from "@/lib/server/route";
+import { emitReadReceipts } from "@/lib/realtime/read-receipt-bus";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -106,6 +107,7 @@ export async function GET(
     );
     const allAttachmentMessageIds = Array.from(new Set([...messageIds, ...replyIds]));
     const attachmentsMap = new Map<number, Record<string, unknown>[]>();
+    const readByOtherMap = new Map<number, string>();
     let toMarkIds: number[] = [];
 
     if (allAttachmentMessageIds.length > 0) {
@@ -123,6 +125,30 @@ export async function GET(
           const mid = att.message_id as number;
           if (!attachmentsMap.has(mid)) attachmentsMap.set(mid, []);
           attachmentsMap.get(mid)!.push(att);
+        }
+      }
+
+      // Fetch read receipts from the other participant for our own messages (for "Seen" indicator)
+      const otherPartyId =
+        Number(conv.freelancer_id) === userId ? Number(conv.client_id) : Number(conv.freelancer_id);
+      const ownMessageIds = messages
+        .filter((m) => Number(m.sender_id) === userId)
+        .map((m) => m.message_id as number);
+
+      if (ownMessageIds.length > 0 && otherPartyId > 0) {
+        const otherReadRes = await fetch(
+          `${DIRECTUS_BASE}/items/vs_message_read?filter[message_id][_in]=${ownMessageIds.join(",")}&filter[user_id][_eq]=${otherPartyId}&fields=message_id,read_at&limit=-1`,
+          { headers: getHeaders(), cache: "no-store" }
+        ).catch(() => null);
+        if (otherReadRes?.ok) {
+          const otherReadJson = (await otherReadRes.json().catch(() => null)) as {
+            data?: Array<{ message_id?: number; read_at?: string | null }>;
+          } | null;
+          for (const row of otherReadJson?.data ?? []) {
+            if (typeof row.message_id === "number" && row.read_at) {
+              readByOtherMap.set(row.message_id, row.read_at);
+            }
+          }
         }
       }
 
@@ -168,7 +194,18 @@ export async function GET(
               console.error("Mark read error:", e);
               return null;
             });
-            if (markRes && !markRes.ok) {
+            if (markRes?.ok) {
+              emitReadReceipts(
+                toMarkIds.map((mid) => ({
+                  conversation_id: convId,
+                  client_id: Number(conv.client_id),
+                  freelancer_id: Number(conv.freelancer_id),
+                  message_id: mid,
+                  user_id: userId,
+                  read_at: nowPH,
+                }))
+              );
+            } else if (markRes && !markRes.ok) {
               console.error(`Mark read failed: ${markRes.status}`);
             }
           }
@@ -728,6 +765,7 @@ export async function GET(
         is_pinned: isPinnedForUser,
         pinned_at: isPinnedForUser ? ((msg.pinned_at as string) ?? null) : null,
         pinned_by: isPinnedForUser ? ((msg.pinned_by as number) ?? userId) : null,
+        read_by_other_at: readByOtherMap.get(msg.message_id as number) ?? null,
       };
     }).reverse();
 

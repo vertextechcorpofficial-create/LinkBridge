@@ -30,6 +30,7 @@ import {
   formatBubbleDateTime,
   SHARED_ALLOWED_REACTIONS,
   SharedBubbleMessage,
+  SHOW_SEEN_AVATAR,
 } from "./bubble/bubble-types";
 import {
   AnimatedEmoji,
@@ -50,7 +51,10 @@ function DateDivider({ label }: { label: string }) {
   return (
     <div className="pointer-events-none my-4 flex select-none items-center gap-3 px-2">
       <div className="h-px flex-1 bg-border/80" />
-      <span className="rounded-full bg-muted px-2.5 py-0.5 text-xs font-medium text-muted-foreground">
+      <span
+        data-slot="message-date-divider"
+        className="rounded-full bg-muted px-2.5 py-0.5 text-xs font-medium text-muted-foreground"
+      >
         {label}
       </span>
       <div className="h-px flex-1 bg-border/80" />
@@ -113,6 +117,8 @@ export interface SharedMessageBubbleProps {
   searchQuery?: string;
   isActiveMatch?: boolean;
   isSending?: boolean;
+  /** Shown as a Messenger-style mini avatar beneath the latest own message read by the other party */
+  seenBy?: { name: string; avatar?: string | null; seenAt?: string | null } | null;
   onToggleReaction?: (messageId: number, reaction: string) => void;
   onRetry?: (messageId: number) => void;
   onReply?: (message: SharedBubbleMessage) => void;
@@ -134,6 +140,7 @@ function SharedMessageBubble({
   searchQuery,
   isActiveMatch,
   isSending = false,
+  seenBy = null,
   onToggleReaction,
   onRetry,
   onReply,
@@ -571,6 +578,7 @@ function SharedMessageBubble({
                       {isOwn && textActionsNode}
 
                       <div
+                        data-slot={isOwn ? "message-bubble-own" : "message-bubble-other"}
                         className={cn(
                           "relative w-fit max-w-full cursor-default select-text leading-relaxed shadow-xs max-md:select-none",
                           radius,
@@ -684,7 +692,10 @@ function SharedMessageBubble({
             </div>
 
             {/* Own message delivery status */}
-            {isOwn && (message.delivery_status || isSending || showSent) && (
+            {isOwn &&
+              (message.delivery_status === "failed" ||
+                message.delivery_status === "sending" ||
+                isSending) ? (
               <AnimatePresence mode="wait">
                 {message.delivery_status === "failed" ? (
                   <motion.div
@@ -709,20 +720,62 @@ function SharedMessageBubble({
                   </motion.div>
                 ) : (
                   <motion.span
-                    key={message.delivery_status || (isSending ? "sending" : "sent")}
+                    key="sending"
                     initial={{ opacity: 0, y: -2 }}
                     animate={{ opacity: 1, y: 0 }}
                     exit={{ opacity: 0 }}
                     transition={{ duration: 0.15 }}
                     className="mt-0.5 select-none pr-1 text-[11px] text-muted-foreground"
                   >
-                    {message.delivery_status === "sending" || isSending ? "Sending…" : "Sent ✓"}
+                    Sending…
                   </motion.span>
                 )}
               </AnimatePresence>
-            )}
+            ) : isOwn && !(SHOW_SEEN_AVATAR && seenBy) && (message.delivery_status === "sent" || showSent) ? (
+              <motion.span
+                key="sent"
+                initial={{ opacity: 0, y: -2 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: 0.15 }}
+                className="mt-0.5 select-none pr-1 text-[11px] text-muted-foreground"
+              >
+                Sent ✓
+              </motion.span>
+            ) : null}
           </div>
         </div>
+
+        {/* Messenger-style "Seen" read cursor at bottom-right of the latest message seen by the other party */}
+        {SHOW_SEEN_AVATAR &&
+          seenBy &&
+          !(
+            isOwn &&
+            (message.delivery_status === "failed" ||
+              message.delivery_status === "sending" ||
+              isSending)
+          ) && (
+            <motion.div
+              key={`seen-${message.message_id}`}
+              initial={{ opacity: 0, scale: 0.8 }}
+              animate={{ opacity: 1, scale: 1 }}
+              transition={{ duration: 0.15, ease: "easeOut" }}
+              title={
+                seenBy.seenAt
+                  ? `Seen by ${seenBy.name} · ${formatBubbleDateTime(seenBy.seenAt)}`
+                  : `Seen by ${seenBy.name}`
+              }
+              aria-label={`Seen by ${seenBy.name}`}
+              className="mt-0.5 flex w-full select-none items-center justify-end pr-0.5"
+            >
+              <Avatar
+                name={seenBy.name}
+                src={seenBy.avatar}
+                size={16}
+                className="ring-1 ring-background shadow-2xs"
+              />
+            </motion.div>
+          )}
       </div>
 
       {/* Document preview */}

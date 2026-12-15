@@ -139,13 +139,15 @@ export const GET = withRoute(async ({ req, session }) => {
       "vs_user",
       "user_id",
       freelancerIds,
-      "user_id,user_fname,user_lname,user_email,profile_image_url"
+      "user_id,user_fname,user_lname,user_email,profile_image_url",
+      { size: 1 }
     ),
     directusItemsWhereIn<Row>(
       "vs_job_posting",
       "job_id",
       jobIds,
-      "job_id,job_title"
+      "job_id,job_title",
+      { size: 1 }
     ),
   ]);
 

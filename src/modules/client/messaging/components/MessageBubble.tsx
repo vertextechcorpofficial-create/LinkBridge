@@ -19,6 +19,7 @@ interface Props {
   isActiveMatch?: boolean;
   /** True while the message API call is in-flight (last own message only) */
   isSending?: boolean;
+  seenBy?: { name: string; avatar?: string | null; seenAt?: string | null } | null;
   onToggleReaction?: (messageId: number, reaction: string) => void;
   onRetry?: (messageId: number) => void;
   onReply?: (message: Message) => void;
@@ -29,7 +30,7 @@ interface Props {
 }
 
 function MessageBubble(props: Props) {
-  return <SharedMessageBubble {...props} accentVariant="indigo" />;
+  return <SharedMessageBubble {...props} accentVariant="primary" />;
 }
 
 export default React.memo(MessageBubble);

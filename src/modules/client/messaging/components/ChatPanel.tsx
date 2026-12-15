@@ -41,8 +41,11 @@ import {
   MessagesSkeleton,
   UnreadDivider,
 } from "@/modules/shared/messaging/components/chat/chat-helpers";
+import { useThemeSettings } from "@/components/theme/useThemeSettings";
+import { SeasonalChatWallpaper } from "@/components/seasonal/SeasonalElementAccents";
 
 interface Props {
+  jump?: { id: number; query: string } | null;
   conversation: Conversation;
   messages: Message[];
   currentUserId: number;
@@ -80,6 +83,7 @@ function sameGroup(a?: Message, b?: Message): boolean {
 }
 
 export default function ChatPanel({
+  jump,
   conversation,
   messages,
   currentUserId,
@@ -109,6 +113,7 @@ export default function ChatPanel({
   } = conversation;
   const otherName = conversation.other_party_name || "Freelancer";
   const firstName = otherName.split(" ")[0];
+  const { activeSeasonMotif, activeMotifConfig, showSeasonalDecor } = useThemeSettings();
 
   const scrollRef = useRef<HTMLDivElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
@@ -137,6 +142,20 @@ export default function ChatPanel({
   const displayMessages = useMemo(() => {
     return filterLatestInterviewCards(messages).filter((m) => !m.is_deleted);
   }, [messages]);
+
+  let lastSeenByOther: { messageId: number; seenAt: string | null } | null = null;
+  for (let i = displayMessages.length - 1; i >= 0; i--) {
+    const m = displayMessages[i];
+    if (m.message_type === "SYSTEM") continue;
+    if (m.sender_id !== currentUserId) {
+      lastSeenByOther = { messageId: m.message_id, seenAt: m.created_at ?? null };
+      break;
+    }
+    if (m.read_by_other_at) {
+      lastSeenByOther = { messageId: m.message_id, seenAt: m.read_by_other_at };
+      break;
+    }
+  }
 
   const [activePinIndex, setActivePinIndex] = useState(0);
 
@@ -319,6 +338,26 @@ export default function ChatPanel({
   }, [messages, loading, currentUserId, scrollToBottom]);
 
   // Load older: remember scroll position, then restore it so the view doesn't jump
+  const jumped = useRef<Props["jump"]>(null);
+  useEffect(() => {
+    if (!jump || jumped.current === jump || loading || loadingOlder || error) return;
+    const target = scrollRef.current?.querySelector(`[data-message-id="${jump.id}"]`);
+    if (target) {
+      stickRef.current = false;
+      const frame = requestAnimationFrame(() => {
+        target.scrollIntoView({ block: "center" });
+        jumped.current = jump;
+      });
+      return () => cancelAnimationFrame(frame);
+    }
+    if (hasMore && onLoadOlder && !messages.some((m) => m.message_id === jump.id)) {
+      void onLoadOlder();
+      return;
+    }
+    jumped.current = jump;
+    toast.info("This message is no longer available.");
+  }, [jump, loading, loadingOlder, hasMore, error, messages, onLoadOlder]);
+
   const handleLoadOlder = () => {
     const el = scrollRef.current;
     if (el) anchorRef.current = { height: el.scrollHeight, top: el.scrollTop };
@@ -402,7 +441,7 @@ export default function ChatPanel({
   // ─── Render ───────────────────────────────────────────────────────────────
 
   const iconButton =
-    "flex items-center justify-center rounded-lg p-1.5 text-zinc-400 transition hover:bg-zinc-100 hover:text-zinc-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 max-md:size-10 max-md:p-0 dark:hover:bg-zinc-800 dark:hover:text-zinc-300";
+    "flex items-center justify-center rounded-lg p-1.5 text-zinc-400 transition hover:bg-zinc-100 hover:text-zinc-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary max-md:size-10 max-md:p-0 dark:hover:bg-zinc-800 dark:hover:text-zinc-300";
 
   return (
     <motion.div
@@ -437,8 +476,8 @@ export default function ChatPanel({
               <div className="mt-0.5 flex items-center gap-1">
                 {job_title ? (
                   <>
-                    <Briefcase className="h-3 w-3 shrink-0 text-indigo-400" />
-                    <span className="truncate text-xs font-medium text-indigo-600 dark:text-indigo-400">
+                    <Briefcase className="h-3 w-3 shrink-0 text-primary/80" />
+                    <span className="truncate text-xs font-medium text-primary">
                       {job_title}
                     </span>
                   </>
@@ -457,7 +496,7 @@ export default function ChatPanel({
             aria-pressed={searchOpen}
             className={cn(
               iconButton,
-              searchOpen && "bg-indigo-50 text-indigo-600 dark:bg-indigo-950/40 dark:text-indigo-400"
+              searchOpen && "bg-primary/10 text-primary"
             )}
           >
             <Search className="h-4 w-4" />
@@ -471,7 +510,7 @@ export default function ChatPanel({
             aria-pressed={sidebarOpen}
             className={cn(
               iconButton,
-              sidebarOpen && "bg-indigo-50 text-indigo-600 dark:bg-indigo-950/40 dark:text-indigo-400"
+              sidebarOpen && "bg-primary/10 text-primary"
             )}
           >
             <PanelRight className="h-4 w-4" />
@@ -552,7 +591,10 @@ export default function ChatPanel({
       )}
 
       {/* Messages */}
-      <div className="relative min-h-0 flex-1 w-full min-w-0 overflow-hidden">
+      <div className="relative min-h-0 flex-1 w-full min-w-0 overflow-hidden bg-zinc-50/50 dark:bg-zinc-950/20">
+        {showSeasonalDecor && (activeMotifConfig || activeSeasonMotif) && (
+          <SeasonalChatWallpaper config={activeMotifConfig} palette={activeSeasonMotif} />
+        )}
         <div
           ref={scrollRef}
           onScroll={handleScroll}
@@ -560,7 +602,7 @@ export default function ChatPanel({
           aria-live="polite"
           aria-label={`Conversation with ${otherName}`}
           aria-busy={loading}
-          className="h-full w-full min-w-0 overflow-y-auto overflow-x-hidden overscroll-contain bg-zinc-50/50 px-4 py-4 dark:bg-zinc-950/20"
+          className="relative z-10 h-full w-full min-w-0 overflow-y-auto overflow-x-hidden overscroll-contain px-4 pt-4 pb-2"
         >
           <div ref={contentRef} className="flex min-h-full w-full min-w-0 flex-col justify-end">
             {loading ? (
@@ -577,7 +619,7 @@ export default function ChatPanel({
                   <button
                     type="button"
                     onClick={onRefresh}
-                    className="rounded-lg px-3 py-1.5 text-xs font-semibold text-indigo-600 hover:bg-indigo-50 dark:text-indigo-400 dark:hover:bg-indigo-950/40"
+                    className="rounded-lg px-3 py-1.5 text-xs font-semibold text-primary hover:bg-primary/10"
                   >
                     Try again
                   </button>
@@ -607,7 +649,7 @@ export default function ChatPanel({
                   <LoadOlderMessagesButton
                     loadingOlder={loadingOlder}
                     onLoadOlder={handleLoadOlder}
-                    accent="indigo"
+                    accent="primary"
                   />
                 )}
 
@@ -623,12 +665,12 @@ export default function ChatPanel({
 
                     return (
                       <motion.div
-                        key={msg.message_id}
-                        layout
-                        initial={{ opacity: 0, scale: 0.96 }}
-                        animate={{ opacity: 1, scale: 1 }}
-                        exit={{ opacity: 0, scale: 0.9, height: 0, overflow: "hidden" }}
-                        transition={{ duration: 0.22, ease: "easeOut" }}
+                        key={msg.client_key ?? msg.message_id}
+                        layout="position"
+                        initial={{ opacity: 0, y: 6 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={{ opacity: 0, transition: { duration: 0.12 } }}
+                        transition={{ duration: 0.18, ease: "easeOut" }}
                       >
                         {startsUnread && <UnreadDivider count={unreadAtOpen} />}
                         <MessageBubble
@@ -639,8 +681,17 @@ export default function ChatPanel({
                           isFirstInGroup={startsUnread || !sameGroup(prev, msg)}
                           isLastInGroup={!sameGroup(msg, next) || next?.message_id === unreadMarkerId}
                           otherParty={{ name: otherName, avatar: other_party_avatar }}
-                          searchQuery={searchOpen ? query : ""}
-                          isActiveMatch={msg.message_id === activeMatchId}
+                          searchQuery={searchOpen ? query : jump?.id === msg.message_id ? jump.query : ""}
+                          isActiveMatch={msg.message_id === (searchOpen ? activeMatchId : jump?.id)}
+                          seenBy={
+                            lastSeenByOther && msg.message_id === lastSeenByOther.messageId
+                              ? {
+                                  name: otherName,
+                                  avatar: other_party_avatar,
+                                  seenAt: lastSeenByOther.seenAt,
+                                }
+                              : null
+                          }
                           onToggleReaction={onToggleReaction}
                           onRetry={onRetry}
                           onReply={handleReply}
@@ -653,7 +704,6 @@ export default function ChatPanel({
                     );
                   })}
                 </AnimatePresence>
-                <div className="h-6 shrink-0" aria-hidden="true" />
               </>
             )}
           </div>
@@ -663,7 +713,8 @@ export default function ChatPanel({
         <ScrollToBottomButton
           visible={showJump}
           newCount={newBelow}
-          accent="indigo"
+          accent="primary"
+          className="bottom-4 right-4"
           onClick={() => {
             stickRef.current = true;
             setNewBelow(0);
@@ -674,6 +725,8 @@ export default function ChatPanel({
 
       {/* Input: per-conversation drafts via draftKey */}
       <MessageInput
+        recipient={otherName}
+        job={job_title}
         disabled={loading}
         uploading={uploading}
         draftKey={conversation_id}

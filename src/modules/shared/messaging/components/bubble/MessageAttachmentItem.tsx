@@ -186,6 +186,7 @@ export function MessageAttachmentItem({
       ) : (
         <div className="group/bubble relative">
           <div
+            data-slot={isOwn ? "message-bubble-own" : "message-bubble-other"}
             className={cn(
               "flex max-w-[260px] items-center gap-2 border px-3 py-2 shadow-sm",
               radius,

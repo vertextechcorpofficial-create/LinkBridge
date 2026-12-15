@@ -3,6 +3,8 @@
 import React from "react";
 import Link from "next/link";
 import { MessageSquareDashed } from "lucide-react";
+import { SeasonalEmptyChatBadge } from "@/components/seasonal/SeasonalElementAccents";
+import { useThemeSettings } from "@/components/theme/useThemeSettings";
 import { cn } from "@/lib/utils";
 import type { BubbleAccentVariant } from "./bubble/bubble-types";
 
@@ -23,6 +25,7 @@ export default function SharedEmptyState({
   action,
 }: SharedEmptyStateProps) {
   const isIndigo = accentVariant === "indigo";
+  const { activeSeasonMotif, activeMotifConfig, showSeasonalDecor } = useThemeSettings();
 
   return (
     <div className="flex h-full max-h-full flex-1 flex-col items-center justify-center gap-5 px-8 text-center">
@@ -41,6 +44,9 @@ export default function SharedEmptyState({
               : "border-primary/20 bg-primary/10"
           )}
         >
+          {showSeasonalDecor && (activeMotifConfig || activeSeasonMotif) && (
+            <SeasonalEmptyChatBadge config={activeMotifConfig} palette={activeSeasonMotif} />
+          )}
           <MessageSquareDashed
             className={cn(
               "h-12 w-12",
@@ -56,7 +62,7 @@ export default function SharedEmptyState({
       {action && (
         <Link
           href={action.href}
-          className="inline-flex items-center justify-center rounded-full bg-gradient-to-r from-primary to-info px-5 py-2.5 text-sm font-semibold text-primary-foreground shadow-md shadow-primary/20 transition-all hover:brightness-110 active:scale-[0.98]"
+          className="inline-flex items-center justify-center rounded-full bg-gradient-to-r from-primary via-[var(--season-via)] to-[var(--season-to)] px-5 py-2.5 text-sm font-semibold text-primary-foreground shadow-md shadow-primary/20 transition-all hover:brightness-110 active:scale-[0.98]"
         >
           {action.label}
         </Link>

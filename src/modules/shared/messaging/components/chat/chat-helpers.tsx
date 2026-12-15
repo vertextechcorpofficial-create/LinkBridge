@@ -43,11 +43,11 @@ export function UnreadDivider({ count }: { count: number }) {
       className="my-3 flex select-none items-center gap-3 px-2"
       role="separator"
     >
-      <div className="h-px flex-1 bg-indigo-200 dark:bg-indigo-900" />
-      <span className="text-xs font-semibold text-indigo-600 dark:text-indigo-400">
+      <div className="h-px flex-1 bg-primary/25" />
+      <span className="text-xs font-semibold text-primary">
         {count} new {count === 1 ? "message" : "messages"}
       </span>
-      <div className="h-px flex-1 bg-indigo-200 dark:bg-indigo-900" />
+      <div className="h-px flex-1 bg-primary/25" />
     </div>
   );
 }
@@ -78,7 +78,7 @@ export function MessagesSkeleton() {
               "h-9 max-w-[75%] rounded-2xl",
               width,
               side === "right"
-                ? "bg-indigo-200/60 dark:bg-indigo-900/40"
+                ? "bg-primary/20"
                 : "bg-zinc-200 dark:bg-zinc-800"
             )}
           />

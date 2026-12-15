@@ -24,7 +24,7 @@ export default function EmptyState({
       message={message}
       subMessage={subMessage}
       action={action}
-      accentVariant="indigo"
+      accentVariant="primary"
     />
   );
 }

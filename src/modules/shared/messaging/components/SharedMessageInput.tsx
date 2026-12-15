@@ -18,6 +18,7 @@ interface PendingFile {
 }
 
 export interface SharedMessageInputProps {
+  draftTools?: (insert: (text: string) => void, disabled: boolean) => React.ReactNode;
   disabled?: boolean;
   uploading?: boolean;
   replyingTo?: SharedBubbleMessage | null;
@@ -59,6 +60,7 @@ const isTouchPrimary = () =>
   typeof window !== "undefined" && window.matchMedia?.("(pointer: coarse)").matches;
 
 export default function SharedMessageInput({
+  draftTools,
   disabled,
   uploading,
   replyingTo,
@@ -72,6 +74,7 @@ export default function SharedMessageInput({
   const [content, setContent] = useState(() => readDraft(draftStoragePrefix, draftKey));
   const [pendingFiles, setPendingFiles] = useState<PendingFile[]>([]);
   const [dragging, setDragging] = useState(false);
+  const [focusTick, setFocusTick] = useState(0);
 
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -101,6 +104,12 @@ export default function SharedMessageInput({
   useEffect(() => {
     if (!isTouchPrimary()) textareaRef.current?.focus();
   }, []);
+
+  useEffect(() => {
+    if (focusTick === 0 || isTouchPrimary()) return;
+    const frame = requestAnimationFrame(() => textareaRef.current?.focus());
+    return () => cancelAnimationFrame(frame);
+  }, [focusTick]);
 
   const updateContent = (value: string) => {
     setContent(value);
@@ -343,10 +352,16 @@ export default function SharedMessageInput({
       )}
 
       {/* Input row */}
-      <div className="flex items-end gap-3">
+      {draftTools?.((text) => {
+        if (isBusy) return;
+        updateContent(content.trim() ? content + "\n\n" + text : text);
+        setFocusTick((n) => n + 1);
+      }, isBusy)}
+      <div className="@container flex items-end gap-3">
         <div
+          data-slot="message-composer"
           className={cn(
-            "relative flex flex-1 items-end rounded-2xl border border-border/70 bg-muted/40 px-4 py-1 shadow-2xs transition-all focus-within:ring-2",
+            "relative flex min-w-0 flex-1 items-end rounded-2xl border border-border/70 bg-muted/40 px-2 @xs:px-4 py-1 shadow-2xs transition-all focus-within:ring-2",
             focusCls
           )}
         >
@@ -361,7 +376,7 @@ export default function SharedMessageInput({
             aria-label="Message"
             placeholder={placeholder}
             className={cn(
-              "min-h-9 flex-1 resize-none overflow-y-auto border-0 bg-transparent py-2 pr-2 leading-relaxed text-foreground placeholder:text-muted-foreground focus:outline-none max-md:min-h-10 max-md:text-base md:text-sm",
+              "min-h-9 min-w-0 flex-1 resize-none overflow-y-auto border-0 bg-transparent py-2 pr-2 leading-relaxed text-foreground placeholder:text-muted-foreground focus:outline-none max-md:min-h-10 max-md:text-base md:text-sm",
               isBusy && "opacity-60"
             )}
             style={{ maxHeight: "120px" }}
@@ -380,6 +395,7 @@ export default function SharedMessageInput({
         </div>
 
         <button
+          data-slot="message-send"
           type="button"
           onClick={() => void handleSend()}
           disabled={!canSend}

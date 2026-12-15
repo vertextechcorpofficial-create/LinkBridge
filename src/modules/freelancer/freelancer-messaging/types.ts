@@ -91,6 +91,10 @@ export interface Message {
   system_message?: SystemMessageData | null;
   reactions?: MessageReactionGroup[];
   delivery_status?: "sending" | "sent" | "failed";
+  /** Timestamp when the other participant read this message (own messages only) */
+  read_by_other_at?: string | null;
+  /** Stable React key kept across optimistic tempId -> server message_id handoff */
+  client_key?: string;
 }
 
 export interface MessageAttachment {

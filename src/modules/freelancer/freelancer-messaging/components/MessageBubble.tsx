@@ -14,6 +14,9 @@ interface Props {
   onToggleReaction?: (messageId: number, reaction: string) => void;
   otherPartyName?: string;
   otherPartyAvatar?: string | null;
+  searchQuery?: string;
+  isActiveMatch?: boolean;
+  seenBy?: { name: string; avatar?: string | null; seenAt?: string | null } | null;
   isFirstInGroup?: boolean;
   isLastInGroup?: boolean;
   onRetry?: (messageId: number) => void;

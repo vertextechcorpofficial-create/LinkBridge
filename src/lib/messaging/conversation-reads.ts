@@ -4,8 +4,8 @@
 // same account saw different previews and different unread badges depending on
 // which portal it logged into.
 
-import { directusItems } from "@/lib/server/directus";
-import { chunk, mapPool } from "@/lib/server/pool";
+import { directusItems } from "../server/directus";
+import { chunk, mapPool } from "../server/pool";
 
 export type ConversationMessageRow = Record<string, unknown>;
 
@@ -18,9 +18,11 @@ const CONVERSATION_BATCH = 20;
 const MESSAGES_PER_CONVERSATION = 20;
 /** Ids per `_in=` clause, kept small enough that the request URL stays valid. */
 const IN_CHUNK = 200;
+// Previews and unread counts run concurrently in both portals.
+const READ_WORKERS = 2;
 
 function positiveIds(ids: readonly number[]): number[] {
-  return ids.filter((id) => Number.isInteger(id) && id > 0);
+  return [...new Set(ids.map(Number).filter((id) => Number.isInteger(id) && id > 0))];
 }
 
 /**
@@ -29,26 +31,42 @@ function positiveIds(ids: readonly number[]): number[] {
  * `limit = batch × window` is only enough for every thread in the batch if none
  * of them is busy: one conversation with that many recent messages fills the
  * window, the rest come back with no rows and the callers read that as "no
- * preview" and, worse for the badge, "nothing unread". When the window arrives
- * full, each conversation re-reads with a window of its own.
+ * preview" and, worse for the badge, "nothing unread". Keep rows for threads
+ * already covered and re-read only the unresolved group. Each full page must
+ * cover at least one thread, so this never spawns a nested pool of requests.
  */
 async function messageWindow(
   ids: readonly number[],
-  window: number,
+  required: number,
   buildQuery: (ids: readonly number[], limit: number) => string
 ): Promise<ConversationMessageRow[]> {
-  const limit = ids.length * window;
-  const rows = await directusItems<ConversationMessageRow>("vs_message", {
-    query: buildQuery(ids, limit),
-  });
-  if (ids.length === 1 || rows.length < limit) return rows;
-
-  const singles = await mapPool(ids, (id) =>
-    directusItems<ConversationMessageRow>("vs_message", {
-      query: buildQuery([id], window),
-    })
-  );
-  return singles.flat();
+  let pending = ids;
+  const result: ConversationMessageRow[] = [];
+  while (pending.length) {
+    const limit = pending.length * MESSAGES_PER_CONVERSATION;
+    const rows = await directusItems<ConversationMessageRow>("vs_message", {
+      query: buildQuery(pending, limit),
+    });
+    // An unsaturated initial read is complete. Preserve its full unread
+    // count. Saturated batches retain the existing per-thread sample size.
+    if (rows.length < limit && result.length === 0) return rows;
+    const byThread = new Map<number, ConversationMessageRow[]>();
+    for (const row of rows) {
+      const id = Number(row.conversation_id);
+      const sample = byThread.get(id) ?? [];
+      if (sample.length < required) sample.push(row);
+      byThread.set(id, sample);
+    }
+    const unresolved: number[] = [];
+    for (const id of pending) {
+      const sample = byThread.get(id) ?? [];
+      if (rows.length < limit || sample.length === required) result.push(...sample);
+      else unresolved.push(id);
+    }
+    if (unresolved.length === pending.length) throw new Error("Message batch made no progress.");
+    pending = unresolved;
+  }
+  return result;
 }
 
 /**
@@ -68,7 +86,7 @@ export async function lastMessageByConversation(
   if (ids.length === 0) return result;
 
   const batches = await mapPool(chunk(ids, CONVERSATION_BATCH), (batch) =>
-    messageWindow(batch, MESSAGES_PER_CONVERSATION, (convIds, limit) =>
+    messageWindow(batch, 1, (convIds, limit) =>
       // MySQL `timestamp` has 1-second resolution: two messages sent in the
       // same second tie on created_at, so the preview row can flip to an older
       // message. message_id breaks the tie.
@@ -76,7 +94,7 @@ export async function lastMessageByConversation(
         `&filter[is_deleted][_eq]=false` +
         `&sort[]=-created_at&sort[]=-message_id` +
         `&limit=${limit}&fields=${MESSAGE_FIELDS}`
-    )
+    ), READ_WORKERS
   );
 
   for (const msg of batches.flat()) {
@@ -100,10 +118,8 @@ export async function lastMessageByConversation(
  * read is not a count of zero, and the list would otherwise render every thread
  * as fully read.
  *
- * Known limit: a thread with more than `MESSAGES_PER_CONVERSATION` unread
- * messages reports exactly that number, not the true count. Raising the window
- * costs list latency, and showing it honestly needs a "N+" badge on both
- * portals, so the cap stays and is deliberate.
+ * In saturated batches we count receipts for the latest
+ * `MESSAGES_PER_CONVERSATION` incoming messages in each thread.
  */
 export async function unreadCountByConversation(
   userId: number,
@@ -123,7 +139,8 @@ export async function unreadCountByConversation(
           `&filter[is_deleted][_eq]=false` +
           `&filter[sender_id][_neq]=${userId}`;
         return `${filters}&sort[]=-message_id&limit=${limit}&fields=message_id,conversation_id`;
-      })
+      }),
+    READ_WORKERS
   );
 
   const candidates = samples.flat();
@@ -140,7 +157,8 @@ export async function unreadCountByConversation(
         query:
           `filter[message_id][_in]=${batch.join(",")}` +
           `&filter[user_id][_eq]=${userId}&fields=message_id&limit=-1`,
-      })
+      }),
+    READ_WORKERS
   );
 
   const readIds = new Set(receipts.flat().map((row) => Number(row.message_id)));

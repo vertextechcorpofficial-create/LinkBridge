@@ -5,8 +5,11 @@
 import React from "react";
 import SharedMessageInput from "@/modules/shared/messaging/components/SharedMessageInput";
 import type { Message } from "../types";
+import { ReplyTemplates } from "./ReplyTemplates";
 
 interface Props {
+  recipient: string;
+  job?: string | null;
   disabled?: boolean;
   uploading?: boolean;
   replyingTo?: Message | null;
@@ -16,13 +19,16 @@ interface Props {
   onSend: (content: string, files: File[]) => Promise<boolean>;
 }
 
-export default function MessageInput(props: Props) {
+export default function MessageInput({ recipient, job, ...props }: Props) {
   return (
     <SharedMessageInput
       {...props}
-      accentVariant="indigo"
+      draftTools={(insert, disabled) => (
+        <ReplyTemplates recipient={recipient} job={job} insert={insert} disabled={disabled} />
+      )}
+      accentVariant="primary"
       draftStoragePrefix="client-messaging-draft"
-      placeholder="Write a message..."
+      placeholder="Message…"
     />
   );
 }

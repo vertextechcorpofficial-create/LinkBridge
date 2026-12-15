@@ -10,6 +10,9 @@ export { ALLOWED_REACTIONS as SHARED_ALLOWED_REACTIONS };
 
 export type BubbleAccentVariant = "indigo" | "primary";
 
+/** Feature toggle: show or hide the Messenger-style "Seen" mini avatar beneath chat bubbles. */
+export const SHOW_SEEN_AVATAR = false;
+
 export function isImageMimeType(mime: string | null | undefined): boolean {
   return Boolean(mime?.startsWith("image/"));
 }

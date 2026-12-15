@@ -47,8 +47,8 @@ export function ReactionPills({
 }) {
   const activeStyle =
     accentVariant === "indigo"
-      ? "border-indigo-300 bg-indigo-50 text-indigo-600 dark:border-indigo-700 dark:bg-indigo-950/40 dark:text-indigo-400"
-      : "border-primary/30 bg-primary/15 text-primary";
+      ? "border-indigo-400 bg-card text-indigo-700 dark:border-indigo-500 dark:text-indigo-300"
+      : "border-primary/60 bg-card text-primary";
 
   return (
     <AnimatePresence>
@@ -58,7 +58,7 @@ export function ReactionPills({
         exit={{ scale: 0.6, opacity: 0, y: 4 }}
         transition={{ type: "spring", stiffness: 500, damping: 28 }}
         className={cn(
-          "absolute -bottom-2.5 z-20 flex items-center gap-0.5 rounded-full shadow-xs backdrop-blur-xs",
+          "absolute -bottom-3 z-20 flex items-center gap-1",
           isOwn ? "right-2" : "left-2"
         )}
         onPointerDown={(e) => e.stopPropagation()}
@@ -71,21 +71,21 @@ export function ReactionPills({
 
           return (
             <motion.button
-              layout
+              layout="position"
               key={r.reaction}
               type="button"
               onClick={() => onReact(r.reaction)}
               title={tooltipText}
               aria-label={`${r.reaction} ${r.count}${r.reacted_by_me ? ", you reacted" : ""}. Toggle reaction`}
               className={cn(
-                "inline-flex cursor-pointer items-center gap-1 rounded-full border px-2 py-0.5 text-xs transition-colors duration-150 active:scale-95 max-md:min-h-8",
+                "inline-flex cursor-pointer items-center gap-1 rounded-full border px-2 py-0.5 text-xs shadow-sm ring-2 ring-background transition-colors duration-150 active:scale-95 max-md:min-h-8",
                 r.reacted_by_me
                   ? activeStyle
-                  : "border-border/70 bg-card text-muted-foreground hover:border-border hover:bg-muted"
+                  : "border-border bg-card text-foreground hover:bg-muted"
               )}
             >
               <AnimatedEmoji emoji={r.reaction} isAnimating={animatingReaction === r.reaction} />
-              <span className="font-medium leading-none">{r.count}</span>
+              <span className="font-semibold leading-none">{r.count}</span>
             </motion.button>
           );
         })}

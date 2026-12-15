@@ -23,7 +23,12 @@ function parseLocalDateMs(dateStr: string): number {
 }
 
 function sortChronologically(list: Message[]): Message[] {
-  return [...list].sort((a, b) => parseLocalDateMs(a.created_at) - parseLocalDateMs(b.created_at));
+  return [...list].sort((a, b) => {
+    const diff = parseLocalDateMs(a.created_at) - parseLocalDateMs(b.created_at);
+    if (diff !== 0) return diff;
+    if (a.message_id > 0 && b.message_id > 0) return a.message_id - b.message_id;
+    return 0;
+  });
 }
 
 let tempIdCounter = 0;
@@ -55,6 +60,7 @@ export function useMessages(currentUserId: number = 0) {
   const pendingPayloadsRef = useRef<
     Map<number, { conversationId: number; payload: SendMessagePayload }>
   >(new Map());
+  const pendingReadReceiptsRef = useRef<Map<number, string>>(new Map());
 
   const resolveReactions = useCallback(
     (messageId: number, serverReactions?: Message["reactions"]): Message["reactions"] => {
@@ -77,6 +83,71 @@ export function useMessages(currentUserId: number = 0) {
 
   const { subscribe } = useRealtime();
 
+  const mergeServerMessages = useCallback(
+    (prev: Message[], incoming: Message[], onlyIfChanged = false): Message[] => {
+      const byId = new Map<number, Message>();
+      for (const p of prev) byId.set(p.message_id, p);
+
+      const inflightOptimistic = prev.filter(
+        (p) => p.delivery_status === "sending" && sendingRef.current.has(p.message_id)
+      );
+      const matchedTempIds = new Set<number>();
+      let hasChanges = false;
+
+      for (const m of incoming) {
+        const existing = byId.get(m.message_id);
+        if (!existing && inflightOptimistic.length > 0) {
+          const match = inflightOptimistic.find(
+            (opt) =>
+              !matchedTempIds.has(opt.message_id) &&
+              Number(opt.sender_id) === Number(m.sender_id) &&
+              opt.message_type === m.message_type &&
+              (opt.message_type !== "TEXT" ||
+                (opt.message_content ?? "").trim() === (m.message_content ?? "").trim())
+          );
+          if (match) {
+            matchedTempIds.add(match.message_id);
+            continue;
+          }
+        }
+
+        const finalReactions = resolveReactions(m.message_id, m.reactions);
+        const pendingReadAt = pendingReadReceiptsRef.current.get(m.message_id) ?? null;
+        if (pendingReadAt) pendingReadReceiptsRef.current.delete(m.message_id);
+        // Read receipts are monotonic: a stale background fetch returning null
+        // must never wipe out an already-received live read receipt.
+        const mergedReadAt = m.read_by_other_at ?? existing?.read_by_other_at ?? pendingReadAt;
+
+        if (onlyIfChanged && existing) {
+          const reactionsChanged =
+            JSON.stringify(existing.reactions) !== JSON.stringify(finalReactions);
+          const readReceiptChanged = (existing.read_by_other_at ?? null) !== mergedReadAt;
+          if (reactionsChanged || readReceiptChanged) {
+            byId.set(m.message_id, {
+              ...existing,
+              reactions: finalReactions,
+              read_by_other_at: mergedReadAt,
+            });
+            hasChanges = true;
+          }
+        } else {
+          byId.set(m.message_id, {
+            ...m,
+            client_key: existing?.client_key,
+            delivery_status: existing?.delivery_status === "sent" ? "sent" : undefined,
+            read_by_other_at: mergedReadAt,
+            reactions: finalReactions,
+          });
+          hasChanges = true;
+        }
+      }
+
+      if (onlyIfChanged && !hasChanges) return prev;
+      return sortChronologically(Array.from(byId.values()));
+    },
+    [resolveReactions]
+  );
+
   useEffect(() => {
     const unsubscribe = subscribe("vs_messages", ({ event, data }) => {
       if (event === "create" && data && data.length > 0) {
@@ -86,6 +157,9 @@ export function useMessages(currentUserId: number = 0) {
           if (!rawMsg.reactions) rawMsg.reactions = [];
           const currentConvId = activeConversationIdRef.current;
           if (currentConvId && Number(rawMsg.conversation_id) === currentConvId) {
+            if (Number(rawMsg.sender_id) === currentUserId && sendingRef.current.size > 0) {
+              return;
+            }
             setMessages((prev) => {
               if (prev.some((m) => m.message_id === rawMsg.message_id)) return prev;
               return sortChronologically([...prev, rawMsg]);
@@ -98,19 +172,10 @@ export function useMessages(currentUserId: number = 0) {
         if (activeId) {
           fetchMessages(activeId, { limit: 50, offset: 0 })
             .then((result) => {
+              if (activeConversationIdRef.current !== activeId) return;
               const latestMessages = result.messages;
               if (latestMessages && latestMessages.length > 0) {
-                setMessages((prev) => {
-                  const map = new Map<number, Message>();
-                  for (const p of prev) map.set(p.message_id, p);
-                  for (const m of latestMessages) {
-                    map.set(m.message_id, {
-                      ...m,
-                      reactions: resolveReactions(m.message_id, m.reactions),
-                    });
-                  }
-                  return sortChronologically(Array.from(map.values()));
-                });
+                setMessages((prev) => mergeServerMessages(prev, latestMessages, false));
               }
             })
             .catch(() => {});
@@ -121,30 +186,10 @@ export function useMessages(currentUserId: number = 0) {
         if (activeId) {
           fetchMessages(activeId, { limit: 50, offset: 0 })
             .then((result) => {
+              if (activeConversationIdRef.current !== activeId) return;
               const latestMessages = result.messages;
               if (latestMessages && latestMessages.length > 0) {
-                setMessages((prev) => {
-                  const map = new Map<number, Message>();
-                  for (const p of prev) map.set(p.message_id, p);
-                  let hasChanges = false;
-                  for (const m of latestMessages) {
-                    const existing = map.get(m.message_id);
-                    const finalReactions = resolveReactions(m.message_id, m.reactions);
-                    if (!existing) {
-                      map.set(m.message_id, { ...m, reactions: finalReactions });
-                      hasChanges = true;
-                    } else {
-                      const reactionsChanged =
-                        JSON.stringify(existing.reactions) !== JSON.stringify(finalReactions);
-                      if (reactionsChanged) {
-                        map.set(m.message_id, { ...existing, reactions: finalReactions });
-                        hasChanges = true;
-                      }
-                    }
-                  }
-                  if (!hasChanges) return prev;
-                  return sortChronologically(Array.from(map.values()));
-                });
+                setMessages((prev) => mergeServerMessages(prev, latestMessages, true));
               }
             })
             .catch(() => {});
@@ -153,7 +198,47 @@ export function useMessages(currentUserId: number = 0) {
     });
 
     return () => unsubscribe();
-  }, [subscribe, resolveReactions]);
+  }, [subscribe, currentUserId, mergeServerMessages]);
+
+  // Instant in-place read-receipt updates when the other participant reads our messages
+  useEffect(() => {
+    const unsubscribe = subscribe("vs_message_read", ({ data }) => {
+      const openId = activeConversationIdRef.current;
+      if (!openId || !data || data.length === 0) return;
+
+      const readMap = new Map<number, string>();
+      for (const row of data) {
+        const mid = Number(row.message_id);
+        if (
+          Number(row.conversation_id) === openId &&
+          Number(row.user_id) !== currentUserId &&
+          Number.isFinite(mid) &&
+          mid > 0 &&
+          typeof row.read_at === "string"
+        ) {
+          readMap.set(mid, row.read_at);
+          pendingReadReceiptsRef.current.set(mid, row.read_at);
+        }
+      }
+      if (readMap.size === 0) return;
+
+      setMessages((prev) => {
+        let changed = false;
+        const next = prev.map((m) => {
+          const readAt = readMap.get(m.message_id);
+          if (readAt && m.read_by_other_at !== readAt) {
+            pendingReadReceiptsRef.current.delete(m.message_id);
+            changed = true;
+            return { ...m, read_by_other_at: readAt };
+          }
+          return m;
+        });
+        return changed ? next : prev;
+      });
+    });
+
+    return () => unsubscribe();
+  }, [subscribe, currentUserId]);
 
   const loadMessages = useCallback(async (conversationId: number) => {
     activeConversationIdRef.current = conversationId;
@@ -235,17 +320,7 @@ export function useMessages(currentUserId: number = 0) {
         // Merge rather than replace: a refresh after a reaction or a send must
         // not drop the older pages the user scrolled back through, nor the
         // messages still marked sending or failed. Server rows win on conflict.
-        setMessages((prev) => {
-          const byId = new Map<number, Message>();
-          for (const p of prev) byId.set(p.message_id, p);
-          for (const m of result.messages) {
-            byId.set(m.message_id, {
-              ...m,
-              reactions: resolveReactions(m.message_id, m.reactions),
-            });
-          }
-          return sortChronologically(Array.from(byId.values()));
-        });
+        setMessages((prev) => mergeServerMessages(prev, result.messages, false));
         // A refresh re-reads only the newest page: a short page proves there is
         // nothing older, but a full one cannot prove there is.
         if (result.messages.length < 50) {
@@ -259,7 +334,7 @@ export function useMessages(currentUserId: number = 0) {
         toast.error(msg);
       }
     },
-    [resolveReactions]
+    [mergeServerMessages]
   );
 
   // ─── Send message with up to 5 retries ────────────────────────────────
@@ -326,9 +401,13 @@ export function useMessages(currentUserId: number = 0) {
           if (idx !== -1) {
             const next = [...filtered];
             const prevMsg = filtered[idx];
+            const pendingReadAt = pendingReadReceiptsRef.current.get(finalMsg.message_id);
+            if (pendingReadAt) pendingReadReceiptsRef.current.delete(finalMsg.message_id);
             next[idx] = {
               ...prevMsg,
               ...finalMsg,
+              client_key: prevMsg.client_key,
+              read_by_other_at: pendingReadAt ?? finalMsg.read_by_other_at ?? null,
               reply_to: finalMsg.reply_to ?? prevMsg.reply_to ?? null,
               delivery_status: "sent",
             };
@@ -407,6 +486,7 @@ export function useMessages(currentUserId: number = 0) {
 
       const optimisticMsg: Message = {
         message_id: tempId,
+        client_key: `opt-${tempId}`,
         conversation_id: conversationId,
         sender_id: currentUserId,
         message_type: payload.message_type ?? "TEXT",

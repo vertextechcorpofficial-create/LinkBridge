@@ -1,8 +1,7 @@
-/* eslint-disable react-hooks/set-state-in-effect */
 // src/modules/client/pipeline/components/TransitionConfigModal.tsx
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useState } from "react";
 import {
   Dialog,
   DialogContent,
@@ -40,8 +39,18 @@ export default function TransitionConfigModal({
   saving,
 }: TransitionConfigModalProps) {
   const [selectedTargetIds, setSelectedTargetIds] = useState<number[]>([]);
+  const [prevSync, setPrevSync] = useState<{
+    open: boolean;
+    sourceStage: PipelineStage | JobPipelineStage | null;
+    allStages: (PipelineStage | JobPipelineStage)[];
+  }>({ open: false, sourceStage: null, allStages: [] });
 
-  useEffect(() => {
+  if (
+    prevSync.open !== open ||
+    prevSync.sourceStage !== sourceStage ||
+    prevSync.allStages !== allStages
+  ) {
+    setPrevSync({ open, sourceStage, allStages });
     if (sourceStage && open) {
       const eligibleIds = new Set(allStages.map((s) => Number(s.id)));
       const cleanTargetIds = (sourceStage.allowed_next_stage_ids ?? [])
@@ -51,7 +60,7 @@ export default function TransitionConfigModal({
     } else if (!open) {
       setSelectedTargetIds([]);
     }
-  }, [sourceStage, open, allStages]);
+  }
 
   if (!sourceStage) return null;
 

@@ -87,13 +87,13 @@ export default function JobPerformanceTable({ jobs }: JobPerformanceTableProps) 
               </div>
             ) : (
               <div className="divide-y divide-border/60">
-                <div className="grid grid-cols-12 px-5 max-md:px-4 py-2.5 text-xs md:text-[11px] font-semibold text-muted-foreground uppercase tracking-wider max-md:tracking-normal bg-muted/40">
-                  <span className="col-span-6 min-w-0 truncate">Job</span>
-                  <span className="col-span-2 text-center min-w-0 truncate">
+                <div className="grid grid-cols-12 gap-2 px-5 max-md:px-4 py-2.5 text-xs md:text-[11px] font-semibold text-muted-foreground uppercase tracking-wider max-md:tracking-normal bg-muted/40">
+                  <span className="col-span-4 min-w-0 truncate">Job</span>
+                  <span className="col-span-3 text-center min-w-0 truncate">
                     <span className="max-md:hidden">Applicants</span>
                     <span className="hidden max-md:inline">Apps</span>
                   </span>
-                  <span className="col-span-2 text-center min-w-0 truncate">
+                  <span className="col-span-3 text-center min-w-0 truncate">
                     <span className="max-md:hidden">Shortlisted</span>
                     <span className="hidden max-md:inline">Shortlist</span>
                   </span>
@@ -108,14 +108,17 @@ export default function JobPerformanceTable({ jobs }: JobPerformanceTableProps) 
                   const applicantsCount = job.applicantsCount ?? job.applicants_count ?? 0;
                   const shortlistedCount = job.shortlistedCount ?? 0;
                   const isJobActive = isActive(job.status);
+                  const formattedStatus = job.status
+                    ? job.status.charAt(0).toUpperCase() + job.status.slice(1).toLowerCase()
+                    : "Inactive";
 
                   return (
                     <div
                       key={id}
                       onClick={() => handleNavigateJob(id)}
-                      className="grid grid-cols-12 items-center px-5 py-3.5 hover:bg-muted/40 transition-colors cursor-pointer group text-sm md:text-xs"
+                      className="grid grid-cols-12 gap-2 items-center px-5 py-3.5 hover:bg-muted/40 transition-colors cursor-pointer group text-sm md:text-xs"
                     >
-                      <div className="col-span-6 pr-2">
+                      <div className="col-span-4 pr-2 min-w-0">
                         <p className="font-semibold text-foreground group-hover:text-primary transition-colors truncate">
                           {title}
                         </p>
@@ -124,12 +127,12 @@ export default function JobPerformanceTable({ jobs }: JobPerformanceTableProps) 
                         </p>
                       </div>
 
-                      <div className="col-span-2 text-center font-semibold text-foreground flex items-center justify-center gap-1">
+                      <div className="col-span-3 text-center font-semibold text-foreground flex items-center justify-center gap-1">
                         <Users className="h-3.5 w-3.5 text-muted-foreground sm:hidden" />
                         <span>{applicantsCount}</span>
                       </div>
 
-                      <div className="col-span-2 text-center font-semibold text-foreground flex items-center justify-center gap-1">
+                      <div className="col-span-3 text-center font-semibold text-foreground flex items-center justify-center gap-1">
                         <UserCheck className="h-3.5 w-3.5 text-muted-foreground sm:hidden" />
                         <span>{shortlistedCount}</span>
                       </div>
@@ -141,7 +144,7 @@ export default function JobPerformanceTable({ jobs }: JobPerformanceTableProps) 
                           </Badge>
                         ) : (
                           <Badge variant="outline" className="text-muted-foreground border-border text-xs md:text-[10px] px-2 py-0.5">
-                            {job.status}
+                            {formattedStatus}
                           </Badge>
                         )}
                       </div>

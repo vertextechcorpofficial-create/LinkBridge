@@ -71,7 +71,11 @@ export default function HiringOverviewChart({
             <CardDescription className="text-sm md:text-xs text-muted-foreground dark:text-[#8A94AD]">
               Total of{" "}
               <strong className="text-foreground dark:text-white font-semibold">
-                {totalPending ? <KpiPending /> : `${totalInPeriod} applications`}
+                {totalPending ? (
+                  <KpiPending />
+                ) : (
+                  `${totalInPeriod} ${totalInPeriod === 1 ? "application" : "applications"}`
+                )}
               </strong>{" "}
               logged in this window. Click a data point to review applicants.
             </CardDescription>

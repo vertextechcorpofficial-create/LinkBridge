@@ -142,7 +142,7 @@ export default function RecentApplicantsCard({ applicants }: RecentApplicantsCar
               </div>
             ) : (
               <div className="divide-y divide-border/60">
-                <div className="grid grid-cols-12 max-md:hidden px-5 max-md:px-4 py-2.5 text-xs md:text-[11px] font-semibold text-muted-foreground uppercase tracking-wider max-md:tracking-normal bg-muted/40">
+                <div className="grid grid-cols-12 gap-3 max-md:hidden px-5 max-md:px-4 py-2.5 text-xs md:text-[11px] font-semibold text-muted-foreground uppercase tracking-wider max-md:tracking-normal bg-muted/40">
                   <span className="col-span-5 min-w-0 truncate">Candidate</span>
                   <span className="col-span-4 min-w-0 truncate">Applied For</span>
                   <span className="col-span-3 text-right min-w-0 truncate">Status</span>
@@ -152,7 +152,7 @@ export default function RecentApplicantsCard({ applicants }: RecentApplicantsCar
                   <div
                     key={candidate.id}
                     onClick={() => handleNavigateApplicant(candidate.id)}
-                    className="grid grid-cols-12 items-center px-5 py-3.5 hover:bg-muted/40 transition-colors cursor-pointer group text-sm md:text-xs max-md:flex max-md:flex-col max-md:items-start max-md:gap-1 max-md:py-3"
+                    className="grid grid-cols-12 gap-3 items-center px-5 py-3.5 hover:bg-muted/40 transition-colors cursor-pointer group text-sm md:text-xs max-md:flex max-md:flex-col max-md:items-start max-md:gap-1 max-md:py-3"
                   >
                     <div className="col-span-5 flex items-center gap-3 pr-2 min-w-0 max-md:w-full max-md:pr-0">
                       <Avatar className="h-8 w-8 border border-border/80 shrink-0">

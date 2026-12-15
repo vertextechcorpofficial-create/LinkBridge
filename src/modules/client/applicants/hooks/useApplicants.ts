@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { useRequestAbort } from "@/hooks/useRequestAbort";
 import {
@@ -34,7 +34,31 @@ export function useApplicants() {
   const [fetchedAt, setFetchedAt] = useState(0);
 
   const [loading, setLoading] = useState(false);
-  const [saving, setSaving] = useState(false);
+  const inFlightStageMovesRef = useRef<Set<number>>(new Set());
+  const [savingApplicationIds, setSavingApplicationIds] = useState<Set<number>>(
+    () => new Set()
+  );
+  const saving = savingApplicationIds.size > 0;
+
+  const markApplicationSaving = useCallback((applicationId: number, active: boolean) => {
+    if (active) {
+      inFlightStageMovesRef.current.add(applicationId);
+    } else {
+      inFlightStageMovesRef.current.delete(applicationId);
+    }
+    setSavingApplicationIds((prev) => {
+      const has = prev.has(applicationId);
+      if (active && has) return prev;
+      if (!active && !has) return prev;
+      const next = new Set(prev);
+      if (active) {
+        next.add(applicationId);
+      } else {
+        next.delete(applicationId);
+      }
+      return next;
+    });
+  }, []);
 
   const [error, setError] = useState("");
 
@@ -132,16 +156,20 @@ export function useApplicants() {
       notes?: string,
       assessmentOutcome?: AssessmentMoveOutcome
     ): Promise<{ ok: boolean; moved: boolean }> => {
-      setSaving(true);
+      if (inFlightStageMovesRef.current.has(applicationId)) {
+        return { ok: false, moved: false };
+      }
+
+      markApplicationSaving(applicationId, true);
       setError("");
 
-      let rollbackList: Applicant[] = [];
+      let previousApplicant: Applicant | undefined;
 
-      // 1. Optimistic local mutation
-      setApplicants((prev) => {
-        rollbackList = prev;
-        return prev.map((applicant) => {
+      // 1. Optimistic local mutation (scoped to this applicant only)
+      setApplicants((prev) =>
+        prev.map((applicant) => {
           if (applicant.application_id === applicationId) {
+            previousApplicant = applicant;
             const targetStage =
               applicant.allowed_next_stages?.find((s) => s.id === toStageId) ||
               jobPipeline?.stages?.find((s) => s.id === toStageId);
@@ -157,8 +185,16 @@ export function useApplicants() {
             };
           }
           return applicant;
-        });
-      });
+        })
+      );
+
+      const rollbackApplicant = () => {
+        if (!previousApplicant) return;
+        const restored = previousApplicant;
+        setApplicants((prev) =>
+          prev.map((a) => (a.application_id === applicationId ? restored : a))
+        );
+      };
 
       try {
         const res = await fetch(`/api/client/applicants/${applicationId}/stage`, {
@@ -180,7 +216,7 @@ export function useApplicants() {
         }
 
         if (json.moved === false) {
-          setApplicants(rollbackList);
+          rollbackApplicant();
           return { ok: true, moved: false };
         }
 
@@ -218,16 +254,16 @@ export function useApplicants() {
 
         return { ok: true, moved: true };
       } catch (err: unknown) {
-        setApplicants(rollbackList);
+        rollbackApplicant();
         const msg = err instanceof Error ? err.message : "Failed to update stage.";
         setError(msg);
         toast.error(msg);
         return { ok: false, moved: false };
       } finally {
-        setSaving(false);
+        markApplicationSaving(applicationId, false);
       }
     },
-    [jobPipeline]
+    [jobPipeline, markApplicationSaving]
   );
 
   // --------------------------------
@@ -263,23 +299,28 @@ export function useApplicants() {
         return { ok: moved.ok, gated: false };
       }
 
-      setSaving(true);
+      if (inFlightStageMovesRef.current.has(applicationId)) {
+        return { ok: false, gated: false };
+      }
+
+      markApplicationSaving(applicationId, true);
       setError("");
 
-      let rollbackList: Applicant[] = [];
+      let previousApplicant: Applicant | undefined;
 
-      setApplicants((prev) => {
-        rollbackList = prev;
-        return prev.map((applicant) =>
-          applicant.application_id === applicationId
-            ? {
-                ...applicant,
-                application_status: status,
-                client_notes: notes,
-              }
-            : applicant
-        );
-      });
+      setApplicants((prev) =>
+        prev.map((applicant) => {
+          if (applicant.application_id === applicationId) {
+            previousApplicant = applicant;
+            return {
+              ...applicant,
+              application_status: status,
+              client_notes: notes,
+            };
+          }
+          return applicant;
+        })
+      );
 
       try {
         const res = await fetch(
@@ -310,17 +351,22 @@ export function useApplicants() {
 
         return { ok: true, gated: false };
       } catch (err: unknown) {
-        setApplicants(rollbackList);
+        if (previousApplicant) {
+          const restored = previousApplicant;
+          setApplicants((prev) =>
+            prev.map((a) => (a.application_id === applicationId ? restored : a))
+          );
+        }
         const msg = err instanceof Error ? err.message : "Failed to update status.";
         setError(msg);
         toast.error(msg);
 
         return { ok: false, gated: false };
       } finally {
-        setSaving(false);
+        markApplicationSaving(applicationId, false);
       }
     },
-    [applicants, jobPipeline, updateApplicantStage]
+    [applicants, jobPipeline, markApplicationSaving, updateApplicantStage]
   );
 
   // --------------------------------
@@ -443,6 +489,7 @@ export function useApplicants() {
 
     loading,
     saving,
+    savingApplicationIds,
 
     error,
 

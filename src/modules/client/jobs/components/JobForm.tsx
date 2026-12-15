@@ -1,10 +1,7 @@
-/* eslint-disable react-hooks/set-state-in-effect */
 // src/modules/client/jobs/components/JobForm.tsx
 "use client";
 
 import React, { useState, useEffect, useRef } from "react";
-import Image from "next/image";
-import { sanitizeHtml } from "@/lib/sanitize-html";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -38,24 +35,26 @@ import {
   Search,
   Plus,
   X,
-  PlusCircle,
-  Trash2,
-  HelpCircle,
-  Building,
-  Briefcase,
-  MapPin,
   CircleDollarSign,
-  GraduationCap,
   ChevronsUpDown,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { motion, AnimatePresence } from "framer-motion";
-import { addMasterSkillAction, getMasterSkillsAction } from "../services/jobs.actions";
-import { JobFormData, JOB_TYPE_LABELS, EXPERIENCE_LEVEL_LABELS, JobType, ExperienceLevel } from "../types";
+import { addMasterSkillAction } from "../services/jobs.actions";
+import type { JobFormData, JobType } from "../types";
 import { RichTextEditor } from "./RichTextEditor";
 import { useRoleCategories } from "../hooks/useRoleCategories";
 import { SuggestCategoryModal } from "./SuggestCategoryModal";
-import JobPipelineSection from "@/modules/client/pipeline/components/JobPipelineSection";
+import {
+  BENEFITS_OPTIONS,
+  JOB_TYPE_OPTIONS,
+  getCachedMasterSkills,
+  appendClientMasterSkill,
+  getClientMasterSkills,
+  filterSkillsInMemory,
+} from "./job-form/job-form.constants";
+import { JobFormScreeningStep } from "./job-form/JobFormScreeningStep";
+import { JobFormPreviewStep } from "./job-form/JobFormPreviewStep";
 
 interface JobFormProps {
   data: JobFormData;
@@ -66,101 +65,6 @@ interface JobFormProps {
   editingJob: boolean;
   existingJobs?: { job_id: number; job_title: string; is_deleted?: number | boolean; status?: string }[];
   currentJobId?: number | null;
-}
-
-const BENEFITS_OPTIONS = [
-  "HMO / Medical Insurance",
-  "Paid Leave (Sick, Vacation)",
-  "Work From Home / Remote Option",
-  "Flexible Work Hours",
-  "Dental & Vision Benefits",
-  "13th Month Pay & Bonuses",
-  "Life Insurance",
-  "Professional Development / Training",
-];
-
-const EDUCATION_OPTIONS = [
-  "High School Graduate",
-  "Vocational / Associate Degree",
-  "Bachelor's Degree Graduate",
-  "Master's Degree / Post-Graduate",
-  "Doctorate / PhD",
-  "No Education Requirement / Open to All",
-];
-
-const JOB_TYPE_OPTIONS = (Object.entries(JOB_TYPE_LABELS) as [JobType, string][]).map(([k, v]) => ({
-  value: k,
-  label: v,
-}));
-
-const EXP_LEVEL_OPTIONS = (Object.entries(EXPERIENCE_LEVEL_LABELS) as [ExperienceLevel, string][]).map(([k, v]) => ({
-  value: k,
-  label: v,
-}));
-
-const EDUCATION_SELECT_OPTIONS = EDUCATION_OPTIONS.map((edu) => ({
-  value: edu,
-  label: edu,
-}));
-
-// Client-side cache for master skills list: only requested once across the session
-let globalSkillsCache: { id: number; skill_name: string }[] | null = null;
-let globalSkillsFetchPromise: Promise<{ id: number; skill_name: string }[]> | null = null;
-
-async function getClientMasterSkills(): Promise<{ id: number; skill_name: string }[]> {
-  if (globalSkillsCache) return globalSkillsCache;
-  if (!globalSkillsFetchPromise) {
-    globalSkillsFetchPromise = getMasterSkillsAction()
-      .then((skills) => {
-        globalSkillsCache = skills;
-        globalSkillsFetchPromise = null;
-        return skills;
-      })
-      .catch((err) => {
-        globalSkillsFetchPromise = null;
-        console.error("Failed to load master skills:", err);
-        return [];
-      });
-  }
-  return globalSkillsFetchPromise;
-}
-
-function filterSkillsInMemory(skills: { id: number; skill_name: string }[], query: string) {
-  const q = query.toLowerCase().trim();
-  if (!q) return [];
-  const matches = skills.filter((s) => s.skill_name.toLowerCase().includes(q));
-  return matches
-    .sort((a, b) => {
-      const nameA = a.skill_name.toLowerCase();
-      const nameB = b.skill_name.toLowerCase();
-
-      // 1. Exact match
-      const exactA = nameA === q;
-      const exactB = nameB === q;
-      if (exactA && !exactB) return -1;
-      if (!exactA && exactB) return 1;
-
-      // 2. Starts with
-      const startsA = nameA.startsWith(q);
-      const startsB = nameB.startsWith(q);
-      if (startsA && !startsB) return -1;
-      if (!startsA && startsB) return 1;
-
-      // If both start with the query, sort by shorter length first
-      if (startsA && startsB) {
-        return nameA.length - nameB.length;
-      }
-
-      // 3. Contains index comparison
-      const idxA = nameA.indexOf(q);
-      const idxB = nameB.indexOf(q);
-      if (idxA !== idxB) {
-        return idxA - idxB;
-      }
-
-      return nameA.localeCompare(nameB);
-    })
-    .slice(0, 20);
 }
 
 export default function JobForm({
@@ -227,10 +131,18 @@ export default function JobForm({
 
   // Skills Auto-Complete State
   const [skillQuery, setSkillQuery] = useState("");
-  const [skillResults, setSkillResults] = useState<{ id: number; skill_name: string }[]>([]);
+  const [masterSkills, setMasterSkills] = useState<{ id: number; skill_name: string }[] | null>(
+    () => getCachedMasterSkills()
+  );
   const [isSearchingSkills, setIsSearchingSkills] = useState(false);
   const [skillDropdownOpen, setSkillDropdownOpen] = useState(false);
   const skillInputContainerRef = useRef<HTMLDivElement>(null);
+
+  const skillResults = React.useMemo(() => {
+    const q = skillQuery.trim();
+    if (q.length < 2 || !masterSkills) return [];
+    return filterSkillsInMemory(masterSkills, q);
+  }, [masterSkills, skillQuery]);
  
 
   useEffect(() => {
@@ -249,7 +161,7 @@ export default function JobForm({
   }, []);
 
   // Recommended Skills State
-  const [recommendedSkills, setRecommendedSkills] = useState<{ id: number; skill_name: string; source: "TEMPLATE" | "KEYWORD"; weight: number }[]>([]);
+  const [rawRecommendedSkills, setRawRecommendedSkills] = useState<{ id: number; skill_name: string; source: "TEMPLATE" | "KEYWORD"; weight: number }[]>([]);
   const [isFetchingRecommendations, setIsFetchingRecommendations] = useState(false);
   const recommendationsDebounce = useRef<NodeJS.Timeout | null>(null);
 
@@ -257,6 +169,22 @@ export default function JobForm({
   // response can still land after a newer one and replace its suggestions.
   const recommendationsSeqRef = useRef(0);
   const skillsSeqRef = useRef(0);
+
+  const hasRecommendationInput = React.useMemo(() => {
+    const title = (data.job_title || "").trim();
+    let rawDescription = "";
+    if (data.job_description) {
+      try {
+        const parsed = JSON.parse(data.job_description);
+        rawDescription = parsed.text || "";
+      } catch {
+        rawDescription = data.job_description;
+      }
+    }
+    return Boolean(title || rawDescription.trim());
+  }, [data.job_title, data.job_description]);
+
+  const recommendedSkills = hasRecommendationInput ? rawRecommendedSkills : [];
 
   // Fetch dynamic skill recommendations when job title or job description changes
   useEffect(() => {
@@ -275,22 +203,20 @@ export default function JobForm({
 
     if (!title.trim() && !rawDescription.trim()) {
       recommendationsSeqRef.current++;
-      setRecommendedSkills([]);
-      // The cleanup below cancels the pending timer, so that timer's `finally`
-      // never runs — clear the flag here or the spinner sticks forever.
-      setIsFetchingRecommendations(false);
+      queueMicrotask(() => setIsFetchingRecommendations(false));
       return;
     }
 
     const seq = ++recommendationsSeqRef.current;
-    setIsFetchingRecommendations(true);
     recommendationsDebounce.current = setTimeout(async () => {
+      if (seq !== recommendationsSeqRef.current) return;
+      setIsFetchingRecommendations(true);
       try {
         const res = await fetch(`/api/client/jobs/recommend-skills?title=${encodeURIComponent(title)}&description=${encodeURIComponent(rawDescription)}`);
         if (res.ok) {
           const json = await res.json();
           if (seq !== recommendationsSeqRef.current) return;
-          setRecommendedSkills(json.skills || []);
+          setRawRecommendedSkills(json.skills || []);
         }
       } catch (err) {
         console.error("Failed to fetch recommendations:", err);
@@ -309,50 +235,45 @@ export default function JobForm({
 
   // Custom Benefit Local Input & List States
   const [customBenefitInput, setCustomBenefitInput] = useState("");
-  const [allBenefits, setAllBenefits] = useState<string[]>(BENEFITS_OPTIONS);
+  const [customAddedBenefits, setCustomAddedBenefits] = useState<string[]>([]);
 
-  useEffect(() => {
-    if (data.benefits && data.benefits.length > 0) {
-      const merged = Array.from(new Set([...BENEFITS_OPTIONS, ...data.benefits]));
-      setAllBenefits(merged);
-    }
-  }, [data.benefits]);
+  const allBenefits = React.useMemo(
+    () =>
+      Array.from(
+        new Set([
+          ...BENEFITS_OPTIONS,
+          ...customAddedBenefits,
+          ...(data.benefits ?? []),
+        ])
+      ),
+    [customAddedBenefits, data.benefits]
+  );
 
   // Client-cached master skills search: requests once across the session
   useEffect(() => {
     const q = skillQuery.trim();
-    if (q.length < 2) {
-      skillsSeqRef.current++;
-      setSkillResults([]);
-      setIsSearchingSkills(false);
-      return;
-    }
-
-    if (globalSkillsCache) {
-      const results = filterSkillsInMemory(globalSkillsCache, q);
-      setSkillResults(results);
-      setIsSearchingSkills(false);
+    if (q.length < 2 || masterSkills !== null) {
       return;
     }
 
     const seq = ++skillsSeqRef.current;
-    setIsSearchingSkills(true);
+    queueMicrotask(() => {
+      if (seq === skillsSeqRef.current) setIsSearchingSkills(true);
+    });
     getClientMasterSkills()
       .then((allSkills) => {
         if (seq !== skillsSeqRef.current) return;
-        const results = filterSkillsInMemory(allSkills, q);
-        setSkillResults(results);
+        setMasterSkills(allSkills);
       })
       .catch((err) => {
         console.error("Failed to query skills:", err);
-        if (seq === skillsSeqRef.current) setSkillResults([]);
       })
       .finally(() => {
         if (seq === skillsSeqRef.current) {
           setIsSearchingSkills(false);
         }
       });
-  }, [skillQuery]);
+  }, [skillQuery, masterSkills]);
 
   const validateStep = (currentStep: number): boolean => {
     const errors: Record<string, string> = {};
@@ -447,7 +368,6 @@ export default function JobForm({
       onChange("skills", [...currentSkills, { ...skill, source, confidence_score: confidence }]);
     }
     setSkillQuery("");
-    setSkillResults([]);
     setSkillDropdownOpen(false);
   };
 
@@ -457,7 +377,6 @@ export default function JobForm({
     const currentSkills = data.skills || [];
     if (currentSkills.some((s) => s.skill_name.toLowerCase() === query.toLowerCase())) {
       setSkillQuery("");
-      setSkillResults([]);
       return;
     }
 
@@ -465,9 +384,10 @@ export default function JobForm({
       const savedSkill = await addMasterSkillAction(query);
       if (savedSkill && savedSkill.id) {
         const newSkill = { id: Number(savedSkill.id), skill_name: savedSkill.skill_name };
-        if (globalSkillsCache && !globalSkillsCache.some((s) => s.id === newSkill.id)) {
-          globalSkillsCache.push(newSkill);
-        }
+        appendClientMasterSkill(newSkill);
+        setMasterSkills((prev) =>
+          prev && !prev.some((s) => s.id === newSkill.id) ? [...prev, newSkill] : prev
+        );
         onChange("skills", [
           ...currentSkills,
           {
@@ -492,7 +412,6 @@ export default function JobForm({
       ]);
     }
     setSkillQuery("");
-    setSkillResults([]);
     setSkillDropdownOpen(false);
   };
 
@@ -528,82 +447,13 @@ export default function JobForm({
     if (!customBenefitInput.trim()) return;
     const value = customBenefitInput.trim();
     if (!allBenefits.includes(value)) {
-      setAllBenefits((prev) => [...prev, value]);
+      setCustomAddedBenefits((prev) => [...prev, value]);
     }
     const currentBenefits = data.benefits || [];
     if (!currentBenefits.includes(value)) {
       onChange("benefits", [...currentBenefits, value]);
     }
     setCustomBenefitInput("");
-  };
-
-  const renderInlineMarkdown = (str: string) => {
-    const parts = str.split(/(\*\*.*?\*\*|<b>.*?<\/b>|<strong>.*?<\/strong>)/g);
-    return parts.map((part, idx) => {
-      if (part.startsWith("**") && part.endsWith("**") && part.length >= 4) {
-        return (
-          <strong key={idx} className="font-bold text-zinc-900 dark:text-zinc-100">
-            {part.slice(2, -2)}
-          </strong>
-        );
-      }
-      if (part.startsWith("<b>") && part.endsWith("</b>") && part.length >= 7) {
-        return (
-          <strong key={idx} className="font-bold text-zinc-900 dark:text-zinc-100">
-            {part.slice(3, -4)}
-          </strong>
-        );
-      }
-      if (part.startsWith("<strong>") && part.endsWith("</strong>") && part.length >= 17) {
-        return (
-          <strong key={idx} className="font-bold text-zinc-900 dark:text-zinc-100">
-            {part.slice(8, -9)}
-          </strong>
-        );
-      }
-      return part;
-    });
-  };
-
-  const renderFormattedContent = (text: string | null | undefined) => {
-    if (!text) return <p className="text-xs text-zinc-400 italic">No information provided.</p>;
-    if (/<(b|strong|ul|ol|li|p|div|br)\b[^>]*>/i.test(text)) {
-      return (
-        <div
-          className="text-xs text-zinc-650 dark:text-zinc-350 leading-relaxed space-y-2 [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5 [&_strong]:font-bold [&_b]:font-bold"
-          dangerouslySetInnerHTML={{ __html: sanitizeHtml(text) }}
-        />
-      );
-    }
-    const blocks = text.split(/\n\s*\n/).map((p) => p.trim()).filter(Boolean);
-    return (
-      <div className="space-y-2.5">
-        {blocks.map((block, bIdx) => {
-          const lines = block.split("\n").map((l) => l.trim()).filter(Boolean);
-          const isList =
-            lines.length > 0 &&
-            (lines.every((line) => line.startsWith("-") || line.startsWith("*") || line.startsWith("•") || /^\d+\./.test(line)) ||
-              (lines.length > 1 && lines.some((line) => line.startsWith("-") || line.startsWith("*") || line.startsWith("•") || /^\d+\./.test(line))));
-
-          if (isList) {
-            return (
-              <ul key={bIdx} className="space-y-1.5 list-disc pl-4 text-xs text-zinc-650 dark:text-zinc-350 leading-relaxed">
-                {lines.map((line, lIdx) => {
-                  const cleaned = line.replace(/^[-*•\d+\.]\s*/, "");
-                  return <li key={lIdx}>{renderInlineMarkdown(cleaned)}</li>;
-                })}
-              </ul>
-            );
-          } else {
-            return (
-              <p key={bIdx} className="text-xs text-zinc-650 dark:text-zinc-350 leading-relaxed whitespace-pre-wrap">
-                {renderInlineMarkdown(block)}
-              </p>
-            );
-          }
-        })}
-      </div>
-    );
   };
 
   return (
@@ -938,8 +788,8 @@ export default function JobForm({
                   placeholder="Type skills to search (e.g. React)..."
                   value={skillQuery}
                   onFocus={() => {
-                    if (!globalSkillsCache) {
-                      getClientMasterSkills();
+                    if (!getCachedMasterSkills()) {
+                      getClientMasterSkills().then((skills) => setMasterSkills(skills));
                     }
                     if (skillQuery.trim().length > 0 || skillResults.length > 0) {
                       setSkillDropdownOpen(true);
@@ -1385,237 +1235,23 @@ export default function JobForm({
 
         {/* STEP 4: Candidate Screening */}
         {step === 4 && (
-          <div className="space-y-5 animate-fadeIn px-1">
-            {/* Experience & Education */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div className="space-y-1.5">
-                <Label htmlFor="jf-exp" className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">
-                  Target Experience Level
-                </Label>
-                <SearchableSelect
-                  options={EXP_LEVEL_OPTIONS}
-                  value={data.experience_level || "MID"}
-                  onValueChange={(v) => onChange("experience_level", v as ExperienceLevel)}
-                  placeholder="Select Level"
-                  className="h-10 md:text-sm border-zinc-200 rounded-lg"
-                />
-              </div>
-
-              <div className="space-y-1.5">
-                <Label htmlFor="jf-education" className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">
-                  Minimum Education Required
-                </Label>
-                <SearchableSelect
-                  options={EDUCATION_SELECT_OPTIONS}
-                  value={data.education || "Bachelor's Degree Graduate"}
-                  onValueChange={(v) => onChange("education", v)}
-                  placeholder="Select Minimum Education"
-                  className="h-10 md:text-sm border-zinc-200 rounded-lg"
-                />
-              </div>
-            </div>
-
-            {/* Screening Questions List Creator */}
-            <div className="space-y-3 pt-2">
-              <div className="flex items-center gap-1.5 text-xs font-semibold text-zinc-700 dark:text-zinc-300">
-                <HelpCircle className="h-4 w-4 text-emerald-600" /> Candidate Screening Questions <span className="text-zinc-400 font-normal">(Optional)</span>
-              </div>
-
-              <div className="flex gap-2">
-                <Input
-                  type="text"
-                  placeholder="e.g. How many years of experience do you have in Next.js?"
-                  value={questionInput}
-                  onChange={(e) => setQuestionInput(e.target.value)}
-                  onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), handleAddQuestion())}
-                  className="h-10 md:text-sm border-zinc-200 rounded-lg max-md:h-10 max-md:text-base"
-                />
-                <Button
-                  type="button"
-                  onClick={handleAddQuestion}
-                  className="h-10 px-4 bg-zinc-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-350 hover:bg-zinc-200 rounded-lg border-0 shadow-none flex items-center gap-1.5 max-md:min-h-10"
-                >
-                  <PlusCircle className="h-4 w-4" /> Add
-                </Button>
-              </div>
-
-              {/* Questions Stack */}
-              <div className="space-y-2 mt-3">
-                {(data.screening_questions || []).map((q, index) => (
-                  <div
-                    key={index}
-                    className="flex items-center justify-between p-3 rounded-lg bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800"
-                  >
-                    <span className="text-xs font-semibold text-zinc-800 dark:text-zinc-200 truncate pr-4">
-                      {index + 1}. &quot;{q}&quot;
-                    </span>
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="icon"
-                      onClick={() => handleRemoveQuestion(index)}
-                      className="h-7 w-7 text-zinc-400 hover:text-rose-500 rounded-md hover:bg-rose-50 dark:hover:bg-rose-950/20 max-md:size-10"
-                    >
-                      <Trash2 className="h-3.5 w-3.5" />
-                    </Button>
-                  </div>
-                ))}
-
-                {(data.screening_questions || []).length === 0 && (
-                  <p className="text-[11px] text-zinc-400 italic text-center py-4">
-                    No custom screening questions added yet. Candidates can apply directly.
-                  </p>
-                )}
-              </div>
-            </div>
-
-            {/* ATS Hiring Pipeline Snapshot & Customization */}
-            <div className="pt-2">
-              <JobPipelineSection
-                jobId={data.job_id ?? null}
-                selectedSourcePipelineId={data.source_pipeline_id ?? null}
-                onSourcePipelineChange={(pipeId) => onChange("source_pipeline_id", pipeId ?? null)}
-              />
-            </div>
-          </div>
+          <JobFormScreeningStep
+            data={data}
+            onChange={onChange}
+            questionInput={questionInput}
+            onQuestionInputChange={setQuestionInput}
+            onAddQuestion={handleAddQuestion}
+            onRemoveQuestion={handleRemoveQuestion}
+          />
         )}
 
         {/* STEP 5: Preview and Publish */}
         {step === 5 && (
-          <div className="space-y-5 animate-fadeIn px-1">
-            {/* Visual Header Banner */}
-            <div className="p-6 bg-gradient-to-r from-emerald-500/10 to-teal-500/10 border border-emerald-500/20 rounded-2xl flex items-start gap-4">
-              <div className="h-14 w-14 rounded-2xl bg-white dark:bg-zinc-900 shadow-md flex items-center justify-center shrink-0 overflow-hidden border border-border/80 relative">
-                {companyLogoUrl ? (
-                  <Image
-                    src={companyLogoUrl}
-                    alt={companyProfile?.company_name || "Company Logo"}
-                    width={56}
-                    height={56}
-                    unoptimized
-                    className="h-full w-full object-cover"
-                  />
-                ) : (
-                  <Building className="h-6 w-6 text-emerald-500" />
-                )}
-              </div>
-              <div className="min-w-0">
-                <div className="flex items-center gap-2">
-                  <h3 className="text-lg font-bold text-zinc-900 dark:text-zinc-50 truncate">
-                    {data.job_title || "Untitled Job Posting"}
-                  </h3>
-                  <Badge className="bg-emerald-100 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-400 border-0 text-[10px] font-bold uppercase tracking-wider">
-                    Preview Mode
-                  </Badge>
-                </div>
-                <div className="flex flex-wrap items-center gap-3 mt-1.5 text-xs text-zinc-500 dark:text-zinc-400">
-                  <span className="flex items-center gap-1 font-medium"><MapPin className="h-3 w-3" /> {data.job_location || "Location undisclosed"}</span>
-                  <span>&bull;</span>
-                  <span className="flex items-center gap-1 font-medium"><Briefcase className="h-3 w-3" /> {data.job_type ? JOB_TYPE_LABELS[data.job_type] : "Type undisclosed"}</span>
-                  {data.job_category && (
-                    <>
-                      <span>&bull;</span>
-                      <span className="font-semibold text-emerald-600 dark:text-emerald-400">{data.job_category}</span>
-                    </>
-                  )}
-                </div>
-              </div>
-            </div>
-
-            {/* Grid details */}
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-              {/* Left/Middle Column Details */}
-              <div className="md:col-span-2 min-w-0 space-y-4">
-                {/* Description */}
-                <div className="space-y-1">
-                  <h4 className="text-xs font-bold uppercase tracking-wider text-zinc-400">Job Description</h4>
-                  {renderFormattedContent(data.job_description)}
-                </div>
-
-                {/* Responsibilities */}
-                {data.job_responsibilities && (
-                  <div className="space-y-1 pt-2 border-t border-zinc-100 dark:border-zinc-800">
-                    <h4 className="text-xs font-bold uppercase tracking-wider text-zinc-400">Key Responsibilities</h4>
-                    {renderFormattedContent(data.job_responsibilities)}
-                  </div>
-                )}
-
-                {/* Qualifications */}
-                <div className="space-y-1 pt-2 border-t border-zinc-100 dark:border-zinc-800">
-                  <h4 className="text-xs font-bold uppercase tracking-wider text-zinc-400">Requirements & Qualifications</h4>
-                  {renderFormattedContent(data.job_qualifications)}
-                </div>
-              </div>
-
-              {/* Right Column Highlights */}
-              <div className="md:col-span-1 min-w-0 space-y-4 p-4 bg-zinc-50/50 dark:bg-zinc-900/35 border border-zinc-150 dark:border-zinc-800/80 rounded-xl h-fit">
-                {/* Salary */}
-                <div className="space-y-1">
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-zinc-400 block">Compensation</span>
-                  <p className="text-xs font-bold text-zinc-800 dark:text-zinc-200">
-                    {data.salary_negotiable
-                      ? "Negotiable / Undisclosed"
-                      : `${data.salary_type || "Range"}: ${data.salary_min ? `₱${Number(data.salary_min).toLocaleString()}` : "—"} ${data.salary_max ? `to ₱${Number(data.salary_max).toLocaleString()}` : ""
-                      }`}
-                  </p>
-                </div>
-
-                {/* Details */}
-                <div className="space-y-2 pt-3 border-t border-zinc-150 dark:border-zinc-800">
-                  <div className="flex justify-between items-center text-xs">
-                    <span className="text-zinc-500">Openings</span>
-                    <span className="font-semibold text-zinc-800 dark:text-zinc-200">{data.number_of_openings || "1"}</span>
-                  </div>
-                  <div className="flex justify-between items-center text-xs">
-                    <span className="text-zinc-500">Arrangement</span>
-                    <span className="font-semibold text-[#14a800]">{data.work_arrangement || "Remote"}</span>
-                  </div>
-                  <div className="flex justify-between items-center text-xs">
-                    <span className="text-zinc-500">Target Experience</span>
-                    <span className="font-semibold text-zinc-800 dark:text-zinc-200">
-                      {data.experience_level ? EXPERIENCE_LEVEL_LABELS[data.experience_level] : "Undisclosed"}
-                    </span>
-                  </div>
-                  {data.education && (
-                    <div className="flex flex-col gap-0.5 pt-1 text-xs">
-                      <span className="text-zinc-500 flex items-center gap-1"><GraduationCap className="h-3.5 w-3.5" /> Education</span>
-                      <span className="font-semibold text-zinc-850 dark:text-zinc-250 truncate">{data.education}</span>
-                    </div>
-                  )}
-                </div>
-
-                {/* Skills */}
-                {(data.skills || []).length > 0 && (
-                  <div className="space-y-1.5 pt-3 border-t border-zinc-150 dark:border-zinc-800">
-                    <span className="text-[10px] font-bold uppercase tracking-wider text-zinc-400 block">Skills Required</span>
-                    <div className="flex flex-wrap gap-1">
-                      {(data.skills || []).map((s) => (
-                        <Badge
-                          key={s.id}
-                          variant="secondary"
-                          className="px-2 py-1 text-[10px] font-medium rounded whitespace-normal break-words max-w-full text-left leading-snug h-auto"
-                        >
-                          {s.skill_name}
-                        </Badge>
-                      ))}
-                    </div>
-                  </div>
-                )}
-
-                {/* Benefits */}
-                {(data.benefits || []).length > 0 && (
-                  <div className="space-y-1.5 pt-3 border-t border-zinc-150 dark:border-zinc-800">
-                    <span className="text-[10px] font-bold uppercase tracking-wider text-zinc-400 block">Benefits</span>
-                    <ul className="text-[10px] text-zinc-600 dark:text-zinc-400 space-y-1 list-disc pl-3">
-                      {(data.benefits || []).map((b, i) => (
-                        <li key={i}>{b}</li>
-                      ))}
-                    </ul>
-                  </div>
-                )}
-              </div>
-            </div>
-          </div>
+          <JobFormPreviewStep
+            data={data}
+            companyLogoUrl={companyLogoUrl}
+            companyName={companyProfile?.company_name}
+          />
         )}
       </div>
 

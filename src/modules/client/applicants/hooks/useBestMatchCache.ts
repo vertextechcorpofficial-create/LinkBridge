@@ -4,7 +4,8 @@
 export interface CandidateMatch {
   applicationId: number;
   ruleScore: number;
-  aiScore: number;
+  aiScore: number | null;
+  aiUnavailable?: boolean;
   finalScore: number;
   explanation: string;
   strengths: string[];
@@ -14,6 +15,7 @@ export interface CandidateMatch {
 export interface CachedBestMatch {
   jobId: number;
   applicantCount: number;
+  poolKey?: string;
   jobUpdatedAt: string;
   generatedAt: string;
   model: string;
@@ -22,12 +24,13 @@ export interface CachedBestMatch {
 }
 
 const CACHE_PREFIX = "vos_sync_best_matches_";
-const CURRENT_CACHE_VERSION = "v3";
+const CURRENT_CACHE_VERSION = "v7";
 
 export function getBestMatchCache(
   jobId: number,
   currentApplicantCount: number,
-  jobUpdatedAt?: string
+  jobUpdatedAt?: string,
+  poolKey?: string
 ): CachedBestMatch | null {
   if (typeof window === "undefined" || !jobId) return null;
 
@@ -41,6 +44,7 @@ export function getBestMatchCache(
     if (cached.version !== CURRENT_CACHE_VERSION) return null;
     if (cached.jobId !== jobId) return null;
     if (cached.applicantCount !== currentApplicantCount) return null;
+    if (poolKey !== undefined && cached.poolKey !== poolKey) return null;
     if (jobUpdatedAt && cached.jobUpdatedAt !== jobUpdatedAt) return null;
 
     return cached;
@@ -54,7 +58,8 @@ export function setBestMatchCache(
   applicantCount: number,
   jobUpdatedAt: string,
   candidates: CandidateMatch[],
-  model: string = "gemini-2.5-pro"
+  model: string = "gemini-2.5-pro",
+  poolKey?: string
 ): void {
   if (typeof window === "undefined" || !jobId) return;
 
@@ -62,6 +67,7 @@ export function setBestMatchCache(
     const cacheData: CachedBestMatch = {
       jobId,
       applicantCount,
+      poolKey,
       jobUpdatedAt: jobUpdatedAt || new Date().toISOString(),
       generatedAt: new Date().toISOString(),
       model,

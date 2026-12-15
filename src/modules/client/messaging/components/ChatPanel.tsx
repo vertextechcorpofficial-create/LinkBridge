@@ -14,19 +14,13 @@ import React, {
   useState,
 } from "react";
 import {
- 
   Briefcase,
   ArrowLeft,
-  ArrowDown,
   ChevronUp,
   ChevronDown,
-  ChevronLeft,
-  ChevronRight,
-  Loader2,
   Search,
   X,
   PanelRight,
-  Pin,
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { toast } from "sonner";
@@ -39,6 +33,14 @@ import { formatSeparatorLabel, isSameDay, minutesBetween } from "../utils";
 import ConversationDetailsSidebar from "@/modules/shared/messaging/components/ConversationDetailsSidebar";
 import ReportMessageModal from "@/modules/shared/messaging/components/ReportMessageModal";
 import PinnedMessagesModal from "@/modules/shared/messaging/components/PinnedMessagesModal";
+import { PinnedMessagesBanner } from "@/modules/shared/messaging/components/chat/PinnedMessagesBanner";
+import { LoadOlderMessagesButton } from "@/modules/shared/messaging/components/chat/LoadOlderMessagesButton";
+import { ScrollToBottomButton } from "@/modules/shared/messaging/components/chat/ScrollToBottomButton";
+import {
+  filterLatestInterviewCards,
+  MessagesSkeleton,
+  UnreadDivider,
+} from "@/modules/shared/messaging/components/chat/chat-helpers";
 
 interface Props {
   conversation: Conversation;
@@ -63,21 +65,6 @@ interface Props {
   onTogglePin?: (messageId: number) => Promise<boolean>;
 }
 
-// Only keep the most recent "interview rescheduled" card
-function filterLatestInterviewCards(msgs: Message[]): Message[] {
-  let latestId: number | null = null;
-  for (const m of msgs) {
-    if (m.message_type === "SYSTEM" && m.system_message?.event_type === "INTERVIEW_UPDATED") {
-      if (latestId === null || m.message_id > latestId) latestId = m.message_id;
-    }
-  }
-  return msgs.filter(
-    (m) =>
-      !(m.message_type === "SYSTEM" && m.system_message?.event_type === "INTERVIEW_UPDATED") ||
-      m.message_id === latestId
-  );
-}
-
 const GROUP_WINDOW_MIN = 30;
 
 function sameGroup(a?: Message, b?: Message): boolean {
@@ -89,43 +76,6 @@ function sameGroup(a?: Message, b?: Message): boolean {
     a.sender_id === b.sender_id &&
     isSameDay(a.created_at, b.created_at) &&
     minutesBetween(a.created_at, b.created_at) < GROUP_WINDOW_MIN
-  );
-}
-
-function UnreadDivider({ count }: { count: number }) {
-  return (
-    <div className="my-3 flex select-none items-center gap-3 px-2" role="separator">
-      <div className="h-px flex-1 bg-indigo-200 dark:bg-indigo-900" />
-      <span className="text-xs font-semibold text-indigo-600 dark:text-indigo-400">
-        {count} new {count === 1 ? "message" : "messages"}
-      </span>
-      <div className="h-px flex-1 bg-indigo-200 dark:bg-indigo-900" />
-    </div>
-  );
-}
-
-function MessagesSkeleton() {
-  const rows: Array<["left" | "right", string]> = [
-    ["left", "w-48"],
-    ["left", "w-64"],
-    ["right", "w-40"],
-    ["left", "w-56"],
-    ["right", "w-52"],
-  ];
-  return (
-    <div className="flex flex-1 animate-pulse flex-col justify-end gap-3" aria-hidden="true">
-      {rows.map(([side, width], i) => (
-        <div key={i} className={cn("flex", side === "right" ? "justify-end" : "justify-start")}>
-          <div
-            className={cn(
-              "h-9 max-w-[75%] rounded-2xl",
-              width,
-              side === "right" ? "bg-indigo-200/60 dark:bg-indigo-900/40" : "bg-zinc-200 dark:bg-zinc-800"
-            )}
-          />
-        </div>
-      ))}
-    </div>
   );
 }
 
@@ -193,10 +143,6 @@ export default function ChatPanel({
   const pinnedMessages = useMemo(() => {
     return messages.filter((m) => Boolean(m.is_pinned) && !m.is_deleted);
   }, [messages]);
-
-  const safePinIndex =
-    pinnedMessages.length > 0 ? activePinIndex % pinnedMessages.length : 0;
-  const currentPinned = pinnedMessages[safePinIndex];
 
   const handleReply = useCallback((m: Message) => {
     setReplyingTo(m);
@@ -533,74 +479,20 @@ export default function ChatPanel({
         </div>
 
         {/* Sticky Pinned Messages Banner */}
-        {pinnedMessages.length > 0 && currentPinned && (
-          <div className="flex shrink-0 items-center justify-between border-b border-amber-200/60 bg-amber-50/80 px-4 py-2 text-xs text-amber-900 backdrop-blur-xs dark:border-amber-900/40 dark:bg-amber-950/30 dark:text-amber-200">
-            <button
-              type="button"
-              onClick={() => handleJumpToMessage(currentPinned.message_id)}
-              className="flex min-w-0 flex-1 items-center gap-2 text-left hover:underline cursor-pointer"
-            >
-              <Pin className="h-3.5 w-3.5 shrink-0 fill-amber-500 text-amber-600 dark:text-amber-400" />
-              <span className="font-semibold text-[11px] text-amber-800 dark:text-amber-300 shrink-0">
-                {pinnedMessages.length === 1
-                  ? "Pinned message:"
-                  : `Pinned (${safePinIndex + 1}/${pinnedMessages.length}):`}
-              </span>
-              <AnimatePresence mode="wait">
-                <motion.span
-                  key={currentPinned.message_id}
-                  initial={{ opacity: 0, y: -3 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: 3 }}
-                  transition={{ duration: 0.15 }}
-                  className="truncate text-[11px] opacity-90"
-                >
-                  {currentPinned.message_content ||
-                    (currentPinned.attachments?.[0]?.file_name
-                      ? `${currentPinned.attachments[0].mime_type?.startsWith("image/") ? "📷" : "📎"} ${currentPinned.attachments[0].file_name}`
-                      : "Attachment")}
-                </motion.span>
-              </AnimatePresence>
-            </button>
-            <div className="flex items-center gap-1 shrink-0 ml-2">
-              {pinnedMessages.length > 1 && (
-                <div className="flex items-center">
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      setActivePinIndex((prev) => (prev - 1 + pinnedMessages.length) % pinnedMessages.length);
-                    }}
-                    title="Previous pinned message"
-                    aria-label="Previous pinned message"
-                    className="p-1 rounded-md text-amber-700 hover:bg-amber-100/80 dark:text-amber-300 dark:hover:bg-amber-900/50 transition cursor-pointer"
-                  >
-                    <ChevronLeft className="h-3.5 w-3.5" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      setActivePinIndex((prev) => (prev + 1) % pinnedMessages.length);
-                    }}
-                    title="Next pinned message"
-                    aria-label="Next pinned message"
-                    className="p-1 rounded-md text-amber-700 hover:bg-amber-100/80 dark:text-amber-300 dark:hover:bg-amber-900/50 transition cursor-pointer"
-                  >
-                    <ChevronRight className="h-3.5 w-3.5" />
-                  </button>
-                </div>
-              )}
-              <button
-                type="button"
-                onClick={() => setShowPinnedModal(true)}
-                className="rounded-lg px-2 py-0.5 text-[10px] font-semibold text-amber-700 hover:bg-amber-100/80 dark:text-amber-300 dark:hover:bg-amber-900/50 transition cursor-pointer"
-              >
-                View all
-              </button>
-            </div>
-          </div>
-        )}
+        <PinnedMessagesBanner
+          pinnedMessages={pinnedMessages}
+          activeIndex={activePinIndex}
+          onPrev={() =>
+            setActivePinIndex(
+              (prev) => (prev - 1 + pinnedMessages.length) % pinnedMessages.length
+            )
+          }
+          onNext={() =>
+            setActivePinIndex((prev) => (prev + 1) % pinnedMessages.length)
+          }
+          onJumpToMessage={handleJumpToMessage}
+          onViewAll={() => setShowPinnedModal(true)}
+        />
 
       {/* In-conversation search bar */}
       {searchOpen && (
@@ -712,26 +604,11 @@ export default function ChatPanel({
             ) : (
               <>
                 {hasMore && (
-                  <div className="mb-3 flex justify-center">
-                    <button
-                      type="button"
-                      onClick={handleLoadOlder}
-                      disabled={loadingOlder}
-                      className="inline-flex items-center gap-1.5 rounded-full border border-zinc-200 bg-white px-3 py-1.5 text-xs font-semibold text-zinc-600 shadow-2xs transition hover:bg-zinc-50 disabled:opacity-50 max-md:min-h-10 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-300 dark:hover:bg-zinc-700/60"
-                    >
-                      {loadingOlder ? (
-                        <>
-                          <Loader2 className="h-3.5 w-3.5 animate-spin text-indigo-500" />
-                          Loading older messages...
-                        </>
-                      ) : (
-                        <>
-                          <ChevronUp className="h-3.5 w-3.5 text-indigo-500" />
-                          Load older messages
-                        </>
-                      )}
-                    </button>
-                  </div>
+                  <LoadOlderMessagesButton
+                    loadingOlder={loadingOlder}
+                    onLoadOlder={handleLoadOlder}
+                    accent="indigo"
+                  />
                 )}
 
                 <AnimatePresence initial={false}>
@@ -783,29 +660,16 @@ export default function ChatPanel({
         </div>
 
         {/* Jump to latest (shows a count when new messages arrived while scrolled up) */}
-        <AnimatePresence>
-          {showJump && (
-            <motion.button
-              type="button"
-              initial={{ opacity: 0, scale: 0.9, y: 8 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.9, y: 8 }}
-              onClick={() => {
-                stickRef.current = true;
-                setNewBelow(0);
-                scrollToBottom(true);
-              }}
-              aria-label={newBelow > 0 ? `${newBelow} new messages, jump to latest` : "Jump to latest message"}
-              className={cn(
-                "absolute bottom-4 right-4 z-20 flex h-10 cursor-pointer items-center justify-center gap-1.5 rounded-full bg-indigo-600 text-white shadow-lg shadow-indigo-600/30 transition-transform hover:bg-indigo-700 active:scale-95",
-                newBelow > 0 ? "px-4 text-xs font-semibold" : "w-10"
-              )}
-            >
-              <ArrowDown className="h-4 w-4" />
-              {newBelow > 0 && <span>{newBelow} new</span>}
-            </motion.button>
-          )}
-        </AnimatePresence>
+        <ScrollToBottomButton
+          visible={showJump}
+          newCount={newBelow}
+          accent="indigo"
+          onClick={() => {
+            stickRef.current = true;
+            setNewBelow(0);
+            scrollToBottom(true);
+          }}
+        />
       </div>
 
       {/* Input: per-conversation drafts via draftKey */}

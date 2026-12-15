@@ -4,26 +4,28 @@ import { JobPosting } from "../../jobs/types";
 import { Applicant } from "../types";
 import { calculateMatch, MatchResult } from "../utils/matchEngine";
 import { CandidateMatch } from "../hooks/useBestMatchCache";
+import { extractJobSkillNames } from "./bestMatchPrompt";
 
 export interface BestMatchProcessResult {
   candidateMatches: CandidateMatch[];
   ruleMatches: Map<number, MatchResult>;
+  aiUnavailable: boolean;
 }
 
 export async function processBestMatchAI(
   job: JobPosting,
   applicants: Applicant[],
-  onProgress?: (step: string) => void
+  onProgress?: (step: string) => void,
+  signal?: AbortSignal
 ): Promise<BestMatchProcessResult> {
   const ruleMatchesMap = new Map<number, MatchResult>();
 
-  if (!job || applicants.length === 0) {
-    return { candidateMatches: [], ruleMatches: ruleMatchesMap };
+  if (!job || applicants.length === 0 || signal?.aborted) {
+    return { candidateMatches: [], ruleMatches: ruleMatchesMap, aiUnavailable: false };
   }
 
   // 1. Finding candidates
   onProgress?.("Finding Candidates...");
-  await new Promise((resolve) => setTimeout(resolve, 300));
 
   // 2. Ranking candidates via deterministic Rule Engine
   onProgress?.("Ranking Skills...");
@@ -54,43 +56,24 @@ export async function processBestMatchAI(
     missingSkills: match.missingSkills.slice(0, 4),
   }));
 
-  const prompt = `You are an expert recruitment AI assistant. Analyze the top candidates for a job posting and provide recruiter evaluations AND taxonomy suggestions.
-
-Job Title: "${job.job_title}"
-Experience Level Required: "${job.experience_level || "ENTRY"}"
-Required Skills: "${(job.skills || []).join(", ") || "General Skills"}"
-
-Candidates (Ranked by Rule Engine):
-${JSON.stringify(candidatePayload, null, 2)}
-
-Provide JSON response ONLY (no markdown fences, no extra text):
-{
-  "taxonomyProposal": {
-    "roleName": "${job.job_title}",
-    "keywords": [
-      { "name": "<synonym or alternate title>", "weight": 0.85, "type": "SYNONYM|ABBREVIATION|RELATED_ROLE" }
-    ],
-    "skills": [
-      { "name": "<skill name>", "weight": 0.90, "isRequired": true }
-    ]
-  },
-  "evaluations": [
-    {
-      "applicationId": <number>,
-      "explanation": "<1-2 concise factual sentences on hiring suitability>",
-      "strengths": ["<key strength 1>", "<key strength 2>"],
-      "weaknesses": ["<key missing skill or gap if any>"]
-    }
-  ]
-}`;
+  const requestBody = {
+    job: {
+      title: job.job_title,
+      experienceLevel: job.experience_level || "ENTRY",
+      skills: extractJobSkillNames(job.skills),
+    },
+    candidates: candidatePayload,
+  };
 
   const aiResponsesMap = new Map<number, { explanation: string; strengths: string[]; weaknesses: string[] }>();
+  let aiAvailable = false;
 
   try {
     const res = await fetch("/api/client/applicants/best-match", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ prompt }),
+      signal,
+      body: JSON.stringify(requestBody),
     });
 
     if (res.ok) {
@@ -116,17 +99,21 @@ Provide JSON response ONLY (no markdown fences, no extra text):
             });
           }
         }
+        aiAvailable = aiResponsesMap.size > 0;
       }
     }
   } catch (err) {
     console.warn("[BestMatchAI] API request skipped or failed, using rule engine summaries:", err);
   }
 
-  // Combine deterministic scores with Gemini insights (or rule fallbacks)
+  // Combine deterministic scores with Gemini insights (or honest rule-engine fallbacks)
   const candidateMatches: CandidateMatch[] = topCandidates.map(({ applicant, match }) => {
     const aiData = aiResponsesMap.get(applicant.application_id);
+    const hasAi = Boolean(aiData);
 
-    const fallbackExplanation = match.badge.description || `Scored ${match.overallScore}% fit matching required qualifications.`;
+    const fallbackExplanation =
+      match.badge.description ||
+      `Scored ${match.overallScore}% fit based on rule-engine qualification matching (AI evaluation unavailable).`;
     const fallbackStrengths = match.matchingSkills.length > 0 
       ? match.matchingSkills.slice(0, 3).map((s) => `Strong proficiency in ${s}`)
       : [`${applicant.experience_years ?? 0} years relevant experience`];
@@ -137,7 +124,8 @@ Provide JSON response ONLY (no markdown fences, no extra text):
     return {
       applicationId: applicant.application_id,
       ruleScore: match.overallScore,
-      aiScore: match.overallScore,
+      aiScore: hasAi ? match.overallScore : null,
+      aiUnavailable: !hasAi,
       finalScore: match.overallScore,
       explanation: aiData?.explanation || fallbackExplanation,
       strengths: aiData?.strengths && aiData.strengths.length > 0 ? aiData.strengths : fallbackStrengths,
@@ -148,5 +136,6 @@ Provide JSON response ONLY (no markdown fences, no extra text):
   return {
     candidateMatches,
     ruleMatches: ruleMatchesMap,
+    aiUnavailable: !aiAvailable,
   };
 }

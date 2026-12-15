@@ -6,9 +6,91 @@
 // tasks always pass.
 
 import type { JobPipelineStage } from "@/modules/client/pipeline/types";
-import { directusList, directusPatch, directusPost, nowPH } from "./directus";
+import {
+  applyAttemptAction,
+  AssessmentTransitionError,
+  type PersistedAttemptStatus,
+} from "@/modules/shared/assessment";
+import { directusList, directusPatch, nowPH } from "./directus";
 
 export type AssessmentOutcome = "PASS" | "FAIL";
+
+const VALID_PERSISTED_STATUSES: ReadonlySet<string> = new Set([
+  "IN_PROGRESS",
+  "SUBMITTED",
+  "UNDER_REVIEW",
+  "PASSED",
+  "FAILED",
+  "NEEDS_REVISION",
+]);
+
+function asPersistedStatus(value: string | null): PersistedAttemptStatus | null {
+  if (!value || !VALID_PERSISTED_STATUSES.has(value)) return null;
+  return value as PersistedAttemptStatus;
+}
+
+export type MoveOutcomeResolution =
+  | { ok: true; nextStatus: PersistedAttemptStatus; alreadyApplied: boolean }
+  | { ok: false; statusCode: 409 | 422; code: string; error: string };
+
+/**
+ * Pure transition check for a move-time assessment outcome using the shared
+ * `applyAttemptAction` state machine. Rejects missing submissions and illegal
+ * overwrites (e.g. marking a FAILED attempt PASSED) instead of bypassing the
+ * transition table or inventing unsubmitted attempts.
+ */
+export function resolveMoveOutcomeStatus(
+  currentStatus: string | null,
+  outcome: AssessmentOutcome
+): MoveOutcomeResolution {
+  const current = asPersistedStatus(currentStatus);
+  if (current === null) {
+    return {
+      ok: false,
+      statusCode: 409,
+      code: "ASSESSMENT_NO_SUBMISSION",
+      error:
+        "No assessment submission is on file for this candidate. Use Reject to remove an unsubmitted candidate from the pipeline.",
+    };
+  }
+
+  const action = outcome === "PASS" ? "MARK_PASSED" : "MARK_FAILED";
+  try {
+    // A submitted attempt can enter review and receive a decision in one move.
+    const reviewable =
+      current === "SUBMITTED" ? applyAttemptAction(current, "BEGIN_REVIEW") : current;
+    const nextStatus = applyAttemptAction(reviewable, action);
+    return {
+      ok: true,
+      nextStatus,
+      alreadyApplied: nextStatus === current,
+    };
+  } catch (error) {
+    if (error instanceof AssessmentTransitionError) {
+      if (error.code === "CONFLICT") {
+        return {
+          ok: false,
+          statusCode: 409,
+          code: "ASSESSMENT_OUTCOME_CONFLICT",
+          error: `Cannot record ${outcome} for an assessment already marked ${current}.`,
+        };
+      }
+      return {
+        ok: false,
+        statusCode: 409,
+        code: "ASSESSMENT_NOT_SUBMITTED",
+        error:
+          "This assessment has not been submitted yet. Wait for submission, request a revision, or use Reject to exit.",
+      };
+    }
+    return {
+      ok: false,
+      statusCode: 409,
+      code: "ASSESSMENT_OUTCOME_INVALID",
+      error: "Assessment outcome is not allowed for the current attempt state.",
+    };
+  }
+}
 
 export function isValidAssessmentOutcome(value: unknown): value is AssessmentOutcome {
   return value === "PASS" || value === "FAIL";
@@ -168,8 +250,35 @@ export async function checkAssessmentGate(input: {
 
   if (!status.hasRequiredTasks) return null;
 
-  if (status.requiredPending) {
-    if (input.assessmentOutcome === "FAIL") return null;
+  if (!isValidAssessmentOutcome(input.assessmentOutcome)) {
+    if (status.requiredPending) {
+      return {
+        error:
+          "Required assessment tasks are not complete. The candidate cannot advance until the assessment is submitted.",
+        statusCode: 422,
+        code: "ASSESSMENT_REQUIRED_PENDING",
+      };
+    }
+    return {
+      error:
+        "An assessment decision (Pass or Fail) is required to move this candidate out of the assessment stage.",
+      statusCode: 409,
+      code: "ASSESSMENT_OUTCOME_REQUIRED",
+    };
+  }
+
+  // Validate against the shared attempt state machine first so missing
+  // submissions and illegal overwrites (e.g. FAILED -> PASS) fail with 409.
+  const resolution = resolveMoveOutcomeStatus(status.latestStatus, input.assessmentOutcome);
+  if (!resolution.ok) {
+    return {
+      error: resolution.error,
+      statusCode: resolution.statusCode,
+      code: resolution.code,
+    };
+  }
+
+  if (status.requiredPending && input.assessmentOutcome === "PASS") {
     return {
       error:
         "Required assessment tasks are not complete. The candidate cannot advance until the assessment is submitted.",
@@ -178,76 +287,84 @@ export async function checkAssessmentGate(input: {
     };
   }
 
-  if (!isValidAssessmentOutcome(input.assessmentOutcome)) {
-    return {
-      error:
-        "An assessment decision (Pass or Fail) is required to move this candidate out of the assessment stage.",
-      statusCode: 409,
-      code: "ASSESSMENT_OUTCOME_REQUIRED",
-    };
-  }
-  if (input.assessmentOutcome === "FAIL") return null;
-
-  if (!isSubmittedStatus(status.latestStatus)) {
-    return {
-      error: "This assessment has not been submitted. Request a revision or reject the candidate.",
-      statusCode: 409,
-      code: "ASSESSMENT_NOT_SUBMITTED",
-    };
-  }
   return null;
 }
 
+export type RecordMoveOutcomeError = {
+  error: string;
+  statusCode: 409 | 422 | 502;
+  code: string;
+};
+
 /**
- * Records the move-time outcome on the latest attempt for
- * (application_id, job_stage_id): sets status to PASSED/FAILED with
- * reviewed_at/reviewed_by. Creates attempt_number 1 in the decided terminal
- * status when no attempt row exists yet.
+ * Records the move-time outcome on the latest submitted attempt for
+ * (application_id, job_stage_id) via `resolveMoveOutcomeStatus` /
+ * `applyAttemptAction`. Never invents synthetic unsubmitted attempt rows and
+ * never overwrites conflicting terminal decisions.
  */
 export async function recordAssessmentMoveOutcome(input: {
   applicationId: number;
   jobStageId: number;
   outcome: AssessmentOutcome;
   reviewedBy: number | null;
-}): Promise<string | null> {
-  const status = input.outcome === "PASS" ? "PASSED" : "FAILED";
+}): Promise<RecordMoveOutcomeError | null> {
   const reviewedAt = nowPH();
   try {
     const attemptParams = new URLSearchParams({
       "filter[application_id][_eq]": String(input.applicationId),
       "filter[job_stage_id][_eq]": String(input.jobStageId),
-      fields: "id,attempt_number,status",
+      fields: "id,attempt_number,status,submitted_at",
       "sort[]": "-attempt_number",
       limit: "1",
     });
     const attemptRows = await directusList("vs_application_assessment_attempts", attemptParams);
-    const latestId = attemptRows[0]?.["id"];
+    const latest = attemptRows[0];
+    const latestId = latest?.["id"];
+    const latestStatus =
+      typeof latest?.["status"] === "string" ? (latest["status"] as string) : null;
 
-    if (latestId !== undefined && latestId !== null) {
-      const saved = await directusPatch("vs_application_assessment_attempts", Number(latestId), {
-        status,
-        reviewed_at: reviewedAt,
-        reviewed_by: input.reviewedBy,
-      });
-      if (!saved) return "The assessment decision could not be saved. Please try again.";
+    if (latestId === undefined || latestId === null) {
+      return {
+        error:
+          "No assessment submission is on file for this candidate. Use Reject to remove an unsubmitted candidate from the pipeline.",
+        statusCode: 409,
+        code: "ASSESSMENT_NO_SUBMISSION",
+      };
+    }
+
+    const resolution = resolveMoveOutcomeStatus(latestStatus, input.outcome);
+    if (!resolution.ok) {
+      return {
+        error: resolution.error,
+        statusCode: resolution.statusCode,
+        code: resolution.code,
+      };
+    }
+
+    // Idempotent repeat (e.g. already PASSED + PASS move): preserve original audit timestamps.
+    if (resolution.alreadyApplied) {
       return null;
     }
 
-    const created = await directusPost("vs_application_assessment_attempts", {
-      application_id: input.applicationId,
-      job_stage_id: input.jobStageId,
-      attempt_number: 1,
-      predecessor_attempt_id: null,
-      status,
-      submitted_at: null,
+    const saved = await directusPatch("vs_application_assessment_attempts", Number(latestId), {
+      status: resolution.nextStatus,
       reviewed_at: reviewedAt,
       reviewed_by: input.reviewedBy,
-      review_notes: null,
     });
-    if (!created.ok) return "The assessment decision could not be saved. Please try again.";
+    if (!saved) {
+      return {
+        error: "The assessment decision could not be saved. Please try again.",
+        statusCode: 502,
+        code: "ASSESSMENT_SAVE_FAILED",
+      };
+    }
     return null;
   } catch (error) {
     console.error("[assessment-review] outcome record failed:", error);
-    return "The assessment decision could not be saved. Please try again.";
+    return {
+      error: "The assessment decision could not be saved. Please try again.",
+      statusCode: 502,
+      code: "ASSESSMENT_SAVE_FAILED",
+    };
   }
 }

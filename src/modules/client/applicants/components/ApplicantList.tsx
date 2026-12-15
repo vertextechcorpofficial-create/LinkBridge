@@ -21,6 +21,7 @@ interface ApplicantListProps {
   onViewDetails: (applicant: Applicant) => void;
   onReviewAssessment?: (applicant: Applicant) => void;
   onOverride?: (applicant: Applicant) => void;
+  savingApplicationIds?: Set<number>;
   /** Applicants that exist before search/stage filters are applied. */
   totalCount?: number;
   /** Changes whenever the query behind `applicants` changes, resetting to page 1. */
@@ -40,6 +41,7 @@ type CardProps = Pick<
   | "onViewDetails"
   | "onReviewAssessment"
   | "onOverride"
+  | "savingApplicationIds"
 >;
 
 /**
@@ -51,6 +53,7 @@ function PaginatedApplicantGrid({
   applicants,
   pageSize,
   onPageSizeChange,
+  savingApplicationIds,
   ...cardProps
 }: {
   applicants: Applicant[];
@@ -90,7 +93,11 @@ function PaginatedApplicantGrid({
               layout: { duration: 0.25, ease: "easeInOut" },
             }}
           >
-            <ApplicantCard applicant={a} {...cardProps} />
+            <ApplicantCard
+              applicant={a}
+              isSaving={Boolean(savingApplicationIds?.has(a.application_id))}
+              {...cardProps}
+            />
           </motion.div>
         ))}
       </AnimatePresence>

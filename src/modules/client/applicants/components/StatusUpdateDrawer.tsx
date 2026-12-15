@@ -1,4 +1,3 @@
-/* eslint-disable react-hooks/set-state-in-effect */
 // src/modules/client/applicants/components/StatusUpdateDrawer.tsx
 "use client";
 
@@ -66,13 +65,17 @@ export default function StatusUpdateDrawer({
   const dynamicAllowed = applicant?.allowed_next_stages ?? [];
   const legacyAllowed = ALLOWED_STATUS_TRANSITIONS[currentStatus] ?? [];
 
-  const [selectedStageId, setSelectedStageId] = useState<string>("");
+  const [selectedStageId, setSelectedStageId] = useState<string>(() =>
+    applicant?.allowed_next_stages?.[0] ? String(applicant.allowed_next_stages[0].id) : ""
+  );
   const [selectedLegacyStatus, setSelectedLegacyStatus] = useState<ApplicationStatus>(
     legacyAllowed[0] ?? currentStatus
   );
   const [notes, setNotes] = useState(applicant?.client_notes ?? "");
+  const [prevApplicant, setPrevApplicant] = useState<Applicant | null>(applicant);
 
-  React.useEffect(() => {
+  if (applicant !== prevApplicant) {
+    setPrevApplicant(applicant);
     if (applicant) {
       if (applicant.allowed_next_stages && applicant.allowed_next_stages.length > 0) {
         setSelectedStageId(String(applicant.allowed_next_stages[0].id));
@@ -84,7 +87,7 @@ export default function StatusUpdateDrawer({
       setSelectedLegacyStatus(legacy[0] ?? applicant.application_status);
       setNotes(applicant.client_notes ?? "");
     }
-  }, [applicant]);
+  }
 
   const canSave = hasDynamicStages ? dynamicAllowed.length > 0 : legacyAllowed.length > 0;
 

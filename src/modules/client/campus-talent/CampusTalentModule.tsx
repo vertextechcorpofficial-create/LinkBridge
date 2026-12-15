@@ -397,6 +397,7 @@ export default function CampusTalentModule() {
   const [schools, setSchools] = useState<School[]>([]);
   const [schoolsLoading, setSchoolsLoading] = useState(false);
   const [schoolsError, setSchoolsError] = useState<string | null>(null);
+  const [failedLogoIds, setFailedLogoIds] = useState<Set<number>>(() => new Set());
   const [selectedSchool, setSelectedSchool] = useState<School | null>(null);
   const [schoolTab, setSchoolTab] = useState<string>("about");
   const [schoolProfile, setSchoolProfile] = useState<PublicSchoolAdminProfile | null>(null);
@@ -779,18 +780,27 @@ export default function CampusTalentModule() {
                     >
                       <div className="space-y-4">
                         <div className="flex items-start gap-3.5">
-                          <div className="h-12 w-12 rounded-xl border border-border overflow-hidden shrink-0 bg-muted/60 flex items-center justify-center shadow-2xs">
-                            {resolveSchoolLogoUrl(school.school_logo_url) ? (
+                          <div className="h-12 w-12 rounded-xl border border-border overflow-hidden shrink-0 bg-white dark:bg-white/95 flex items-center justify-center shadow-2xs">
+                            {resolveSchoolLogoUrl(school.school_logo_url) &&
+                            !failedLogoIds.has(school.school_id) ? (
                               <Image
                                 src={resolveSchoolLogoUrl(school.school_logo_url)!}
                                 alt={school.school_name}
                                 width={48}
                                 height={48}
                                 unoptimized
-                                className="object-contain p-1"
+                                className="h-full w-full object-contain p-1"
+                                onError={() => {
+                                  setFailedLogoIds((prev) => {
+                                    if (prev.has(school.school_id)) return prev;
+                                    const next = new Set(prev);
+                                    next.add(school.school_id);
+                                    return next;
+                                  });
+                                }}
                               />
                             ) : (
-                              <Building2 className="h-6 w-6 text-muted-foreground" />
+                              <Building2 className="h-6 w-6 text-zinc-500" />
                             )}
                           </div>
                           <div className="flex-1 min-w-0">
@@ -823,11 +833,13 @@ export default function CampusTalentModule() {
                         <div className="flex items-center gap-3">
                           <span className="flex items-center gap-1">
                             <Users className="h-3.5 w-3.5 text-primary/80" />
-                            <strong className="text-foreground font-medium">{school.student_count}</strong> students
+                            <strong className="text-foreground font-medium">{school.student_count}</strong>{" "}
+                            {Number(school.student_count) === 1 ? "student" : "students"}
                           </span>
                           <span className="flex items-center gap-1">
                             <BookOpen className="h-3.5 w-3.5 text-primary/80" />
-                            <strong className="text-foreground font-medium">{school.course_count}</strong> courses
+                            <strong className="text-foreground font-medium">{school.course_count}</strong>{" "}
+                            {Number(school.course_count) === 1 ? "course" : "courses"}
                           </span>
                         </div>
                         <span className="inline-flex items-center gap-1 font-medium text-primary group-hover:translate-x-1 transition-transform">

@@ -32,6 +32,7 @@ import {
   ClipboardCheck,
   Lock,
   ShieldAlert,
+  Loader2,
 } from "lucide-react";
 import { Applicant, ApplicationStatus, STATUS_LABELS } from "../types";
 import { STAGE_COLOR_CLASSES } from "@/modules/client/pipeline/types";
@@ -72,6 +73,7 @@ interface ApplicantCardProps {
   onViewDetails: (applicant: Applicant) => void;
   onReviewAssessment?: (applicant: Applicant) => void;
   onOverride?: (applicant: Applicant) => void;
+  isSaving?: boolean;
 }
 
 export default function ApplicantCard({
@@ -83,6 +85,7 @@ export default function ApplicantCard({
   onViewDetails,
   onReviewAssessment,
   onOverride,
+  isSaving = false,
 }: ApplicantCardProps) {
   const [imageError, setImageError] = useState(false);
   const rawImage = applicant.applicant_profile_image_url || applicant.profile_image_url;
@@ -338,11 +341,16 @@ export default function ApplicantCard({
                   <Button
                     size="sm"
                     variant="ghost"
+                    disabled={isSaving}
                     onClick={(e) => e.stopPropagation()}
                     className="h-8 w-8 p-0 max-md:size-10 max-md:p-0 max-md:shrink-0 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted"
-                    aria-label="More candidate actions"
+                    aria-label={isSaving ? "Updating candidate stage" : "More candidate actions"}
                   >
-                    <MoreVertical className="h-4 w-4" />
+                    {isSaving ? (
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                    ) : (
+                      <MoreVertical className="h-4 w-4" />
+                    )}
                   </Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end" className="w-56" onClick={(e) => e.stopPropagation()}>
@@ -361,8 +369,10 @@ export default function ApplicantCard({
 
                   {applicant.stage_readiness?.blocking && onOverride && (
                     <DropdownMenuItem
+                      disabled={isSaving}
                       onClick={(e) => {
                         e.stopPropagation();
+                        if (isSaving) return;
                         onOverride(applicant);
                       }}
                       className="text-sm gap-2 cursor-pointer py-1.5 max-md:min-h-10 font-medium md:text-xs text-amber-700 focus:text-amber-700 dark:text-amber-400 dark:focus:text-amber-400"
@@ -404,10 +414,11 @@ export default function ApplicantCard({
                       return (
                         <DropdownMenuItem
                           key={stage.id}
-                          disabled={blocked}
-                          title={blocked ? reason : undefined}
+                          disabled={blocked || isSaving}
+                          title={blocked ? reason : isSaving ? "Updating stage…" : undefined}
                           onClick={(e) => {
                             e.stopPropagation();
+                            if (isSaving) return;
                             if (onQuickStageUpdate) {
                               onQuickStageUpdate(
                                 applicant,
@@ -457,8 +468,10 @@ export default function ApplicantCard({
                   <DropdownMenuSeparator />
 
                   <DropdownMenuItem
+                    disabled={isSaving}
                     onClick={(e) => {
                       e.stopPropagation();
+                      if (isSaving) return;
                       onUpdateStatus(applicant);
                     }}
                     className="text-sm gap-2 cursor-pointer max-md:min-h-10 md:text-xs"

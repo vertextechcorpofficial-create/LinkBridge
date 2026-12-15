@@ -14,7 +14,8 @@ import {
   updateTeamMemberRole,
 } from "../providers/SettingsProvider";
 
-export function useSettings() {
+export function useSettings(options?: { apiBase?: string }) {
+  const apiBase = options?.apiBase;
   const [user, setUser] = useState<UserProfile | null>(null);
   const [team, setTeam] = useState<TeamMember[]>([]);
 
@@ -31,7 +32,7 @@ export function useSettings() {
     setLoading(true);
     const signal = abortProfile();
     try {
-      const data = await fetchUserProfile(signal);
+      const data = await fetchUserProfile(signal, apiBase);
       if (signal.aborted) return;
       setUser(data);
     } catch (err: unknown) {
@@ -42,12 +43,12 @@ export function useSettings() {
     } finally {
       if (!signal.aborted) setLoading(false);
     }
-  }, [abortProfile]);
+  }, [abortProfile, apiBase]);
 
   const saveProfile = useCallback(async (data: Partial<UserProfile>) => {
     setSaving(true);
     try {
-      const updated = await updateUserProfile(data);
+      const updated = await updateUserProfile(data, apiBase);
       setUser(updated);
       toast.success("Profile updated successfully.");
       return true;
@@ -59,12 +60,12 @@ export function useSettings() {
     } finally {
       setSaving(false);
     }
-  }, []);
+  }, [apiBase]);
 
   const changePassword = useCallback(async (payload: SecurityPayload) => {
     setSaving(true);
     try {
-      await updateUserPassword(payload);
+      await updateUserPassword(payload, apiBase);
       toast.success(
         payload.revoke_other_sessions
           ? "Password changed. All other device sessions were signed out."
@@ -79,7 +80,7 @@ export function useSettings() {
     } finally {
       setSaving(false);
     }
-  }, []);
+  }, [apiBase]);
 
   const loadTeam = useCallback(async () => {
     setTeamLoading(true);

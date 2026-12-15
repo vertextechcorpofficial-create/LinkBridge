@@ -7,7 +7,6 @@ import { Search, MessageSquare, RefreshCw, Archive, X } from "lucide-react";
 import { Conversation } from "../types";
 import ConversationItem from "./ConversationItem";
 import ConversationGroupItem, { ClientConversationGroup } from "./ConversationGroupItem";
-import { ScrollArea } from "@/components/ui/scroll-area";
 import { cn } from "@/lib/utils";
 import { LayoutGroup, motion, AnimatePresence } from "framer-motion";
 
@@ -125,9 +124,9 @@ export default function ConversationList({
     : "Message a freelancer from the Applicants page to start one.";
 
   return (
-    <div className="flex h-full flex-col border-r border-zinc-200 dark:border-zinc-800">
+    <div className="flex h-full min-h-0 flex-col overflow-hidden border-r border-zinc-200 dark:border-zinc-800">
       {/* Header */}
-      <div className="border-b border-zinc-100 px-4 pb-3 pt-4 dark:border-zinc-800">
+      <div className="shrink-0 border-b border-zinc-100 px-4 pb-3 pt-4 dark:border-zinc-800">
         <div className="mb-3 flex items-center justify-between">
           <h2 className="text-sm font-semibold text-zinc-800 dark:text-zinc-200">
             {showArchived ? "Archived" : "Messages"}
@@ -137,8 +136,8 @@ export default function ConversationList({
             <button
               type="button"
               onClick={onToggleArchived}
-              title={showArchived ? "Back to inbox" : "View archived"}
-              aria-label={showArchived ? "Back to inbox" : "View archived"}
+              title={showArchived ? "Back to inbox" : "View archived conversations"}
+              aria-label={showArchived ? "Back to inbox" : "View archived conversations"}
               aria-pressed={showArchived}
               className={cn(
                 "rounded-lg p-1.5 text-zinc-400 transition-colors hover:text-zinc-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 max-md:size-10 max-md:p-0 dark:hover:text-zinc-300",
@@ -225,7 +224,7 @@ export default function ConversationList({
       </div>
 
       {/* List */}
-      <ScrollArea className="flex-1 min-h-0">
+      <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden overscroll-contain [scrollbar-gutter:stable]">
         <AnimatePresence mode="wait" initial={false}>
           {loading ? (
             <motion.div
@@ -327,7 +326,7 @@ export default function ConversationList({
             </motion.div>
           )}
         </AnimatePresence>
-      </ScrollArea>
+      </div>
     </div>
   );
 }

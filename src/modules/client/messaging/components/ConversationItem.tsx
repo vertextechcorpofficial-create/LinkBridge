@@ -114,7 +114,7 @@ export default function ConversationItem({
               {last_message_preview ? (
                 <Highlight text={last_message_preview} query={searchQuery} />
               ) : (
-                "Loading..."
+                <span className="italic opacity-75">No messages yet</span>
               )}
             </p>
 

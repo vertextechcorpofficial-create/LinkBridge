@@ -1,4 +1,3 @@
-/* eslint-disable react-hooks/set-state-in-effect */
 // src/modules/client/jobs/components/SuggestCategoryModal.tsx
 "use client";
 
@@ -47,15 +46,18 @@ export function SuggestCategoryModal({
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [existingMatch, setExistingMatch] = useState<MatchResponse | null>(null);
+  const [prevOpenQueryKey, setPrevOpenQueryKey] = useState(`${open}:${initialQuery}`);
 
-  // Sync initialQuery when opened
-  React.useEffect(() => {
+  // Sync initialQuery during render when dialog opens or query changes
+  const openQueryKey = `${open}:${initialQuery}`;
+  if (openQueryKey !== prevOpenQueryKey) {
+    setPrevOpenQueryKey(openQueryKey);
     if (open && initialQuery) {
       setCategoryName(initialQuery);
       setExistingMatch(null);
       setError(null);
     }
-  }, [open, initialQuery]);
+  }
 
   const handleCheckAndSubmit = async (forceSubmit = false) => {
     const trimmed = categoryName.trim();

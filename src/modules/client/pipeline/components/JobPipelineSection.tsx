@@ -1,4 +1,3 @@
-/* eslint-disable react-hooks/set-state-in-effect */
 // src/modules/client/pipeline/components/JobPipelineSection.tsx
 "use client";
 
@@ -120,18 +119,25 @@ export default function JobPipelineSection({
   };
 
   useEffect(() => {
-    if (!jobId) {
-      setLoadingPipelines(true);
-      fetch("/api/client/pipelines")
-        .then((res) => (res.ok ? res.json() : null))
-        .then((data) => {
-          if (data?.pipelines && Array.isArray(data.pipelines)) {
-            setCompanyPipelines(data.pipelines);
-          }
-        })
-        .catch(() => {})
-        .finally(() => setLoadingPipelines(false));
-    }
+    if (jobId) return;
+    let cancelled = false;
+    queueMicrotask(() => {
+      if (!cancelled) setLoadingPipelines(true);
+    });
+    fetch("/api/client/pipelines")
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (!cancelled && data?.pipelines && Array.isArray(data.pipelines)) {
+          setCompanyPipelines(data.pipelines);
+        }
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (!cancelled) setLoadingPipelines(false);
+      });
+    return () => {
+      cancelled = true;
+    };
   }, [jobId]);
 
   const defaultPipeline = useMemo(() => {
@@ -146,13 +152,14 @@ export default function JobPipelineSection({
   }, [companyPipelines]);
 
   // Synchronize selection mode if selectedSourcePipelineId changes from outside
-  useEffect(() => {
-    if (selectedSourcePipelineId && defaultPipeline) {
-      if (selectedSourcePipelineId !== defaultPipeline.id) {
-        setPipelineSelectionMode("TEMPLATE");
-      }
+  const [prevExternalSelection, setPrevExternalSelection] = useState<string>("");
+  const externalSelectionKey = `${selectedSourcePipelineId ?? ""}:${defaultPipeline?.id ?? ""}`;
+  if (externalSelectionKey !== prevExternalSelection) {
+    setPrevExternalSelection(externalSelectionKey);
+    if (selectedSourcePipelineId && defaultPipeline && selectedSourcePipelineId !== defaultPipeline.id) {
+      setPipelineSelectionMode("TEMPLATE");
     }
-  }, [selectedSourcePipelineId, defaultPipeline]);
+  }
 
   const activeSelectedTemplateId = useMemo(() => {
     if (selectedSourcePipelineId) return selectedSourcePipelineId;

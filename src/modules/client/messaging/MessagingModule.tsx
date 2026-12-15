@@ -287,7 +287,7 @@ export default function MessagingModule({
             {/* Conversation list: hidden on mobile while a chat is open */}
             <div
               className={cn(
-                "flex w-full shrink-0 flex-col sm:w-80 lg:w-96",
+                "flex h-full min-h-0 w-full shrink-0 flex-col overflow-hidden sm:w-80 lg:w-96",
                 mobileShowChat ? "hidden sm:flex" : "flex"
               )}
             >

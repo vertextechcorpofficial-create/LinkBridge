@@ -4,6 +4,10 @@
 import React, { useEffect, useState, useRef, useMemo, useCallback } from "react";
 import { useCompanyProfile } from "./hooks/useCompanyProfile";
 import { CompanyProfile, CompanyProfileMeta, VerificationStatus } from "./types";
+import {
+  validateCompanyUrlField,
+  type CompanyUrlField,
+} from "./utils/socialUrlValidation";
 import CompanyStatus from "./components/CompanyStatus";
 import CompanyBasicInfo from "./components/CompanyBasicInfo";
 import CompanyClassification from "./components/CompanyClassification";
@@ -291,20 +295,22 @@ export default function CompanyProfileModule({
       errors.company_benefits = "Perks & benefits cannot exceed 1,500 characters.";
     }
 
-    const urlRegex = /^(https?:\/\/)?([\da-z.-]+)\.([a-z.]{2,6})([/\w .-]*)*\/?$/i;
-    const urlFields: Array<{ key: keyof EditableCompanyFields; label: string }> = [
-      { key: "company_website", label: "Company Website" },
-      { key: "company_facebook", label: "Facebook URL" },
-      { key: "company_linkedin", label: "LinkedIn URL" },
-      { key: "company_instagram", label: "Instagram URL" },
-      { key: "company_x", label: "𝕏 (Twitter) URL" },
-      { key: "company_youtube", label: "YouTube URL" },
+    const urlFields: readonly CompanyUrlField[] = [
+      "company_website",
+      "company_facebook",
+      "company_linkedin",
+      "company_instagram",
+      "company_x",
+      "company_youtube",
     ];
 
-    for (const { key, label } of urlFields) {
+    for (const key of urlFields) {
       const val = (draft[key] as string ?? "").trim();
-      if (val && (!urlRegex.test(val) || val.length > 500)) {
-        errors[key] = `Please enter a valid URL for ${label}.`;
+      if (val) {
+        const urlErr = validateCompanyUrlField(key, val);
+        if (urlErr) {
+          errors[key] = urlErr;
+        }
       }
     }
 

@@ -25,6 +25,11 @@ export interface MatchResult {
   matchingSkills: string[];
   relatedSkills: RelatedSkillMatch[];
   missingSkills: string[];
+  requiredSkillsCount: number;
+  requiredExperienceYears: number;
+  hasScreeningQuestions: boolean;
+  isZeroSkillMatch: boolean;
+  isInsufficientProfile: boolean;
   badge: {
     label: string;
     description: string;
@@ -41,7 +46,16 @@ export function calculateMatch(job: JobPosting, applicant: Applicant): MatchResu
   const candidateSkills = applicant.skills ?? [];
 
   const skillAnalysis = calculateGlobalSkillMatch(jobSkills, candidateSkills);
-  const skillsScore = skillAnalysis.skillScore;
+  // Avoid awarding a free 100% when the job has no listed skills and the
+  // candidate has sparse or empty skills.
+  const skillsScore =
+    jobSkills.length === 0
+      ? candidateSkills.length === 0
+        ? 25
+        : candidateSkills.length < 3
+        ? 55
+        : 75
+      : skillAnalysis.skillScore;
 
   const matchingSkills: string[] = [];
   const relatedSkills: RelatedSkillMatch[] = [];
@@ -71,6 +85,11 @@ export function calculateMatch(job: JobPosting, applicant: Applicant): MatchResu
   // ENTRY: 0-2 yrs, MID: 2-5 yrs, SENIOR: 5-8 yrs, MANAGER: 8+ yrs, EXECUTIVE: 10+ yrs
   const requiredLevel = job.experience_level || "ENTRY";
   const years = applicant.experience_years ?? 0;
+  const hasEducationInfo = Boolean(
+    (applicant.education_count ?? 0) > 0 ||
+    (applicant.education_school && applicant.education_school.trim()) ||
+    (applicant.education_course && applicant.education_course.trim())
+  );
   let experienceScore = 100;
 
   if (requiredLevel === "MID") {
@@ -82,12 +101,13 @@ export function calculateMatch(job: JobPosting, applicant: Applicant): MatchResu
   } else if (requiredLevel === "EXECUTIVE") {
     experienceScore = years >= 10 ? 100 : Math.round((years / 10) * 100);
   } else {
-    // ENTRY
-    experienceScore = 100;
+    // ENTRY: still differentiate candidates with experience/credentials vs empty profiles
+    experienceScore =
+      years > 0 ? 100 : candidateSkills.length > 0 || hasEducationInfo ? 75 : 30;
   }
 
   // 3. Location Match (15% weight)
-  // Remote arragement = 100% match.
+  // Remote arrangement = 100% match.
   // Otherwise compare job location vs candidate city/province
   const isRemote = job.work_arrangement?.toLowerCase() === "remote" || 
                    job.job_location?.toLowerCase() === "remote";
@@ -98,25 +118,23 @@ export function calculateMatch(job: JobPosting, applicant: Applicant): MatchResu
     
     // In our modified API we will pass applicant_city / applicant_province to applicant
     // E.g., applicant.location = "City, Province"
-    const applicantLoc = applicant.location ? String(applicant.location).toLowerCase() : "";
+    const applicantLoc = applicant.location ? String(applicant.location).toLowerCase().trim() : "";
     
     if (jobLoc && applicantLoc) {
       const isMatch = applicantLoc.includes(jobLoc) || jobLoc.includes(applicantLoc);
       locationScore = isMatch ? 100 : 70;
+    } else if (!applicantLoc) {
+      locationScore = 55; // Candidate location missing
     } else {
-      locationScore = 85; // Default moderate match if one is missing
+      locationScore = 80;
     }
   }
 
   // 4. Education Match (10% weight)
-  // Candidate education info will be attached dynamically.
-  // If job has no education requirements, 100%.
-  // Otherwise if candidate has education records matching keywords, 100%.
   const reqEducation = (job.education || "").toLowerCase();
-  let educationScore = 100;
+  let educationScore = hasEducationInfo ? 100 : 50;
 
   if (reqEducation && reqEducation !== "any" && reqEducation !== "none") {
-    // If candidate has education info
     const candidateEduName = (applicant.education_school || "").toLowerCase();
     const candidateEduCourse = (applicant.education_course || "").toLowerCase();
     
@@ -126,30 +144,63 @@ export function calculateMatch(job: JobPosting, applicant: Applicant): MatchResu
       
       educationScore = hasDegree ? 100 : 80;
     } else {
-      educationScore = 50; // No education profile info provided but required
+      educationScore = 40; // Required education missing
     }
   }
 
   // 5. Screening Match (10% weight)
-  // Number of screening answers provided.
-  // In job posting, we might have screening_questions: string[]
-  // In applicant, we might have screening_answers count
-  let screeningScore = 100;
   const totalQuestions = job.screening_questions?.length ?? 0;
+  let screeningScore = 100;
   if (totalQuestions > 0) {
-    // Compare applicant's answers count
     const answersCount = applicant.screening_answers_count ?? 0;
-    screeningScore = Math.round((answersCount / totalQuestions) * 100);
+    screeningScore = Math.min(100, Math.round((answersCount / totalQuestions) * 100));
   }
 
   // 6. Overall Match Calculation (Weighted Average)
-  const overallScore = Math.round(
-    (skillsScore * 0.40) +
-    (experienceScore * 0.25) +
-    (locationScore * 0.15) +
-    (educationScore * 0.10) +
-    (screeningScore * 0.10)
-  );
+  // When a job has no screening questions, redistribute that 10% across the
+  // four real profile dimensions instead of awarding a free 100%.
+  let overallScore = totalQuestions > 0
+    ? Math.round(
+        (skillsScore * 0.40) +
+        (experienceScore * 0.25) +
+        (locationScore * 0.15) +
+        (educationScore * 0.10) +
+        (screeningScore * 0.10)
+      )
+    : Math.round(
+        ((skillsScore * 0.40) +
+        (experienceScore * 0.25) +
+        (locationScore * 0.15) +
+        (educationScore * 0.10)) / 0.90
+      );
+
+  // Sparse-profile guard: prevent candidates with zero core qualification
+  // signals (no skills, no work experience, and no education) from scoring
+  // as Good Match or Highly Recommended even if they have a location or stub file.
+  const hasCoreQualifications =
+    candidateSkills.length > 0 ||
+    years > 0 ||
+    (applicant.work_experience_count ?? 0) > 0 ||
+    hasEducationInfo;
+
+  const isInsufficientProfile = !hasCoreQualifications;
+  if (isInsufficientProfile) {
+    overallScore = Math.min(overallScore, 45);
+  }
+
+  const isZeroSkillMatch =
+    jobSkills.length > 0 && matchingSkills.length === 0 && relatedSkills.length === 0;
+
+  const requiredExperienceYears =
+    requiredLevel === "MID"
+      ? 2
+      : requiredLevel === "SENIOR"
+      ? 5
+      : requiredLevel === "MANAGER"
+      ? 8
+      : requiredLevel === "EXECUTIVE"
+      ? 10
+      : 0;
 
   // 7. AI Recommendation Badge Selection
   let badge: MatchResult["badge"] = {
@@ -158,14 +209,29 @@ export function calculateMatch(job: JobPosting, applicant: Applicant): MatchResu
     variant: "potential_match"
   };
 
-  if (overallScore >= 85) {
+  if (isInsufficientProfile) {
+    badge = {
+      label: "Insufficient Data",
+      description: "Limited professional profile data available to evaluate qualification fit.",
+      variant: "potential_match",
+    };
+  } else if (isZeroSkillMatch) {
+    badge = {
+      label: "Low Skill Match",
+      description: `0 of ${jobSkills.length} required skills matched — score reflects experience and profile fit.`,
+      variant: "potential_match",
+    };
+  } else if (overallScore >= 85) {
     badge = {
       label: "Highly Recommended",
       description: "Strong skill alignment. Meets required experience. Located near workplace.",
       variant: "highly_recommended"
     };
   } else if (overallScore >= 70) {
-    let desc = "Has most required skills.";
+    let desc =
+      jobSkills.length === 0
+        ? "Strong overall experience and profile compatibility."
+        : "Has most required skills.";
     if (missingSkills.length > 0) {
       desc += ` Needs ${missingSkills[0]} experience.`;
     }
@@ -195,6 +261,11 @@ export function calculateMatch(job: JobPosting, applicant: Applicant): MatchResu
     matchingSkills,
     relatedSkills,
     missingSkills,
+    requiredSkillsCount: jobSkills.length,
+    requiredExperienceYears,
+    hasScreeningQuestions: totalQuestions > 0,
+    isZeroSkillMatch,
+    isInsufficientProfile,
     badge
   };
 }

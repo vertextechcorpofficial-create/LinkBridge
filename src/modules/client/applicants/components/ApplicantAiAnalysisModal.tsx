@@ -46,11 +46,16 @@ export function ApplicantAiAnalysisModal({
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const currentAppIdRef = React.useRef<number | null>(null);
+  const abortControllerRef = React.useRef<AbortController | null>(null);
 
   const applicationId = applicant?.application_id;
 
   const fetchAnalysis = React.useCallback(async (forceRegenerate = false) => {
     if (!applicant || !applicationId) return;
+
+    abortControllerRef.current?.abort();
+    const controller = new AbortController();
+    abortControllerRef.current = controller;
 
     const targetId = applicationId;
     setLoading(true);
@@ -61,20 +66,21 @@ export function ApplicantAiAnalysisModal({
     if (!forceRegenerate) {
       // 1. Check L1 browser cache for instant 0ms display
       cached = await getCachedApplicantAnalysis(applicationId);
+      if (controller.signal.aborted || currentAppIdRef.current !== targetId) return;
       if (cached) {
-        if (currentAppIdRef.current === targetId) {
-          setAnalysis(cached);
-          setLoading(false);
-        }
+        setAnalysis(cached);
+        setLoading(false);
         return;
       }
 
       // 2. Check active record from DB
       try {
-        const getRes = await fetch(`/api/client/applicants/${applicationId}/ai-analysis`);
+        const getRes = await fetch(`/api/client/applicants/${applicationId}/ai-analysis`, {
+          signal: controller.signal,
+        });
         const getData = await getRes.json().catch(() => null);
 
-        if (currentAppIdRef.current !== targetId) return;
+        if (controller.signal.aborted || currentAppIdRef.current !== targetId) return;
 
         if (getRes.ok && getData?.success && getData.analysis) {
           setAnalysis(getData.analysis);
@@ -95,8 +101,14 @@ export function ApplicantAiAnalysisModal({
           setLoading(false);
           return;
         }
-      } catch {
-        if (currentAppIdRef.current !== targetId) return;
+      } catch (err: unknown) {
+        if (
+          controller.signal.aborted ||
+          (err instanceof DOMException && err.name === "AbortError") ||
+          currentAppIdRef.current !== targetId
+        ) {
+          return;
+        }
         setError("Saved evaluation could not be read. Please try again.");
         setLoading(false);
         return;
@@ -108,12 +120,13 @@ export function ApplicantAiAnalysisModal({
       const res = await fetch(`/api/client/applicants/${applicationId}/ai-analysis`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
+        signal: controller.signal,
         body: JSON.stringify({ candidate: applicant }),
       });
 
       const data = await res.json();
 
-      if (currentAppIdRef.current !== targetId) return;
+      if (controller.signal.aborted || currentAppIdRef.current !== targetId) return;
 
       if (!res.ok || !data.success) {
         throw new Error(data.error || "Failed to analyze candidate profile.");
@@ -127,11 +140,17 @@ export function ApplicantAiAnalysisModal({
       const warnings = Array.isArray(data.warnings) ? data.warnings : [];
       warnings.forEach((warning: string) => toast.warning(warning));
     } catch (err: unknown) {
-      if (currentAppIdRef.current !== targetId) return;
+      if (
+        controller.signal.aborted ||
+        (err instanceof DOMException && err.name === "AbortError") ||
+        currentAppIdRef.current !== targetId
+      ) {
+        return;
+      }
       const msg = err instanceof Error ? err.message : "Error analyzing candidate.";
       setError(msg);
     } finally {
-      if (currentAppIdRef.current === targetId) {
+      if (!controller.signal.aborted && currentAppIdRef.current === targetId) {
         setLoading(false);
       }
     }
@@ -149,6 +168,8 @@ export function ApplicantAiAnalysisModal({
         fetchAnalysis(false);
       });
     } else if (!open) {
+      abortControllerRef.current?.abort();
+      abortControllerRef.current = null;
       currentAppIdRef.current = null;
       queueMicrotask(() => {
         setAnalysis(null);
@@ -156,6 +177,10 @@ export function ApplicantAiAnalysisModal({
         setLoading(false);
       });
     }
+
+    return () => {
+      abortControllerRef.current?.abort();
+    };
   }, [open, applicationId, applicant, fetchAnalysis]);
 
   const getScoreColor = (score: number) => {

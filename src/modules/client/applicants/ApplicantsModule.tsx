@@ -32,7 +32,7 @@ import { useJobs } from "../jobs/hooks/useJobs";
 import { JobPosting } from "../jobs/types";
 import CompanyVerificationGuard from "../components/CompanyVerificationGuard";
 import { SearchableSelect } from "@/components/ui/searchable-select";
-import BestMatchesTab from "./components/BestMatchesTab";
+import BestMatchesTab, { isTerminalApplicant } from "./components/BestMatchesTab";
 
 interface ApplicantsModuleProps {
   initialApplicationId?: number;
@@ -68,6 +68,7 @@ export function ApplicantsModuleInner({ initialApplicationId }: ApplicantsModule
     jobPipeline,
     loading,
     saving,
+    savingApplicationIds,
     error,
     filterStatus,
     setFilterStatus,
@@ -532,10 +533,29 @@ export function ApplicantsModuleInner({ initialApplicationId }: ApplicantsModule
               Applicant Management
             </h1>
             <p className="text-sm text-muted-foreground">
-              {countsPending
-                ? "— candidates shown"
-                : `${applicants.length} candidate${applicants.length === 1 ? "" : "s"} shown`}
-              {needsReviewCount > 0 && (
+              {countsPending ? (
+                "— candidates shown"
+              ) : showBestMatches && selectedJob ? (
+                (() => {
+                  const jobPool = rawApplicants.filter(
+                    (a) => Number(a.job_id) === Number(selectedJob.job_id)
+                  );
+                  const activeCount = jobPool.filter((a) => !isTerminalApplicant(a)).length;
+                  const closedCount = jobPool.length - activeCount;
+                  return (
+                    <>
+                      Best Match AI ·{" "}
+                      <strong className="text-foreground">
+                        {activeCount} active {activeCount === 1 ? "candidate" : "candidates"}
+                      </strong>
+                      {closedCount > 0 ? ` (${closedCount} closed)` : ""}
+                    </>
+                  );
+                })()
+              ) : (
+                `${applicants.length} candidate${applicants.length === 1 ? "" : "s"} shown`
+              )}
+              {!showBestMatches && needsReviewCount > 0 && (
                 <span className="font-semibold text-amber-600 dark:text-amber-400">
                   {" "}· {needsReviewCount} {needsReviewCount === 1 ? "needs" : "need"} review
                 </span>
@@ -602,6 +622,7 @@ export function ApplicantsModuleInner({ initialApplicationId }: ApplicantsModule
             loading={loading}
             onViewDetails={handleViewDetails}
             onScheduleInterview={handleOpenSchedule}
+            onBackToAllApplicants={() => setShowBestMatches(false)}
           />
         ) : (
           <Card className="rounded-2xl border border-primary/10 bg-card/70 dark:bg-card/50 backdrop-blur-xl shadow-xs py-0 gap-0 overflow-hidden">
@@ -635,6 +656,7 @@ export function ApplicantsModuleInner({ initialApplicationId }: ApplicantsModule
                   }}
                   onUpdateStatus={handleUpdateStatus}
                   onQuickStageUpdate={handleQuickStageUpdate}
+                  savingApplicationIds={savingApplicationIds}
                   onScheduleInterview={handleOpenSchedule}
                   onViewScheduledInterview={handleViewScheduledInterview}
                   onViewDetails={handleViewDetails}

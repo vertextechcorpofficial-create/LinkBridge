@@ -177,7 +177,7 @@ export default function ApplicantFilters({
       <div
         role="group"
         aria-label="Filter candidates by stage"
-        className="flex items-center gap-1.5 overflow-x-auto pb-1 pt-0.5 no-scrollbar scroll-smooth"
+        className="flex items-center gap-1.5 pb-1 pt-0.5 md:flex-wrap max-md:overflow-x-auto max-md:scroll-smooth"
       >
         {filterTabs.map((item) => {
           const isSelected = status === item.key;

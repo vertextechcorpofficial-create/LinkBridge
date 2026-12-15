@@ -17,6 +17,7 @@ import {
   RoleSwitcherCards,
   NeedHelpSection,
   RoleNavigationProvider,
+  type AuthenticatedCtaOverride,
 } from "./components";
 
 const ROLE_GUIDE_PATHS = ["/client", "/freelancer", "/school-admin"];
@@ -25,9 +26,14 @@ const PUBLIC_PATHS = ["/how-it-works", "/how-it-works/"];
 interface Props {
   defaultRole?: RoleKey;
   singleRoleMode?: boolean;
+  authenticatedCta?: AuthenticatedCtaOverride;
 }
 
-export default function HowItWorksModule({ defaultRole = "employee", singleRoleMode = false }: Props) {
+export default function HowItWorksModule({
+  defaultRole = "employee",
+  singleRoleMode = false,
+  authenticatedCta,
+}: Props) {
   const searchParams = useSearchParams();
   const router = useRouter();
   const pathname = usePathname();
@@ -64,7 +70,7 @@ export default function HowItWorksModule({ defaultRole = "employee", singleRoleM
   };
 
   return (
-    <RoleNavigationProvider>
+    <RoleNavigationProvider authenticatedCta={authenticatedCta}>
       <div className="min-h-screen text-foreground relative">
         {showBackButton && (
           <div className="absolute top-4 left-4 sm:top-6 sm:left-8 z-30">

@@ -157,9 +157,12 @@ export async function GET(req: NextRequest) {
                     const name = await resolveSenderName(Number(row.sender_id));
                     if (name) row.sender_name = name;
                   }
-                  if (typeof row.message_content === "string") {
+                  if (typeof row.message_content === "string" && row.message_type !== "SYSTEM") {
                     row.message_content =
-                      safeDecryptMessage(row.message_content) ?? row.message_content;
+                      safeDecryptMessage(
+                        row.message_content,
+                        row.conversation_id as string | number | null | undefined
+                      ) ?? row.message_content;
                   }
                   return row;
                 })

@@ -17,14 +17,23 @@ interface Props {
 
 /** Every CTA on the page goes through here, so routing rules live in one place. */
 export function ActionButton({ action, role, size = "sm", variant, className = "" }: Props) {
-  const { navigateSmart, loading } = useRoleNavigation();
+  const { navigateSmart, loading, authenticatedCta } = useRoleNavigation();
   const classes = `font-bold gap-2 cursor-pointer ${className}`;
+  const label = action.kind === "register" && authenticatedCta ? authenticatedCta.label : action.label;
   const content = (
     <>
-      {action.label}
+      {label}
       <ArrowRight className="h-3.5 w-3.5" />
     </>
   );
+
+  if (action.kind === "register" && authenticatedCta) {
+    return (
+      <Button asChild size={size} variant={variant} className={classes}>
+        <Link href={authenticatedCta.route}>{content}</Link>
+      </Button>
+    );
+  }
 
   if (action.kind === "link") {
     return (

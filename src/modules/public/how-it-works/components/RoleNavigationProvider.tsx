@@ -12,15 +12,27 @@ const CLOSED: MismatchState = { isOpen: false, currentRoleLabel: "", targetRoleL
 const toGuideRole = (accountRole: string): RoleKey | undefined =>
   ROLE_KEYS.find((key) => ROLE_GUIDES[key].accountRoles.includes(accountRole));
 
+export interface AuthenticatedCtaOverride {
+  label: string;
+  route: string;
+}
+
 interface Ctx {
   navigateSmart: (route: string, role: RoleKey) => Promise<void>;
   loading: boolean;
+  authenticatedCta?: AuthenticatedCtaOverride;
 }
 
 const RoleNavigationContext = createContext<Ctx | null>(null);
 
 /** One provider = one modal + one auth check, shared by every CTA on the page. */
-export function RoleNavigationProvider({ children }: { children: ReactNode }) {
+export function RoleNavigationProvider({
+  children,
+  authenticatedCta,
+}: {
+  children: ReactNode;
+  authenticatedCta?: AuthenticatedCtaOverride;
+}) {
   const router = useRouter();
   const [loading, setLoading] = useState(false);
   const [mismatch, setMismatch] = useState<MismatchState>(CLOSED);
@@ -79,7 +91,10 @@ export function RoleNavigationProvider({ children }: { children: ReactNode }) {
     }
   }, [mismatch.targetRoute]);
 
-  const value = useMemo(() => ({ navigateSmart, loading }), [navigateSmart, loading]);
+  const value = useMemo(
+    () => ({ navigateSmart, loading, authenticatedCta }),
+    [navigateSmart, loading, authenticatedCta]
+  );
 
   return (
     <RoleNavigationContext.Provider value={value}>

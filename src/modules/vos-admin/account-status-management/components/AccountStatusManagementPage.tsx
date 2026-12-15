@@ -82,8 +82,29 @@ export function AccountStatusManagementPage() {
       case "DEACTIVATED": return "bg-zinc-100 text-zinc-800 dark:bg-zinc-800 dark:text-zinc-300";
       case "PENDING_DELETION": return "bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-300";
       case "DELETED": return "bg-purple-100 text-purple-800 dark:bg-purple-950 dark:text-purple-300";
-      default: return "bg-slate-100 text-slate-800";
+      default: return "bg-slate-100 text-slate-800 dark:bg-slate-800 dark:text-slate-200";
     }
+  };
+
+  const formatRoleLabel = (rawRole: string) => {
+    const normalized = (rawRole || "").trim().toUpperCase();
+    if (normalized === "SCH_ADMIN" || normalized === "SCHOOL_ADMIN") {
+      return "School Admin";
+    }
+    if (normalized === "ADMIN" || normalized === "ADMINISTRATOR") {
+      return "Admin";
+    }
+    if (normalized === "CLIENT" || normalized === "EMPLOYER") {
+      return "Client";
+    }
+    if (normalized === "FREELANCER") {
+      return "Freelancer";
+    }
+    return normalized
+      .split(/[_\s]+/)
+      .filter(Boolean)
+      .map((part) => part.charAt(0) + part.slice(1).toLowerCase())
+      .join(" ") || "User";
   };
 
   const columns = useMemo<ColumnDef<AccountStatusUser>[]>(() => [
@@ -92,12 +113,25 @@ export function AccountStatusManagementPage() {
       header: "Full Name",
       cell: ({ row }) => {
         const u = row.original;
-        return `${u.user_fname} ${u.user_lname}`;
+        const fullName = `${u.user_fname} ${u.user_lname}`.trim();
+        return (
+          <span className="block max-w-[160px] truncate font-medium" title={fullName}>
+            {fullName}
+          </span>
+        );
       }
     },
     {
       accessorKey: "user_email",
       header: "Email Address",
+      cell: ({ row }) => {
+        const email = row.original.user_email;
+        return (
+          <span className="block max-w-[200px] truncate text-muted-foreground" title={email}>
+            {email}
+          </span>
+        );
+      }
     },
     {
       id: "role",
@@ -105,8 +139,8 @@ export function AccountStatusManagementPage() {
       cell: ({ row }) => {
         const u = row.original;
         return (
-          <span className="font-semibold text-zinc-700 dark:text-zinc-300 capitalize">
-            {u.role.toLowerCase()}
+          <span className="font-semibold text-zinc-700 dark:text-zinc-300">
+            {formatRoleLabel(u.role)}
           </span>
         );
       }
@@ -128,7 +162,7 @@ export function AccountStatusManagementPage() {
         return (
           <div className="flex items-center gap-1.5 flex-wrap">
             <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ${getStatusColor(u.status)}`}>
-              {u.status.replace("_", " ")}
+              {u.status.replace(/_/g, " ")}
             </span>
             {caseLabel && (
               <span className="inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-semibold bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300 border border-amber-300 dark:border-amber-800">
@@ -141,7 +175,7 @@ export function AccountStatusManagementPage() {
     },
     {
       id: "restrictions",
-      header: "Active Restrictions",
+      header: "Restrictions",
       cell: ({ row }) => {
         const u = row.original;
         const count = (u.status !== "ACTIVE" && u.restrictions) ? u.restrictions.length : 0;
@@ -164,9 +198,10 @@ export function AccountStatusManagementPage() {
               variant="outline"
               size="sm"
               onClick={() => handleManageStatus(u.user_id)}
-              className="flex items-center gap-1 text-primary border-primary/20 hover:bg-primary/5"
+              title="Manage Status"
+              className="h-8 px-2.5 flex items-center gap-1 text-xs text-primary border-primary/20 hover:bg-primary/5"
             >
-              <Eye className="h-4 w-4" /> Manage Status
+              <Eye className="h-3.5 w-3.5" /> Manage
             </Button>
           </div>
         );
@@ -185,7 +220,7 @@ export function AccountStatusManagementPage() {
   ];
 
   return (
-    <div className="h-full flex-1 overflow-y-auto p-4 sm:p-8 bg-secondary/10">
+    <div className="h-full min-h-0 min-w-0 w-full flex-1 overflow-y-auto overflow-x-hidden p-4 sm:p-8 bg-secondary/10">
       <div className="mb-8">
         <h1 className="text-3xl font-bold tracking-tight">Account Status Management</h1>
         <p className="text-muted-foreground mt-1">
@@ -358,7 +393,7 @@ export function AccountStatusManagementPage() {
       </div>
 
       {/* Main Table Card */}
-      <Card className="p-4 sm:p-5 bg-white dark:bg-zinc-900 border dark:border-zinc-800 shadow-sm rounded-xl">
+      <Card className="p-4 sm:p-5 bg-white dark:bg-zinc-900 border dark:border-zinc-800 shadow-sm rounded-xl min-w-0 overflow-hidden">
         {/* Toolbar: Searchbar at the start, no table title, filters beside it with tight bottom margin */}
         <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 mb-2">
           <div className="flex flex-col sm:flex-row items-center gap-3 w-full">

@@ -108,7 +108,7 @@ export const SchoolVerificationKpis: React.FC<SchoolVerificationKpisProps> = ({
       variants={containerVariants}
       initial="hidden"
       animate="visible"
-      className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 mb-6"
+      className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-6 mb-6"
     >
       {cards.map((card) => {
         const Icon = card.icon;
@@ -120,14 +120,18 @@ export const SchoolVerificationKpis: React.FC<SchoolVerificationKpisProps> = ({
             variants={itemVariants}
             whileHover={{ y: -3, transition: { duration: 0.2 } }}
             whileTap={{ scale: 0.98 }}
+            className="h-full"
           >
             <Card
               onClick={() => onFilterSelect && onFilterSelect(card.id)}
-              className={`cursor-pointer transition-all hover:shadow-md border bg-card/80 backdrop-blur-xs rounded-xl ${card.borderColor} ${card.activeRing}`}
+              className={`h-full cursor-pointer transition-all hover:shadow-md border bg-card/80 backdrop-blur-xs rounded-xl ${card.borderColor} ${card.activeRing}`}
             >
-              <CardContent className="p-5 flex items-center justify-between">
-                <div>
-                  <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
+              <CardContent className="p-4 h-full flex items-center justify-between gap-2.5">
+                <div className="min-w-0 flex-1">
+                  <p
+                    className="text-[11px] font-medium text-muted-foreground uppercase tracking-wider leading-tight line-clamp-2"
+                    title={card.title}
+                  >
                     {card.title}
                   </p>
                   <motion.h3
@@ -141,11 +145,11 @@ export const SchoolVerificationKpis: React.FC<SchoolVerificationKpisProps> = ({
                   </motion.h3>
                 </div>
                 <div
-                  className={`p-3 rounded-xl ${card.bgColor} ${card.color} transition-transform ${
+                  className={`p-2.5 rounded-xl shrink-0 ${card.bgColor} ${card.color} transition-transform ${
                     isSelected ? "scale-110" : ""
                   }`}
                 >
-                  <Icon className="h-6 w-6" />
+                  <Icon className="h-5 w-5" />
                 </div>
               </CardContent>
             </Card>

@@ -26,7 +26,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { Card, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { Card, CardHeader, CardDescription } from "@/components/ui/card";
 import {
   Breadcrumb,
   BreadcrumbList,
@@ -326,9 +326,9 @@ export function MatchTestStudio() {
               <Sparkles className="h-4 w-4" />
               <span>Matching Intelligence Engine Sandbox</span>
             </div>
-            <CardTitle className="text-xl sm:text-2xl font-black tracking-tight text-foreground">
+            <h1 className="text-xl sm:text-2xl font-black tracking-tight text-foreground">
               Match Test Studio
-            </CardTitle>
+            </h1>
             <CardDescription className="text-xs sm:text-sm text-muted-foreground max-w-2xl mt-1 leading-relaxed">
               Test search terms and inspect or edit the simulated jobseeker profile in real time to verify compatibility scoring, category resolution, credentials, and signal verification.
             </CardDescription>

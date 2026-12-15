@@ -3,7 +3,13 @@
 import React from "react";
 import { Input } from "@/components/ui/input";
 import { Search, Filter } from "lucide-react";
-import { NativeSelect } from "@/components/ui/native-select";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 
 interface UserManagementFiltersProps {
   roleFilter: string;
@@ -40,17 +46,21 @@ export const UserManagementFilters: React.FC<UserManagementFiltersProps> = ({
       {/* Filter Dropdown */}
       <div className="flex items-center gap-2 w-full sm:w-auto">
         <Filter className="h-4 w-4 text-muted-foreground hidden sm:inline" />
-        <NativeSelect
-          value={roleFilter}
-          onChange={(e) => onRoleChange(e.target.value)}
-          className="w-full sm:w-60 bg-background text-xs"
-        >
-          {roleDropdownOptions.map((opt) => (
-            <option key={opt.value} value={opt.value}>
-              {opt.label}
-            </option>
-          ))}
-        </NativeSelect>
+        <Select value={roleFilter} onValueChange={onRoleChange}>
+          <SelectTrigger
+            aria-label="Filter users by role"
+            className="w-full sm:w-52 bg-background text-xs"
+          >
+            <SelectValue placeholder="All Roles" />
+          </SelectTrigger>
+          <SelectContent>
+            {roleDropdownOptions.map((opt) => (
+              <SelectItem key={opt.value} value={opt.value}>
+                {opt.label}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
       </div>
     </div>
   );

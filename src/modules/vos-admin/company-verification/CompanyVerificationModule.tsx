@@ -52,7 +52,7 @@ export function CompanyVerificationModule() {
       initial={{ opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
-      className="flex flex-col p-6 md:p-8 max-w-[1600px] mx-auto w-full overflow-y-auto h-full min-h-0"
+      className="flex flex-col p-4 md:p-6 max-w-[1600px] mx-auto w-full min-w-0 overflow-y-auto h-full min-h-0"
     >
       {/* Page Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5">

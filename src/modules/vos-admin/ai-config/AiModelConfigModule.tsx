@@ -383,12 +383,12 @@ export function AiModelConfigModule() {
   }
 
   return (
-    <div className="space-y-6 w-full max-w-7xl mx-auto pb-12">
+    <div className="space-y-6 w-full min-w-0 max-w-7xl mx-auto pb-12">
       {/* ── Top Header Banner ──────────────────────────────────────────────── */}
-      <div className="rounded-2xl border bg-card p-6 shadow-sm">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div>
-            <div className="flex items-center gap-2.5">
+      <div className="rounded-2xl border bg-card p-5 sm:p-6 shadow-sm min-w-0">
+        <div className="flex flex-wrap items-start sm:items-center justify-between gap-4 min-w-0">
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap items-center gap-2.5">
               <h1 className="text-xl font-bold tracking-tight text-foreground">
                 AI & Model System Manager
               </h1>
@@ -401,7 +401,7 @@ export function AiModelConfigModule() {
             </p>
           </div>
 
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
             <Button
               variant="outline"
               size="sm"
@@ -530,8 +530,8 @@ export function AiModelConfigModule() {
       </div>
 
       {/* ── Segmented Navigation Tabs ──────────────────────────────────────── */}
-      <div className="border-b border-border">
-        <div className="flex items-center gap-6">
+      <div className="border-b border-border overflow-x-auto">
+        <div className="flex items-center gap-6 whitespace-nowrap min-w-max">
           {TABS.map((tab) => {
             const isActive = activeTab === tab.id;
             return (
@@ -567,7 +567,7 @@ export function AiModelConfigModule() {
           className="space-y-6"
         >
           {WORKLOAD_CATEGORIES.map((category) => (
-            <Card key={category.id} className="shadow-none border">
+            <Card key={category.id} className="shadow-none border min-w-0 overflow-hidden">
               <CardHeader className="py-4 px-5 border-b bg-muted/20">
                 <CardTitle className="text-sm font-semibold tracking-tight text-foreground">
                   {category.title}
@@ -577,14 +577,14 @@ export function AiModelConfigModule() {
                 </CardDescription>
               </CardHeader>
               <CardContent className="p-0">
-                <div className="overflow-x-auto">
+                <div className="w-full overflow-x-auto">
                   <table className="w-full text-xs text-left border-collapse">
                     <thead>
                       <tr className="border-b bg-muted/10 text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">
-                        <th className="py-3 px-5">Feature</th>
-                        <th className="py-3 px-4">Primary Model</th>
-                        <th className="py-3 px-4">Fallback Backup Model</th>
-                        <th className="py-3 px-4 text-center">Failover</th>
+                        <th className="py-3 px-4">Feature</th>
+                        <th className="py-3 px-3">Primary Model</th>
+                        <th className="py-3 px-3">Fallback Backup Model</th>
+                        <th className="py-3 px-3 text-center">Failover</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-border">
@@ -598,10 +598,10 @@ export function AiModelConfigModule() {
 
                         return (
                           <tr key={featureKey} className="hover:bg-muted/10 transition-colors">
-                            <td className="py-3 px-5">
-                              <span className="font-semibold text-foreground font-mono">{featureKey}</span>
-                            </td>
                             <td className="py-3 px-4">
+                              <span className="font-semibold text-foreground font-mono wrap-anywhere">{featureKey}</span>
+                            </td>
+                            <td className="py-3 px-3">
                               <SearchableSelect
                                 value={rule.primaryModelId}
                                 onValueChange={(val) => handleUpdateRouting(featureKey, "primaryModelId", val)}
@@ -610,10 +610,10 @@ export function AiModelConfigModule() {
                                   label: m.displayName,
                                 }))}
                                 placeholder="Select model"
-                                triggerClassName="w-56 h-8 text-xs"
+                                triggerClassName="w-full min-w-[160px] max-w-[220px] h-8 text-xs"
                               />
                             </td>
-                            <td className="py-3 px-4">
+                            <td className="py-3 px-3">
                               <SearchableSelect
                                 value={rule.fallbackModelId || "none"}
                                 onValueChange={(val) =>
@@ -631,10 +631,10 @@ export function AiModelConfigModule() {
                                   })),
                                 ]}
                                 placeholder="None"
-                                triggerClassName="w-56 h-8 text-xs"
+                                triggerClassName="w-full min-w-[160px] max-w-[220px] h-8 text-xs"
                               />
                             </td>
-                            <td className="py-3 px-4 text-center">
+                            <td className="py-3 px-3 text-center">
                               <Switch
                                 checked={rule.enableFailover}
                                 onCheckedChange={(checked) =>
@@ -769,7 +769,7 @@ export function AiModelConfigModule() {
             </Button>
           </div>
 
-          <Card className="shadow-none border">
+          <Card className="shadow-none border min-w-0 overflow-hidden">
             <CardContent className="p-0">
               <div className="overflow-x-auto">
                 <table className="w-full text-xs text-left border-collapse">
@@ -825,7 +825,7 @@ export function AiModelConfigModule() {
           transition={{ duration: 0.2 }}
           className="space-y-4"
         >
-          <Card className="shadow-none border">
+          <Card className="shadow-none border min-w-0 overflow-hidden">
             <CardHeader className="py-4 px-5 border-b">
               <div className="flex items-center justify-between">
                 <div>

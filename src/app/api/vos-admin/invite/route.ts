@@ -1,41 +1,13 @@
-import { NextResponse } from 'next/server';
-import { isDevAuthBypassEnabled } from '@/lib/dev-auth-bypass';
-import { cookies } from 'next/headers';
-import * as jose from 'jose';
-import { z } from 'zod';
-import { getJwtVerificationSecret } from '@/modules/auth/registration/registration.session';
+import { NextRequest, NextResponse } from "next/server";
+import { z } from "zod";
+import {
+  authenticateRequest,
+  isAdministratorSession,
+} from "@/lib/authenticated-session";
+import { createAuditRecordStrictRepo } from "@/modules/vos-admin/audit-trail";
 
-const DIRECTUS_BASE = (process.env.NEXT_PUBLIC_API_BASE_URL || '').replace(/\/$/, '');
+const DIRECTUS_BASE = (process.env.NEXT_PUBLIC_API_BASE_URL || "").replace(/\/$/, "");
 const DIRECTUS_TOKEN = process.env.DIRECTUS_STATIC_TOKEN;
-
-interface AdminAuth {
-    adminId: number;
-    roleId: number;
-}
-
-async function verifyVosAdmin(req: Request): Promise<AdminAuth | null> {
-    if (isDevAuthBypassEnabled()) {
-        return { adminId: 1, roleId: 3 };
-    }
-
-    let token = req.headers.get("authorization")?.replace("Bearer ", "") || null;
-    if (!token) {
-        const cookieStore = await cookies();
-        token = cookieStore.get("vos_sync_access_token")?.value ?? null;
-    }
-    if (!token) return null;
-
-    try {
-        const secret = getJwtVerificationSecret();
-        const { payload } = await jose.jwtVerify(token, secret);
-        return {
-            adminId: Number(payload.sub || payload.user_id || payload.id),
-            roleId: Number(payload.role_id ?? payload.role ?? 0),
-        };
-    } catch {
-        return null;
-    }
-}
 
 function resolveInviteOrigin(req: Request): string | null {
     const candidates: Array<string | null | undefined> = [
@@ -93,15 +65,16 @@ const inviteBodySchema = z.object({
         .regex(/^[^\s@]+@[^\s@]+\.[^\s@]+$/, "A valid email is required."),
 });
 
-export async function POST(req: Request) {
+export async function POST(req: NextRequest) {
     try {
-        const auth = await verifyVosAdmin(req);
-        if (!auth) {
+        const session = await authenticateRequest(req);
+        if (!session) {
             return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
         }
-        if (auth.roleId !== 3) {
+        if (!isAdministratorSession(session)) {
             return NextResponse.json({ error: "Forbidden" }, { status: 403 });
         }
+        const adminId = Number(session.userId);
 
         const parsed = inviteBodySchema.safeParse(await req.json().catch(() => null));
         if (!parsed.success) {
@@ -129,7 +102,7 @@ export async function POST(req: Request) {
                 token,
                 school_id,
                 invited_email,
-                invited_by: auth.adminId,
+                invited_by: adminId,
                 expires_at: expiresAt.toISOString(),
                 is_used: false,
             }),
@@ -143,11 +116,37 @@ export async function POST(req: Request) {
             );
         }
 
+        const warnings: string[] = [];
+        try {
+            await createAuditRecordStrictRepo({
+                event_type: "SCHOOL_ADMIN_INVITE_CREATED",
+                event_category: "SCHOOL",
+                action: "CREATE",
+                status: "SUCCESS",
+                actor_type: "ADMIN",
+                actor_user_id: Number.isSafeInteger(adminId) ? adminId : null,
+                resource_type: "SCHOOL",
+                resource_id: String(school_id),
+                organization_type: "SCHOOL",
+                organization_id: school_id,
+                reason: "Generated school administrator registration invite",
+                new_values: {
+                    school_id,
+                    invited_email,
+                    expires_at: expiresAt.toISOString(),
+                },
+            });
+        } catch (auditErr) {
+            console.error("[invite] Audit log failed:", auditErr);
+            warnings.push("Invite was created, but the audit trail entry could not be recorded.");
+        }
+
         const invitationUrl = `${baseUrl}/school-register?token=${token}`;
 
         return NextResponse.json({
             invitation_url: invitationUrl,
             expires_at: expiresAt.toISOString(),
+            ...(warnings.length > 0 ? { warnings } : {}),
         });
     } catch (error: unknown) {
         console.error("Invite API error:", error);

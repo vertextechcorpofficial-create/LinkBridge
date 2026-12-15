@@ -1,4 +1,3 @@
-/* eslint-disable react-hooks/set-state-in-effect */
 "use client";
 
 import * as React from "react";
@@ -111,9 +110,9 @@ const ADMIN_SIDEBAR_CONFIG: SidebarConfig = {
         { label: "Career Advice", href: "/linkbridge/admin/career-articles", icon: FileText, group: "Content" },
         { label: "Platform Company", href: "/linkbridge/admin/platform-company", icon: Building },
         { label: "Company Verification", href: "/linkbridge/admin/company-verification", icon: Building2, group: "Verification" },
-        { label: "School Verification", href: "/linkbridge/admin/school-verification", icon: GraduationCap },
+        { label: "School Verification", href: "/linkbridge/admin/school-verification", icon: GraduationCap, matchPaths: ["/linkbridge/admin/schools"] },
         { label: "Role Matching", href: "/linkbridge/admin/job-roles", icon: Target, group: "System" },
-        { label: "Gemini Monitoring", href: "/linkbridge/admin/gemini-monitoring", icon: Cpu },
+        { label: "Gemini Monitoring", href: "/linkbridge/admin/gemini-monitoring", icon: Cpu, matchPaths: ["/linkbridge/admin/ai-config"] },
         { label: "Audit Trail", href: "/linkbridge/admin/audit-trail", icon: ShieldCheck },
         { label: "Configuration", href: "/linkbridge/admin/settings", icon: Settings2 },
     ],
@@ -122,14 +121,17 @@ const ADMIN_SIDEBAR_CONFIG: SidebarConfig = {
     ],
 };
 
+const emptySubscribe = () => () => {};
+
 export function AppSidebar({
     className,
     ...props
 }: React.ComponentProps<typeof Sidebar>) {
-    const [mounted, setMounted] = React.useState(false);
-    React.useEffect(() => {
-        setMounted(true);
-    }, []);
+    const mounted = React.useSyncExternalStore(
+        emptySubscribe,
+        () => true,
+        () => false
+    );
 
     const pathname = usePathname();
     const searchParams = useSearchParams();

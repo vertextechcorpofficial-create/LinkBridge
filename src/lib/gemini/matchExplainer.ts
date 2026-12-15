@@ -26,7 +26,6 @@ export async function generateBatchExplanations(
     .map(
       (c) =>
         `[ID:${c.id}]
-Name: ${c.name}
 Title: ${c.title ?? "Not specified"}
 Skills: ${c.skills.slice(0, 8).join(", ") || "None listed"}
 Experience: ${c.experience_years} year${c.experience_years !== 1 ? "s" : ""}
@@ -115,7 +114,6 @@ Write 1-2 concise, factual sentences in this format: "Best suited for [Role Titl
 Do not use filler phrases like "great fit" or "ideal candidate". Be direct and professional.
 
 Candidate Profile:
-Name: ${candidate.name}
 Title: ${candidate.title ?? "Not specified"}
 Skills: ${candidate.skills.slice(0, 10).join(", ") || "None listed"}
 Experience: ${candidate.experience_years} year${candidate.experience_years !== 1 ? "s" : ""}

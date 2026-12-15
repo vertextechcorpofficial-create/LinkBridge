@@ -16,8 +16,8 @@ import {
 import { NotificationBell as FreelancerNotificationBell } from "@/modules/freelancer/freelancer-notifications/components/NotificationBellWrapper";
 import { ClientNotificationBell } from "@/modules/client/notifications/components/ClientNotificationBellWrapper";
 import { SchoolAdminNotificationBell } from "@/modules/school-admin/components/SchoolAdminNotificationBellWrapper";
-import { useUserProfile } from "@/components/shared/providers/UserProfileProvider";
-import { NavUser } from "@/app/(linkbridge)/linkbridge/_components/nav-user";
+// import { useUserProfile } from "@/components/shared/providers/UserProfileProvider";
+// import { NavUser } from "@/app/(linkbridge)/linkbridge/_components/nav-user";
 // import { UserSearchBar } from "@/modules/shared/search/components/UserSearchBar";
 
 /**
@@ -39,15 +39,15 @@ export interface PortalPageHeaderProps {
 export function PortalPageHeader(_props?: PortalPageHeaderProps) {
   void _props;
   const pathname = usePathname();
-  const profile = useUserProfile();
-  const showUserMenu = Boolean(profile.name) && profile.email !== "guest@example.com";
+  // const profile = useUserProfile();
+  // const showUserMenu = Boolean(profile.name) && profile.email !== "guest@example.com";
   const isClientRoute = pathname?.startsWith("/linkbridge/client");
   const isFreelancerRoute = pathname?.startsWith("/linkbridge/freelancer");
   const isSchoolAdminRoute = pathname?.startsWith("/linkbridge/school-admin");
-  const isVosAdminRoute = pathname?.startsWith("/linkbridge/admin");
-  const isPortalRoute = Boolean(
-    isClientRoute || isFreelancerRoute || isSchoolAdminRoute || isVosAdminRoute
-  );
+  // const isVosAdminRoute = pathname?.startsWith("/linkbridge/admin");
+  // const isPortalRoute = Boolean(
+  //   isClientRoute || isFreelancerRoute || isSchoolAdminRoute || isVosAdminRoute
+  // );
 
   const helpRoute = React.useMemo(() => {
     if (isClientRoute) return "/linkbridge/client/how-it-works";
@@ -174,7 +174,7 @@ export function PortalPageHeader(_props?: PortalPageHeaderProps) {
         {isFreelancerRoute && <FreelancerNotificationBell />}
         {isSchoolAdminRoute && <SchoolAdminNotificationBell />}
 
-        {showUserMenu && isPortalRoute && <NavUser user={profile} compact />}
+        {/* {showUserMenu && isPortalRoute && <NavUser user={profile} compact />} */}
       </div>
     </header>
   );

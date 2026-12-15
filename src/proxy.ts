@@ -1,4 +1,4 @@
-// src/middleware.ts
+// src/proxy.ts
 import { NextRequest, NextResponse } from "next/server";
 import * as jose from "jose";
 import { canAuthenticate, isSessionEpochStale, isSessionRevoked } from "@/lib/status-validator";
@@ -6,14 +6,12 @@ import { getJwtVerificationSecret } from "@/modules/auth/registration/registrati
 import { isDevAuthBypassEnabled } from "@/lib/dev-auth-bypass";
 
 const COOKIE_NAME = "vos_sync_access_token";
-const PROTECTED_PREFIXES = ["/dashboard", "/scm", "/fm", "/hrm", "/bia", "/arf", "/cafeteria", "/linkbridge", "/linkbridge", "/main-dashboard"];
+const PROTECTED_PREFIXES = ["/dashboard", "/scm", "/fm", "/hrm", "/bia", "/arf", "/cafeteria", "/linkbridge", "/main-dashboard"];
 const PUBLIC_FILE = /\.(.*)$/;
 
 function isProtectedPath(pathname: string) {
     const pathLower = pathname.toLowerCase();
     if (
-        pathLower === "/linkbridge/freelancer/jobs" ||
-        pathLower.startsWith("/linkbridge/freelancer/jobs/") ||
         pathLower === "/linkbridge/freelancer/jobs" ||
         pathLower.startsWith("/linkbridge/freelancer/jobs/")
     ) {
@@ -22,7 +20,7 @@ function isProtectedPath(pathname: string) {
     return PROTECTED_PREFIXES.some((p) => pathname === p || pathname.startsWith(`${p}/`));
 }
 
-export async function middleware(req: NextRequest) {
+export async function proxy(req: NextRequest) {
     if (isDevAuthBypassEnabled()) {
         return NextResponse.next();
     }
@@ -126,12 +124,11 @@ export async function middleware(req: NextRequest) {
         const secret = getJwtVerificationSecret();
         const { payload } = await jose.jwtVerify(token, secret);
 
-        const userRoleName = typeof payload.role_name === 'string' ? payload.role_name.toUpperCase() : "";
+        const userRoleName = typeof payload.role_name === "string" ? payload.role_name.toUpperCase() : "";
         const pathLower = pathname.toLowerCase();
 
         // Exclude suspended page, appeal API, and logout routes from redirection checks
         if (
-            pathLower !== "/linkbridge/suspended" &&
             pathLower !== "/linkbridge/suspended" &&
             !pathLower.startsWith("/api/account/appeal") &&
             !pathLower.startsWith("/api/auth/logout") &&
@@ -142,7 +139,7 @@ export async function middleware(req: NextRequest) {
                 process.env.DIRECTUS_URL || process.env.NEXT_PUBLIC_API_BASE_URL || ""
             ).replace(/\/$/, "");
             const DIRECTUS_TOKEN = process.env.DIRECTUS_STATIC_TOKEN;
-            const headers: Record<string, string> = { "Accept": "application/json" };
+            const headers: Record<string, string> = { Accept: "application/json" };
             if (DIRECTUS_TOKEN) headers["Authorization"] = `Bearer ${DIRECTUS_TOKEN}`;
 
             try {
@@ -176,11 +173,11 @@ export async function middleware(req: NextRequest) {
                 } else if (statusRes.status === 404) {
                     return redirectToLogin(req);
                 } else {
-                    console.error(`[Middleware] Directus returned status ${statusRes.status} for user #${userId}; failing closed.`);
+                    console.error(`[Proxy] Directus returned status ${statusRes.status} for user #${userId}; failing closed.`);
                     return redirectToLogin(req);
                 }
             } catch (err) {
-                console.error("[Middleware] Account status check failed; failing closed:", err);
+                console.error("[Proxy] Account status check failed; failing closed:", err);
                 return redirectToLogin(req);
             }
         }
@@ -188,13 +185,13 @@ export async function middleware(req: NextRequest) {
         let isAuthorized = true;
         const userRoleId = Number(payload.role_id);
 
-        if ((pathLower.startsWith("/linkbridge/freelancer") || pathLower.startsWith("/linkbridge/freelancer")) && userRoleName !== "FREELANCER" && userRoleId !== 1) {
+        if (pathLower.startsWith("/linkbridge/freelancer") && userRoleName !== "FREELANCER" && userRoleId !== 1) {
             isAuthorized = false;
-        } else if ((pathLower.startsWith("/linkbridge/admin") || pathLower.startsWith("/linkbridge/admin")) && userRoleName !== "ADMIN" && userRoleName !== "ADMINISTRATOR" && userRoleId !== 3) {
+        } else if (pathLower.startsWith("/linkbridge/admin") && userRoleName !== "ADMIN" && userRoleName !== "ADMINISTRATOR" && userRoleId !== 3) {
             isAuthorized = false;
-        } else if ((pathLower.startsWith("/linkbridge/client") || pathLower.startsWith("/linkbridge/client")) && userRoleName !== "CLIENT" && userRoleName !== "EMPLOYER" && userRoleId !== 2) {
+        } else if (pathLower.startsWith("/linkbridge/client") && userRoleName !== "CLIENT" && userRoleName !== "EMPLOYER" && userRoleId !== 2) {
             isAuthorized = false;
-        } else if ((pathLower.startsWith("/linkbridge/school-admin") || pathLower.startsWith("/linkbridge/school-admin")) && userRoleName !== "SCHOOL_ADMIN" && userRoleName !== "SCH_ADMIN" && userRoleName !== "SCHOOL" && userRoleId !== 4) {
+        } else if (pathLower.startsWith("/linkbridge/school-admin") && userRoleName !== "SCHOOL_ADMIN" && userRoleName !== "SCH_ADMIN" && userRoleName !== "SCHOOL" && userRoleId !== 4) {
             isAuthorized = false;
         }
 
@@ -215,12 +212,12 @@ export async function middleware(req: NextRequest) {
 
         const response = NextResponse.next();
 
-        // Prevent browser caching (bfcache) so the back button forces a new request to middleware
-        response.headers.set('Cache-Control', 'no-store, max-age=0');
+        // Prevent browser caching (bfcache) so the back button forces a new request to proxy
+        response.headers.set("Cache-Control", "no-store, max-age=0");
 
         return response;
     } catch (err) {
-        console.error("[Middleware] JWT verification failed:", err);
+        console.error("[Proxy] JWT verification failed:", err);
         return redirectToLogin(req);
     }
 }

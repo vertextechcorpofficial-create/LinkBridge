@@ -57,6 +57,11 @@ export type NavItem = {
      * section needs it. Omit it everywhere for a flat list.
      */
     group?: string;
+    /**
+     * Additional route prefixes that should highlight this nav item when visited
+     * (e.g. a sibling configuration sub-page reached from inside this section).
+     */
+    matchPaths?: string[];
 };
 
 export type SidebarConfig = {
@@ -103,15 +108,23 @@ function normalizePath(p: string) {
  */
 function findActiveHref(pathname: string, items: NavItem[]): string | null {
     const cur = normalizePath(pathname);
-    let best: string | null = null;
-    for (const { href } of items) {
+    let bestHref: string | null = null;
+    let bestMatchLen = -1;
+    for (const { href, matchPaths } of items) {
         if (!href || href === "#") continue;
         const target = normalizePath(href);
-        if ((cur === target || cur.startsWith(`${target}/`)) && (!best || target.length > best.length)) {
-            best = target;
+        const candidates = [target, ...(matchPaths ?? []).map(normalizePath)];
+        for (const candidate of candidates) {
+            if (
+                (cur === candidate || cur.startsWith(`${candidate}/`)) &&
+                candidate.length > bestMatchLen
+            ) {
+                bestHref = target;
+                bestMatchLen = candidate.length;
+            }
         }
     }
-    return best;
+    return bestHref;
 }
 
 const AVATAR_TONES = [
@@ -310,9 +323,19 @@ export function DashboardSidebar({
 
         fetchCounts();
 
-        const interval = setInterval(fetchCounts, 30000);
+        const interval = setInterval(() => {
+            if (typeof document !== "undefined" && document.hidden) return;
+            void fetchCounts();
+        }, 30000);
+        const onVisibilityChange = () => {
+            if (typeof document !== "undefined" && !document.hidden) {
+                void fetchCounts();
+            }
+        };
+        document.addEventListener("visibilitychange", onVisibilityChange);
         return () => {
             clearInterval(interval);
+            document.removeEventListener("visibilitychange", onVisibilityChange);
             controller?.abort();
         };
     }, [config.navItems, pathname]);
@@ -653,7 +676,7 @@ export function DashboardSidebar({
                                     <DropdownMenuItem asChild>
                                         <Link href={profileUrl} className="flex items-center gap-2 cursor-pointer text-xs py-2 rounded-lg">
                                             <UserIcon className="size-4 text-primary" />
-                                            <span>Profile</span>
+                                            <span>My Profile</span>
                                         </Link>
                                     </DropdownMenuItem>
                                     <DropdownMenuItem asChild>

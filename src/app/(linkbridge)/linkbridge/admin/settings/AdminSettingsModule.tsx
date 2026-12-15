@@ -30,7 +30,7 @@ export default function AdminSettingsModule() {
     loadProfile,
     saveProfile,
     changePassword,
-  } = useSettings();
+  } = useSettings({ apiBase: "/api/vos-admin/settings" });
 
   const [activeTab, setActiveTab] = useState<SettingsTab>("account");
 

@@ -1,4 +1,3 @@
-/* eslint-disable react-hooks/set-state-in-effect */
 "use client";
 
 import * as React from "react";
@@ -187,17 +186,20 @@ export function NavMain({ items }: { items: NavNode[] }) {
     const [accentVars, setAccentVars] = React.useState(() => resolveAccentVars("amber"));
 
     React.useEffect(() => {
+        let cancelled = false;
         const applyFromStorage = () => {
+            if (cancelled) return;
             const s = readVOSThemeSettings();
             setAccentVars(resolveAccentVars(s?.accent));
         };
 
-        applyFromStorage();
+        queueMicrotask(applyFromStorage);
 
         const onThemeSettingsChanged = () => applyFromStorage();
         window.addEventListener(THEME_SETTINGS_EVENT, onThemeSettingsChanged as EventListener);
 
         return () => {
+            cancelled = true;
             window.removeEventListener(THEME_SETTINGS_EVENT, onThemeSettingsChanged as EventListener);
         };
     }, []);
@@ -213,34 +215,40 @@ export function NavMain({ items }: { items: NavNode[] }) {
         return initial;
     });
 
-    React.useEffect(() => {
-        setOpenMap((prev) => {
-            let changed = false;
-            const next = { ...prev };
+    const [prevRouteKey, setPrevRouteKey] = React.useState<{ pathname: string; items: NavNode[] }>({
+        pathname,
+        items,
+    });
 
-            for (const l1 of items) {
-                if (l1.items?.length) {
-                    const should = hasActiveInTree(pathname, l1);
-                    if (should && !next[l1.title]) {
-                        next[l1.title] = true;
+    if (prevRouteKey.pathname !== pathname || prevRouteKey.items !== items) {
+        setPrevRouteKey({ pathname, items });
+        let changed = false;
+        const next = { ...openMap };
+
+        for (const l1 of items) {
+            if (l1.items?.length) {
+                const should = hasActiveInTree(pathname, l1);
+                if (should && !next[l1.title]) {
+                    next[l1.title] = true;
+                    changed = true;
+                }
+            }
+            for (const l2 of l1.items ?? []) {
+                if (l2.items?.length) {
+                    const key = `${l1.title}::${l2.title}`;
+                    const should = hasActiveInTree(pathname, l2);
+                    if (should && !next[key]) {
+                        next[key] = true;
                         changed = true;
                     }
                 }
-                for (const l2 of l1.items ?? []) {
-                    if (l2.items?.length) {
-                        const key = `${l1.title}::${l2.title}`;
-                        const should = hasActiveInTree(pathname, l2);
-                        if (should && !next[key]) {
-                            next[key] = true;
-                            changed = true;
-                        }
-                    }
-                }
             }
+        }
 
-            return changed ? next : prev;
-        });
-    }, [pathname, items]);
+        if (changed) {
+            setOpenMap(next);
+        }
+    }
 
     return (
         <SidebarGroup

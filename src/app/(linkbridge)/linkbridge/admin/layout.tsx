@@ -1,43 +1,33 @@
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-import * as jose from "jose";
 import { PortalPageHeader } from "@/components/shared/layout/PortalPageHeader";
 import { isDevAuthBypassEnabled } from "@/lib/dev-auth-bypass";
-import { getJwtVerificationSecret } from "@/modules/auth/registration/registration.session";
+import {
+    authenticateAccessTokenDetailed,
+    isAdministratorSession,
+} from "@/lib/authenticated-session";
 
-async function verifyAdminRole() {
+async function verifyAdminRole(): Promise<boolean> {
     if (isDevAuthBypassEnabled()) {
-        return { isAdmin: true, user: { name: "Local Admin", email: "admin@localhost", avatar: "" } };
+        return true;
     }
     const cookieStore = await cookies();
     const token = cookieStore.get("vos_sync_access_token")?.value;
-    if (!token) return { isAdmin: false, user: null };
-    
-    try {
-        const { payload } = await jose.jwtVerify(token, getJwtVerificationSecret());
-        
-        return { 
-            isAdmin: true, 
-            user: {
-                name: payload.user_fname && payload.user_lname ? `${payload.user_fname} ${payload.user_lname}` : "Admin User",
-                email: (payload.user_email as string) || "admin@example.com",
-                avatar: (payload.user_image as string) || ""
-            } 
-        }; 
-    } catch {
-        return { isAdmin: false, user: null };
-    }
+    if (!token) return false;
+
+    const outcome = await authenticateAccessTokenDetailed(token);
+    if (outcome.status !== "authenticated") return false;
+    return isAdministratorSession(outcome.session);
 }
 
-export default async function SchoolAdminLayout({
+export default async function AdminPortalLayout({
     children,
 }: {
     children: React.ReactNode;
 }) {
-    const { isAdmin } = await verifyAdminRole();
-    
+    const isAdmin = await verifyAdminRole();
+
     if (!isAdmin) {
-        // Redirect unauthorized users to the main dashboard or login
         redirect("/main-dashboard");
     }
 

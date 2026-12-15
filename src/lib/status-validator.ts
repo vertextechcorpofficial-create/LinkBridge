@@ -68,6 +68,22 @@ export const LOGIN_ELIGIBLE_ACCOUNT_STATUSES: readonly string[] = [
   "LIMITED",
 ];
 
+/**
+ * Parses a timestamp written via `.toISOString()` into epoch milliseconds.
+ * MySQL DATETIME strips trailing `Z`, which causes `Date.parse` to interpret
+ * the string in host-local time on non-UTC servers. When no timezone suffix is
+ * present, treat it explicitly as UTC so lockouts behave identically everywhere.
+ */
+export function parseUtcTimestampMs(value: string | null | undefined): number | null {
+  if (!value || typeof value !== "string") return null;
+  const trimmed = value.trim();
+  if (!trimmed) return null;
+  const hasTimezone = /(?:Z|[+-]\d{2}:?\d{2})$/i.test(trimmed);
+  const normalized = hasTimezone ? trimmed : `${trimmed.replace(" ", "T")}Z`;
+  const parsed = Date.parse(normalized);
+  return Number.isFinite(parsed) ? parsed : null;
+}
+
 export function canAuthenticate(
   user: AccountAuthenticationState | null | undefined,
   nowMs = Date.now()
@@ -100,8 +116,8 @@ export function canAuthenticate(
     return false;
   }
   if (user.lock_until) {
-    const lockUntilMs = Date.parse(user.lock_until);
-    if (!Number.isFinite(lockUntilMs) || lockUntilMs > nowMs) return false;
+    const lockUntilMs = parseUtcTimestampMs(user.lock_until);
+    if (lockUntilMs === null || lockUntilMs > nowMs) return false;
   }
   return true;
 }

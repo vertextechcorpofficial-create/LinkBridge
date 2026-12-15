@@ -1,15 +1,19 @@
-"use client";
-
-// src/app/(vos-sync)/linkbridge/admin/job-roles/taxonomy/page.tsx
+// src/app/(linkbridge)/linkbridge/admin/job-roles/taxonomy/page.tsx
 
 import React from "react";
+import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowLeft, Layers } from "lucide-react";
 import { MatchingTaxonomyEditor } from "@/modules/vos-admin/role-matching";
 
+export const metadata: Metadata = {
+  title: "Matching Taxonomy | LinkBridge Admin",
+  description: "Unified editor for job categories, standard roles, skills, and search keywords.",
+};
+
 export default function MatchingTaxonomyPage() {
   return (
-    <main className="min-h-0 min-w-0 flex-1 overflow-y-auto overflow-x-hidden p-4 sm:p-8 pb-24">
+    <div className="min-h-0 min-w-0 flex-1 overflow-y-auto overflow-x-hidden p-4 sm:p-8 pb-24">
       <div className="p-6 space-y-6 max-w-7xl mx-auto">
         {/* Back Link */}
         <div>
@@ -38,6 +42,6 @@ export default function MatchingTaxonomyPage() {
         {/* Full Taxonomy Editor */}
         <MatchingTaxonomyEditor />
       </div>
-    </main>
+    </div>
   );
 }

@@ -8,8 +8,8 @@ export const metadata = {
 
 export default function AdminSettingsPage() {
     return (
-        <main className="min-h-0 min-w-0 flex-1 overflow-y-auto overflow-x-hidden p-4 sm:p-8 bg-secondary/10">
+        <div className="min-h-0 min-w-0 flex-1 overflow-y-auto overflow-x-hidden p-4 sm:p-8 bg-secondary/10">
             <AdminSettingsModule />
-        </main>
+        </div>
     );
 }

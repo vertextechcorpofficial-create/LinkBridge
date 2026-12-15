@@ -175,7 +175,14 @@ export function PeakUsageAnalyticsPage() {
       if (document.hidden) return;
       void fetchAnalytics(true);
     }, 30000);
-    return () => clearInterval(interval);
+    const onVisibilityChange = () => {
+      if (!document.hidden) void fetchAnalytics(true);
+    };
+    document.addEventListener("visibilitychange", onVisibilityChange);
+    return () => {
+      clearInterval(interval);
+      document.removeEventListener("visibilitychange", onVisibilityChange);
+    };
   }, [fetchAnalytics]);
 
   const handleTimeRangeChange = (val: string) => {

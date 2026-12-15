@@ -8,7 +8,7 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 export const metadata = {
-  title: "Review Candidate | LinkBridge client Portal",
+  title: "Review Candidate | LinkBridge Employer Portal",
   description: "Review applicant details for your job postings on LinkBridge.",
 };
 

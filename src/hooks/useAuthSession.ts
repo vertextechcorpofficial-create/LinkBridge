@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import { usePublicBootstrap } from "@/components/public/PublicBootstrapProvider";
 
 export type AuthRole = "employee" | "freelancer" | "employer" | "admin" | "school" | "guest";
 
@@ -105,7 +106,11 @@ function fetchAuthSession(): Promise<AuthSessionState> {
 }
 
 export function useAuthSession(): AuthSessionState {
+  const bootstrap = usePublicBootstrap();
+  const ssrSession = bootstrap.hasInitialSession ? bootstrap.initialSession : null;
+
   const [state, setState] = useState<AuthSessionState>(() => {
+    if (ssrSession) return ssrSession;
     return lastKnownSession
       ? lastKnownSession
       : { ...DEFAULT_GUEST_STATE, loading: true };
@@ -113,6 +118,11 @@ export function useAuthSession(): AuthSessionState {
 
   useEffect(() => {
     let isMounted = true;
+
+    if (ssrSession) {
+      remember(ssrSession);
+      return;
+    }
 
     if (!isFresh()) {
       fetchAuthSession().then((session) => {
@@ -125,7 +135,7 @@ export function useAuthSession(): AuthSessionState {
     return () => {
       isMounted = false;
     };
-  }, []);
+  }, [ssrSession]);
 
   return state;
 }

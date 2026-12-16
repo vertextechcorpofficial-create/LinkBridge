@@ -4,6 +4,7 @@ import * as jose from "jose";
 import { canAuthenticate, isSessionEpochStale, isSessionRevoked } from "@/lib/status-validator";
 import { getJwtVerificationSecret } from "@/modules/auth/registration/registration.session";
 import { isDevAuthBypassEnabled } from "@/lib/dev-auth-bypass";
+import { handleSeasonPreview } from "@/modules/public/site-season/season-preview";
 
 const COOKIE_NAME = "vos_sync_access_token";
 const PROTECTED_PREFIXES = ["/dashboard", "/scm", "/fm", "/hrm", "/bia", "/arf", "/cafeteria", "/linkbridge", "/main-dashboard"];
@@ -21,11 +22,20 @@ function isProtectedPath(pathname: string) {
 }
 
 export async function proxy(req: NextRequest) {
+    const { pathname } = req.nextUrl;
+
+    if (
+        !pathname.startsWith("/_next") &&
+        !pathname.startsWith("/api/") &&
+        !PUBLIC_FILE.test(pathname)
+    ) {
+        const previewResponse = handleSeasonPreview(req);
+        if (previewResponse) return previewResponse;
+    }
+
     if (isDevAuthBypassEnabled()) {
         return NextResponse.next();
     }
-
-    const { pathname } = req.nextUrl;
 
     if (
         pathname.startsWith("/_next") ||

@@ -70,3 +70,6 @@ profile.md
 implementation_plan.md
 *.md
 scripts/decode-messaging-protobuf.mjs
+/docs
+/scripts
+/migrations

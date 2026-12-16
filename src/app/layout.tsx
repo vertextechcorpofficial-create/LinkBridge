@@ -24,7 +24,23 @@ const geistMono = Geist_Mono({
     subsets: ["latin"],
 })
 
+function resolveMetadataBase(): URL {
+    const raw = (
+        process.env.NEXT_PUBLIC_SITE_URL ||
+        process.env.NEXT_PUBLIC_APP_URL ||
+        "http://localhost:4000"
+    )
+        .split("#")[0]
+        .trim()
+    try {
+        return new URL(raw)
+    } catch {
+        return new URL("http://localhost:4000")
+    }
+}
+
 export const metadata: Metadata = {
+    metadataBase: resolveMetadataBase(),
     title: "LinkBridge",
     description: "Connect verified employees, hiring companies, and academic institutions.",
     icons: {

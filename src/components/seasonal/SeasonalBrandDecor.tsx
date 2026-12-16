@@ -433,12 +433,11 @@ export function SeasonalSidebarAmbient({
     let h = parent.clientHeight || 640;
 
     const resize = () => {
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
       w = parent.clientWidth || 240;
       h = parent.clientHeight || 640;
-      canvas.width = Math.floor(w * dpr);
-      canvas.height = Math.floor(h * dpr);
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      canvas.width = Math.floor(w);
+      canvas.height = Math.floor(h);
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
     };
     resize();
 
@@ -461,7 +460,24 @@ export function SeasonalSidebarAmbient({
         : "rgba(37,99,235,0.2)";
 
     const emojis = emojiKey ? emojiKey.split("|") : [];
-    const specks = Array.from({ length: 14 }, (_, i) => ({
+    const spriteMap = new Map<string, HTMLCanvasElement>();
+    if (shape === "emoji" && emojis.length > 0) {
+      for (const glyph of emojis) {
+        if (spriteMap.has(glyph)) continue;
+        const off = document.createElement("canvas");
+        off.width = 24;
+        off.height = 24;
+        const octx = off.getContext("2d");
+        if (!octx) continue;
+        octx.font = '14px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';
+        octx.textAlign = "center";
+        octx.textBaseline = "middle";
+        octx.fillText(glyph, 12, 13);
+        spriteMap.set(glyph, off);
+      }
+    }
+
+    const specks = Array.from({ length: 10 }, (_, i) => ({
       x: Math.random() * w,
       y: Math.random() * h,
       r: 2 + Math.random() * 3.5,
@@ -477,18 +493,28 @@ export function SeasonalSidebarAmbient({
 
     let raf = 0;
     let t = 0;
+    let lastDraw = 0;
 
-    const draw = () => {
+    const draw = (now: number) => {
+      if (lastDraw !== 0 && now - lastDraw < 33) {
+        if (!reduceMotion && !document.hidden) {
+          raf = window.requestAnimationFrame(draw);
+        }
+        return;
+      }
+      const dt = lastDraw === 0 ? 1 : Math.min((now - lastDraw) / 16.67, 2.5);
+      lastDraw = now;
+
       ctx.clearRect(0, 0, w, h);
-      t += 0.016;
+      t += 0.016 * dt;
       ctx.fillStyle = strokeOrFill;
       ctx.strokeStyle = strokeOrFill;
       ctx.lineWidth = 0.9;
 
       for (const s of specks) {
         if (!reduceMotion) {
-          s.y += s.vy;
-          s.x += Math.sin(t + s.phase) * 0.16;
+          s.y += s.vy * dt;
+          s.x += Math.sin(t + s.phase) * 0.16 * dt;
           if (s.y > h + 8) s.y = -8;
           if (s.y < -8) s.y = h + 8;
           if (s.x > w + 8) s.x = -8;
@@ -498,9 +524,11 @@ export function SeasonalSidebarAmbient({
         ctx.save();
         ctx.translate(s.x, s.y);
         if (shape === "emoji" && s.emoji) {
-          ctx.globalAlpha = isDark ? 0.36 : 0.28;
-          ctx.font = "11px sans-serif";
-          ctx.fillText(s.emoji, 0, 0);
+          const sprite = spriteMap.get(s.emoji);
+          if (sprite) {
+            ctx.globalAlpha = isDark ? 0.36 : 0.28;
+            ctx.drawImage(sprite, -8, -8, 16, 16);
+          }
         } else if (shape === "snow" && s.r > 3.6) {
           ctx.beginPath();
           for (let k = 0; k < 6; k++) {
@@ -525,13 +553,22 @@ export function SeasonalSidebarAmbient({
       }
     };
 
-    draw();
+    draw(performance.now());
+    const onVisibility = () => {
+      if (!document.hidden && !reduceMotion) {
+        lastDraw = 0;
+        window.cancelAnimationFrame(raf);
+        raf = window.requestAnimationFrame(draw);
+      }
+    };
     const ro = new ResizeObserver(resize);
     ro.observe(parent);
+    document.addEventListener("visibilitychange", onVisibility);
 
     return () => {
       window.cancelAnimationFrame(raf);
       ro.disconnect();
+      document.removeEventListener("visibilitychange", onVisibility);
     };
   }, [active, shape, motion, emojiKey, presetHint, useSeasonColors, isDark]);
 

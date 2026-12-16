@@ -2,6 +2,7 @@
 "use client";
 
 import * as React from "react";
+import { usePathname } from "next/navigation";
 import { useTheme } from "next-themes";
 import type { PresetPaletteKey } from "@/modules/public/site-season/palettes";
 import {
@@ -191,6 +192,30 @@ function velocityForMotion(
   return { vx: (Math.random() - 0.5) * 0.28, vy: baseSpeed };
 }
 
+const FRAME_INTERVAL_MS = 33; // ~30 FPS keeps ambient motion smooth while halving GPU/blur work
+
+/** Pre-render each unique emoji once into a tiny offscreen canvas so drawing uses fast drawImage(). */
+function buildEmojiSprites(emojis: string[]): Map<string, HTMLCanvasElement> {
+  const map = new Map<string, HTMLCanvasElement>();
+  if (typeof document === "undefined") return map;
+  const spriteSize = 48;
+  for (const glyph of emojis) {
+    if (map.has(glyph)) continue;
+    const off = document.createElement("canvas");
+    off.width = spriteSize;
+    off.height = spriteSize;
+    const octx = off.getContext("2d");
+    if (!octx) continue;
+    octx.font =
+      '32px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';
+    octx.textAlign = "center";
+    octx.textBaseline = "middle";
+    octx.fillText(glyph, spriteSize / 2, spriteSize / 2 + 2);
+    map.set(glyph, off);
+  }
+  return map;
+}
+
 function makeParticles(params: {
   shape: ParticleShape;
   motion: ParticleMotion;
@@ -205,8 +230,9 @@ function makeParticles(params: {
   if (shape === "none") return [];
 
   const area = w * h;
-  const baseCount = Math.min(72, Math.max(24, Math.floor(area / 26000)));
-  const count = Math.min(96, Math.max(12, Math.round(baseCount * densityMultiplier(density))));
+  const densityCap = density === "subtle" ? 14 : density === "lively" ? 36 : 24;
+  const areaScaled = Math.max(10, Math.floor(area / 52000));
+  const count = Math.min(densityCap, Math.max(8, Math.round(areaScaled * densityMultiplier(density))));
   const seasonColors = useSeasonColors ? readSeasonCanvasColors(isDark) : null;
   const items: Particle[] = [];
 
@@ -454,8 +480,14 @@ export function SeasonalBackground({
   const presetHint = resolved?.presetHint ?? palette ?? null;
 
   const canvasRef = React.useRef<HTMLCanvasElement | null>(null);
+  const resetScrollRef = React.useRef<(() => void) | null>(null);
+  const pathname = usePathname();
   const { resolvedTheme } = useTheme();
   const isDark = resolvedTheme === "dark";
+
+  React.useEffect(() => {
+    resetScrollRef.current?.();
+  }, [pathname]);
 
   const shape: ParticleShape = bg?.enabled ? bg.shape : "none";
   const motion: ParticleMotion = bg?.motion ?? "fall";
@@ -475,6 +507,8 @@ export function SeasonalBackground({
     }
 
     const emojis = emojiKey ? emojiKey.split("|") : [];
+    const emojiPool = emojis.length > 0 ? emojis : ["✨", "🎉", "⭐"];
+    const emojiSprites = shape === "emoji" ? buildEmojiSprites(emojiPool) : null;
     const reduceMotion =
       typeof window !== "undefined" &&
       window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -493,14 +527,14 @@ export function SeasonalBackground({
     });
 
     const resize = () => {
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      // Cap DPR to 1 for soft ambient decor — cuts fill cost 4x on HiDPI displays.
       width = window.innerWidth;
       height = window.innerHeight;
-      canvas.width = Math.floor(width * dpr);
-      canvas.height = Math.floor(height * dpr);
+      canvas.width = Math.floor(width);
+      canvas.height = Math.floor(height);
       canvas.style.width = `${width}px`;
       canvas.style.height = `${height}px`;
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
       particles = makeParticles({
         shape,
         motion,
@@ -516,114 +550,174 @@ export function SeasonalBackground({
     resize();
 
     let raf = 0;
+    let resizeTimer = 0;
     let t = 0;
+    let lastDraw = 0;
+    let lastScrollY = typeof window !== "undefined" ? window.scrollY : 0;
+    let scrollDelta = 0;
 
-    const drawFrame = () => {
+    const drawFrame = (now: number, force = false) => {
+      if (!force && lastDraw !== 0 && now - lastDraw < FRAME_INTERVAL_MS) {
+        if (!reduceMotion && !document.hidden) {
+          raf = window.requestAnimationFrame((ts) => drawFrame(ts));
+        }
+        return;
+      }
+      const dt = lastDraw === 0 ? 1 : Math.min((now - lastDraw) / 16.67, 2.5);
+      lastDraw = now;
+
+      // Mirror NetworkBackground: smooth vertical scroll parallax with wrap-around
+      const rawShift = scrollDelta * 0.55;
+      const scrollShift = Math.max(-20, Math.min(20, rawShift));
+      scrollDelta = 0;
+
       ctx.clearRect(0, 0, width, height);
-      t += 0.016;
+      t += 0.016 * dt;
 
       for (const p of particles) {
-        if (!reduceMotion) {
-          p.x += p.vx + Math.sin(t + p.phase) * 0.22;
-          p.y += p.vy;
-          p.rot += p.vrot;
+        const pad = p.size * 2 + 16;
+        const spanX = width + 2 * pad;
+        const spanY = height + 2 * pad;
 
-          const pad = p.size * 2 + 16;
-          if (p.y > height + pad) p.y = -pad;
-          if (p.y < -pad) p.y = height + pad;
-          if (p.x > width + pad) p.x = -pad;
-          if (p.x < -pad) p.x = width + pad;
+        if (!reduceMotion) {
+          p.x += (p.vx + Math.sin(t + p.phase) * 0.22) * dt;
+          p.y += p.vy * dt - scrollShift;
+          p.rot += p.vrot * dt;
+        } else if (scrollShift !== 0) {
+          p.y -= scrollShift;
+        }
+
+        if (spanX > 0 && (p.x < -pad || p.x > width + pad)) {
+          p.x = ((((p.x + pad) % spanX) + spanX) % spanX) - pad;
+        }
+        if (spanY > 0 && (p.y < -pad || p.y > height + pad)) {
+          p.y = ((((p.y + pad) % spanY) + spanY) % spanY) - pad;
         }
 
         ctx.save();
         ctx.translate(p.x, p.y);
-        ctx.rotate(p.rot);
+        if (p.rot !== 0) ctx.rotate(p.rot);
         ctx.globalAlpha = p.alpha;
-        ctx.fillStyle = p.color;
-        ctx.strokeStyle = p.color;
 
         if (shape === "emoji" && p.emoji) {
-          ctx.font = `${Math.round(p.size)}px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif`;
-          ctx.textAlign = "center";
-          ctx.textBaseline = "middle";
-          ctx.fillText(p.emoji, 0, 0);
-        } else if (shape === "snow") {
-          if (p.kind === 1) {
-            ctx.lineWidth = 1.1;
-            drawSnowflake(ctx, p.size);
-          } else {
+          const sprite = emojiSprites?.get(p.emoji);
+          if (sprite) {
+            const drawSize = p.size * 1.45;
+            ctx.drawImage(sprite, -drawSize / 2, -drawSize / 2, drawSize, drawSize);
+          }
+        } else {
+          ctx.fillStyle = p.color;
+          ctx.strokeStyle = p.color;
+          if (shape === "snow") {
+            if (p.kind === 1) {
+              ctx.lineWidth = 1.1;
+              drawSnowflake(ctx, p.size);
+            } else {
+              ctx.beginPath();
+              ctx.arc(0, 0, p.size, 0, TAU);
+              ctx.fill();
+            }
+          } else if (shape === "confetti") {
+            if (p.kind === 1) {
+              drawMortarboard(ctx, p.size);
+            } else {
+              ctx.fillRect(-p.size * 0.5, -p.size * 0.25, p.size, p.size * 0.5);
+            }
+          } else if (shape === "sparks") {
+            if (p.kind === 1) {
+              ctx.lineWidth = 1.5;
+              drawGear(ctx, p.size);
+            } else {
+              ctx.beginPath();
+              ctx.arc(0, 0, p.size, 0, TAU);
+              ctx.fill();
+            }
+          } else if (shape === "stars") {
+            if (p.kind === 0) {
+              drawStar(ctx, p.size, 5);
+            } else {
+              ctx.fillRect(-p.size * 0.65, -1.5, p.size * 1.3, 3);
+            }
+          } else if (shape === "wisps") {
+            if (p.kind === 1) {
+              drawBat(ctx, p.size, t * 5 + p.phase);
+            } else {
+              ctx.beginPath();
+              ctx.arc(0, 0, p.size, 0, TAU);
+              ctx.fill();
+            }
+          } else if (shape === "hearts") {
+            drawHeart(ctx, p.size);
+          } else if (shape === "petals") {
+            drawPetal(ctx, p.size);
+          } else if (shape === "lanterns") {
+            drawLantern(ctx, p.size);
+          } else if (shape === "bubbles") {
+            ctx.lineWidth = 1.2;
             ctx.beginPath();
             ctx.arc(0, 0, p.size, 0, TAU);
-            ctx.fill();
-          }
-        } else if (shape === "confetti") {
-          if (p.kind === 1) {
-            drawMortarboard(ctx, p.size);
-          } else {
-            ctx.fillRect(-p.size * 0.5, -p.size * 0.25, p.size, p.size * 0.5);
-          }
-        } else if (shape === "sparks") {
-          if (p.kind === 1) {
-            ctx.lineWidth = 1.5;
-            drawGear(ctx, p.size);
-          } else {
+            ctx.stroke();
             ctx.beginPath();
-            ctx.arc(0, 0, p.size, 0, TAU);
+            ctx.arc(-p.size * 0.3, -p.size * 0.3, p.size * 0.2, 0, TAU);
             ctx.fill();
           }
-        } else if (shape === "stars") {
-          if (p.kind === 0) {
-            drawStar(ctx, p.size, 5);
-          } else {
-            ctx.fillRect(-p.size * 0.65, -1.5, p.size * 1.3, 3);
-          }
-        } else if (shape === "wisps") {
-          if (p.kind === 1) {
-            drawBat(ctx, p.size, t * 5 + p.phase);
-          } else {
-            ctx.beginPath();
-            ctx.arc(0, 0, p.size, 0, TAU);
-            ctx.fill();
-          }
-        } else if (shape === "hearts") {
-          drawHeart(ctx, p.size);
-        } else if (shape === "petals") {
-          drawPetal(ctx, p.size);
-        } else if (shape === "lanterns") {
-          drawLantern(ctx, p.size);
-        } else if (shape === "bubbles") {
-          ctx.lineWidth = 1.2;
-          ctx.beginPath();
-          ctx.arc(0, 0, p.size, 0, TAU);
-          ctx.stroke();
-          ctx.beginPath();
-          ctx.arc(-p.size * 0.3, -p.size * 0.3, p.size * 0.2, 0, TAU);
-          ctx.fill();
         }
 
         ctx.restore();
       }
 
       if (!reduceMotion && !document.hidden) {
-        raf = window.requestAnimationFrame(drawFrame);
+        raf = window.requestAnimationFrame((ts) => drawFrame(ts));
       }
     };
 
-    drawFrame();
+    drawFrame(performance.now(), true);
+
+    resetScrollRef.current = () => {
+      lastScrollY = typeof window !== "undefined" ? window.scrollY : 0;
+      scrollDelta = 0;
+    };
+
+    const onScroll = () => {
+      const currentScrollY = window.scrollY;
+      const diff = currentScrollY - lastScrollY;
+      lastScrollY = currentScrollY;
+      if (Math.abs(diff) < 150) {
+        scrollDelta += diff;
+      } else {
+        scrollDelta = 0;
+      }
+      if (reduceMotion) {
+        drawFrame(performance.now(), true);
+      }
+    };
+
+    const onResize = () => {
+      window.clearTimeout(resizeTimer);
+      resizeTimer = window.setTimeout(() => {
+        resize();
+        if (reduceMotion) drawFrame(performance.now(), true);
+      }, 150);
+    };
 
     const onVisibility = () => {
       if (!document.hidden && !reduceMotion) {
+        lastDraw = 0;
         window.cancelAnimationFrame(raf);
-        raf = window.requestAnimationFrame(drawFrame);
+        raf = window.requestAnimationFrame((ts) => drawFrame(ts));
       }
     };
 
-    window.addEventListener("resize", resize);
+    window.addEventListener("resize", onResize);
+    window.addEventListener("scroll", onScroll, { passive: true });
     document.addEventListener("visibilitychange", onVisibility);
 
     return () => {
       window.cancelAnimationFrame(raf);
-      window.removeEventListener("resize", resize);
+      window.clearTimeout(resizeTimer);
+      resetScrollRef.current = null;
+      window.removeEventListener("resize", onResize);
+      window.removeEventListener("scroll", onScroll);
       document.removeEventListener("visibilitychange", onVisibility);
     };
   }, [shape, motion, density, emojiKey, useSeasonColors, isDark]);
@@ -635,7 +729,11 @@ export function SeasonalBackground({
   return (
     <div
       aria-hidden="true"
-      style={useClassicBackdrop ? undefined : DYNAMIC_BACKDROP_STYLE}
+      style={
+        useClassicBackdrop
+          ? { contain: "strict" }
+          : { ...DYNAMIC_BACKDROP_STYLE, contain: "strict" }
+      }
       className={`fixed inset-0 z-0 pointer-events-none overflow-hidden transition-colors duration-500 ${
         useClassicBackdrop && presetHint ? BACKDROP_CLASS[presetHint] : "bg-background"
       }`}

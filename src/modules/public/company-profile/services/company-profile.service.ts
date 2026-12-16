@@ -459,7 +459,8 @@ const REVIEW_PUBLIC_FIELDS =
 
 export async function getPublicCompanyReviews(
   companyId: number,
-  limit?: number
+  limit?: number,
+  viewerUserId: number | null = null
 ): Promise<CompanyReview[]> {
   try {
     const headers = getHeaders();
@@ -472,6 +473,7 @@ export async function getPublicCompanyReviews(
     url.searchParams.append("fields", REVIEW_PUBLIC_FIELDS);
     url.searchParams.append("limit", String(safeLimit));
     url.searchParams.append("sort[]", "-created_at");
+    url.searchParams.append("sort[]", "-review_id");
 
     const res = await fetch(url.toString(), { headers, cache: "no-store" });
     if (!res.ok) return [];
@@ -481,8 +483,10 @@ export async function getPublicCompanyReviews(
 
     return data.map((r) => ({
       review_id: Number(r.review_id),
+      is_own_review: viewerUserId !== null && Number(r.reviewer_user_id) === viewerUserId,
       reviewer_user_id: r.is_anonymous ? null : Number(r.reviewer_user_id),
-      employment_status: r.employment_status as "CURRENT_EMPLOYEE" | "FORMER_EMPLOYEE",
+      employment_status: r.employment_status === "CURRENT_EMPLOYEE" || r.employment_status === "FORMER_EMPLOYEE"
+        ? r.employment_status : null,
       job_title: (r.job_title as string) || null,
       overall_rating: Number(r.overall_rating || 0),
       work_life_balance_rating: r.work_life_balance_rating ? Number(r.work_life_balance_rating) : null,
@@ -512,7 +516,7 @@ export async function createCompanyReview(
     const payload = {
       company_id: companyId,
       reviewer_user_id: userId,
-      employment_status: data.employment_status,
+      employment_status: data.employment_status ?? null,
       job_title: data.job_title || null,
       overall_rating: data.overall_rating,
       work_life_balance_rating: data.work_life_balance_rating || null,
@@ -520,8 +524,8 @@ export async function createCompanyReview(
       management_rating: data.management_rating || null,
       career_growth_rating: data.career_growth_rating || null,
       review_title: data.review_title || null,
-      pros: data.pros || null,
-      cons: data.cons || null,
+      pros: data.pros?.trim() || null,
+      cons: data.cons?.trim() || null,
       review_text: data.review_text,
       is_anonymous: data.is_anonymous ? 1 : 0,
       status: "PUBLISHED",
@@ -540,7 +544,7 @@ export async function createCompanyReview(
     }
 
     const json = await res.json();
-    return json.data || null;
+    return json.data ? { ...json.data, is_own_review: true, reviewer_user_id: data.is_anonymous ? null : userId } : null;
   } catch (err) {
     console.error("Error creating company review:", err);
     return null;
@@ -548,12 +552,29 @@ export async function createCompanyReview(
 }
 
 export async function createReviewReport(
+  companyCode: string,
   reviewId: number,
-  data: Partial<CompanyReviewReport>,
+  data: Pick<CompanyReviewReport, "reason_code" | "report_details">,
   userId: number
-): Promise<CompanyReviewReport | null> {
+): Promise<CompanyReviewReport | "REVIEW_NOT_FOUND" | "OWN_REVIEW" | "REPEAT_NOT_SUPPORTED" | null> {
   try {
     const headers = getHeaders();
+    // Use the stored author before public anonymity redaction. Never trust the request body for either ID.
+    const query = new URLSearchParams({
+      fields: "reviewer_user_id",
+      "filter[review_id][_eq]": String(reviewId),
+      "filter[company_id][company_code][_eq]": companyCode,
+      "filter[status][_eq]": "PUBLISHED",
+      limit: "1",
+    });
+    const review = await fetch(`${DIRECTUS_BASE}/items/vs_company_review?${query}`, { headers, cache: "no-store" });
+    if (!review.ok) return null;
+    const [row] = (await review.json()).data;
+    if (!row) return "REVIEW_NOT_FOUND";
+    const authorId = Number(row.reviewer_user_id);
+    if (!Number.isSafeInteger(authorId) || authorId <= 0) return null;
+    if (authorId === userId) return "OWN_REVIEW";
+
     const payload = {
       review_id: reviewId,
       reporter_user_id: userId,
@@ -570,7 +591,11 @@ export async function createReviewReport(
 
     if (!res.ok) {
       const errText = await res.text();
-      console.error("Failed to insert review report to Directus:", errText);
+      if (/RECORD_NOT_UNIQUE|uq_company_review_reporter|Duplicate entry/i.test(errText)) {
+        console.warn("Review report rejected by a unique constraint. Check the repeat report migration.");
+        return "REPEAT_NOT_SUPPORTED";
+      }
+      console.error("Directus rejected review report submission", res.status);
       return null;
     }
 

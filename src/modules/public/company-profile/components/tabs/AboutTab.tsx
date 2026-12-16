@@ -13,7 +13,6 @@ import {
   Youtube,
   Briefcase,
   DollarSign,
-  Star,
   MessageSquare,
   ArrowRight,
  
@@ -22,6 +21,8 @@ import {
   Loader2,
 } from "lucide-react";
 import { PublicCompanyProfile, CompanyJob, CompanyReview } from "../../types";
+import { reviewerByline } from "../../reviews";
+import { RatingStars } from "@/components/shared/RatingStars";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { safeUrl } from "@/lib/safe-url";
@@ -300,13 +301,11 @@ export function AboutTab({ company, onTabChange }: AboutTabProps) {
               </p>
             ) : (
               reviews.map((rev) => {
-                const reviewerRole = rev.is_anonymous ? "Anonymous Employee" : (rev.job_title || "Employee");
-                const statusLabel = rev.employment_status === "CURRENT_EMPLOYEE" ? "Current Employee" : "Former Employee";
                 return (
                   <div key={rev.review_id} className="p-4 rounded-xl border border-border/70 bg-card/60 space-y-3">
                     <div className="flex items-center justify-between gap-2 flex-wrap">
                       <div className="flex items-center gap-1 bg-amber-500/10 text-amber-600 dark:text-amber-400 font-bold px-2 py-0.5 rounded-lg text-xs">
-                        <Star className="w-3 h-3 fill-current" />
+                        <RatingStars allowHalf value={rev.overall_rating} className="text-xs" />
                         {Number(rev.overall_rating || 0).toFixed(1)}
                       </div>
                       <span className="text-[10px] text-muted-foreground">
@@ -319,11 +318,12 @@ export function AboutTab({ company, onTabChange }: AboutTabProps) {
                         <h4 className="font-bold text-foreground text-sm">&ldquo;{rev.review_title}&rdquo;</h4>
                       )}
                       <span className="text-xs text-muted-foreground block mt-0.5">
-                        {reviewerRole} &bull; {statusLabel}
+                        {reviewerByline(rev)}
                       </span>
                     </div>
 
                     <div className="space-y-2 text-xs leading-relaxed border-t border-border/40 pt-3">
+                      <p className="line-clamp-3 wrap-anywhere text-muted-foreground">{rev.review_text}</p>
                       {rev.pros && (
                         <div className="flex items-start gap-2">
                           <CheckCircle className="w-4 h-4 text-emerald-500 shrink-0 mt-0.5" />

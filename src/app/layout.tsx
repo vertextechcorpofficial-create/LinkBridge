@@ -12,6 +12,7 @@ import { RealtimeProvider } from "@/modules/shared/providers/RealtimeProvider"
 import { Toaster } from "@/components/ui/sonner"
 import TopProgressBar from "@/components/shared/TopProgressBar"
 import RouteFetchGuard from "@/components/shared/RouteFetchGuard"
+import { getActiveSeason } from "@/modules/public/site-season/site-season.service"
 
 const geistSans = Geist({
     variable: "--font-geist-sans",
@@ -35,18 +36,38 @@ export const metadata: Metadata = {
     },
 }
 
-export default function RootLayout({
+export default async function RootLayout({
     children,
 }: Readonly<{
     children: React.ReactNode
 }>) {
+    const activeSeason = await getActiveSeason()
+
     return (
-        <html lang="en" suppressHydrationWarning>
+        <html
+            lang="en"
+            data-palette={activeSeason?.paletteKey}
+            data-season-decor={activeSeason?.decorEnabled ? "on" : undefined}
+            suppressHydrationWarning
+        >
+            <head>
+                {activeSeason?.customCss && (
+                    <style
+                        id="lb-custom-season"
+                        dangerouslySetInnerHTML={{ __html: activeSeason.customCss }}
+                    />
+                )}
+            </head>
             <body className={`${geistSans.variable} ${geistMono.variable} antialiased`}>
                 <ThemeProvider>
                     <TopProgressBar />
                     <RouteFetchGuard />
-                    <ThemeSettingsProvider>
+                    <ThemeSettingsProvider
+                        seasonId={activeSeason?.paletteKey ?? null}
+                        seasonMotif={activeSeason?.motifKey ?? null}
+                        seasonMotifConfig={activeSeason?.motifConfig ?? null}
+                        seasonDecorEnabled={activeSeason?.decorEnabled ?? false}
+                    >
                         <RealtimeProvider>
                             {children}
                         </RealtimeProvider>

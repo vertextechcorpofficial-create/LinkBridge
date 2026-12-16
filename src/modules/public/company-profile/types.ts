@@ -92,9 +92,11 @@ export interface CompanyProfileFeatures {
 
 export interface CompanyReview {
   review_id: number;
+  /** Computed for the current viewer, even when the author is anonymous. */
+  is_own_review: boolean;
   /** Null for anonymous submissions so the reviewer cannot be de-anonymised. */
   reviewer_user_id: number | null;
-  employment_status: "CURRENT_EMPLOYEE" | "FORMER_EMPLOYEE";
+  employment_status: "CURRENT_EMPLOYEE" | "FORMER_EMPLOYEE" | null;
   job_title: string | null;
   overall_rating: number;
   work_life_balance_rating: number | null;

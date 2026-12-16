@@ -8,6 +8,7 @@ import { Check, Monitor, Moon, Sun } from "lucide-react";
 import { ACCENTS, DEFAULT_THEME_SETTINGS, clamp } from "@/components/theme/theme-settings";
 import { useThemeSettings } from "@/components/theme/useThemeSettings";
 import { useThemeCurtain } from "@/components/theme/useThemeCurtain";
+import { SeasonalColorsToggle } from "@/components/theme/SeasonalColorsToggle";
 
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
@@ -113,6 +114,7 @@ export function SettingsAppearance() {
                             <p className="text-xs text-muted-foreground">
                                 This controls Primary buttons, focus rings, and sidebar primary accents.
                             </p>
+                            <SeasonalColorsToggle id="settings-seasonal-colors" />
                         </div>
 
                         <Separator />

@@ -18,7 +18,7 @@ export const DEV_BYPASS_ROLE_ID = -1;
 export const DEV_BYPASS_USER_ID = 1;
 
 export function isDevAuthBypassEnabled(): boolean {
-  if (process.env.NODE_ENV === "production") return false;
+  if (process.env.NODE_ENV !== "development") return false;
   return (
     process.env.AUTH_DEV_BYPASS === "true" ||
     process.env.NEXT_PUBLIC_AUTH_DISABLED === "true"

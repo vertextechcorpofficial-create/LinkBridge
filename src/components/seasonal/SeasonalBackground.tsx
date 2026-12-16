@@ -193,14 +193,14 @@ function velocityForMotion(
 }
 
 const FRAME_INTERVAL_MS = 33; // ~30 FPS keeps ambient motion smooth while halving GPU/blur work
+const EMOJI_SPRITE_CACHE = new Map<string, HTMLCanvasElement>();
 
 /** Pre-render each unique emoji once into a tiny offscreen canvas so drawing uses fast drawImage(). */
 function buildEmojiSprites(emojis: string[]): Map<string, HTMLCanvasElement> {
-  const map = new Map<string, HTMLCanvasElement>();
-  if (typeof document === "undefined") return map;
+  if (typeof document === "undefined") return EMOJI_SPRITE_CACHE;
   const spriteSize = 48;
   for (const glyph of emojis) {
-    if (map.has(glyph)) continue;
+    if (EMOJI_SPRITE_CACHE.has(glyph)) continue;
     const off = document.createElement("canvas");
     off.width = spriteSize;
     off.height = spriteSize;
@@ -211,9 +211,9 @@ function buildEmojiSprites(emojis: string[]): Map<string, HTMLCanvasElement> {
     octx.textAlign = "center";
     octx.textBaseline = "middle";
     octx.fillText(glyph, spriteSize / 2, spriteSize / 2 + 2);
-    map.set(glyph, off);
+    EMOJI_SPRITE_CACHE.set(glyph, off);
   }
-  return map;
+  return EMOJI_SPRITE_CACHE;
 }
 
 function makeParticles(params: {

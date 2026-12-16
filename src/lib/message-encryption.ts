@@ -91,6 +91,25 @@ function aadFor(context: string): Buffer {
   return Buffer.from(`${AAD_PREFIX}${context}`, "utf8");
 }
 
+const ENCRYPTABLE_MESSAGE_TYPES = new Set(["TEXT", "IMAGE", "FILE"]);
+
+/**
+ * Returns true when a message's content should be encrypted at rest.
+ * Encrypts non-empty TEXT, IMAGE, and FILE content (captions) while leaving
+ * structured SYSTEM payloads unencrypted for card rendering.
+ */
+export function shouldEncryptMessageContent(
+  messageType: unknown,
+  content: unknown
+): content is string {
+  if (typeof content !== "string" || content.length === 0) return false;
+  const normalized =
+    typeof messageType === "string" && messageType.trim().length > 0
+      ? messageType.trim().toUpperCase()
+      : "TEXT";
+  return ENCRYPTABLE_MESSAGE_TYPES.has(normalized);
+}
+
 /**
  * Encrypts plaintext message using AES-256-GCM under a key derived for
  * `conversationId`.

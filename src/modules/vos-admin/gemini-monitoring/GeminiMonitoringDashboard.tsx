@@ -2,6 +2,7 @@
 
 import { useEffect, useState, useCallback, useMemo, memo } from "react";
 import { useRequestAbort } from "@/hooks/useRequestAbort";
+import { useGeminiRealtimeRefresh } from "./hooks/useGeminiRealtimeRefresh";
 import Link from "next/link";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -430,14 +431,10 @@ export default function GeminiMonitoringDashboard() {
     queueMicrotask(() => {
       fetchTelemetry();
     });
-    const interval = setInterval(() => {
-      // The telemetry read aggregates the whole call log; a dashboard left open
-      // in a background tab should not keep paying for it twice a minute.
-      if (document.hidden) return;
-      void fetchTelemetry(true);
-    }, 30000);
-    return () => clearInterval(interval);
   }, [fetchTelemetry]);
+
+  const refreshTelemetrySilent = useCallback(() => fetchTelemetry(true), [fetchTelemetry]);
+  useGeminiRealtimeRefresh(refreshTelemetrySilent);
 
   const handleTimeRangeChange = (val: string) => {
     setTimeRange(val);
@@ -538,6 +535,16 @@ export default function GeminiMonitoringDashboard() {
       animate="visible"
       className="space-y-6"
     >
+      {/* ── Page Heading ──────────────────────────────────────────────────── */}
+      <motion.div variants={itemVariants} className="flex flex-col gap-1">
+        <h1 className="text-2xl font-bold tracking-tight text-foreground">
+          Gemini API Monitoring
+        </h1>
+        <p className="text-xs text-muted-foreground">
+          Live request telemetry, token usage, rate-limit quotas, and audit logs across AI providers.
+        </p>
+      </motion.div>
+
       {/* ── Filter Toolbar ────────────────────────────────────────────────── */}
       <motion.div variants={itemVariants}>
         <Card className="border border-border bg-card rounded-2xl shadow-xs p-4 sm:p-5 gap-4">

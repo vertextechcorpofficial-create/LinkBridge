@@ -53,16 +53,16 @@ export default function ConversationItem({
         aria-current={isActive ? "true" : undefined}
         className={cn(
           "relative flex w-full items-start gap-3 px-4 py-3.5 text-left transition-colors",
-          "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-indigo-500",
+          "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary",
           isActive
-            ? "bg-indigo-50/70 dark:bg-indigo-950/30"
+            ? "bg-primary/10"
             : "hover:bg-zinc-50 dark:hover:bg-zinc-800/40"
         )}
       >
         {isActive && (
           <motion.span
             layoutId="active-conversation-indicator-client"
-            className="absolute left-0 top-1.5 bottom-1.5 w-1 rounded-r-full bg-indigo-500"
+            className="absolute left-0 top-1.5 bottom-1.5 w-1 rounded-r-full bg-primary"
             transition={{ type: "spring", stiffness: 600, damping: 40, mass: 0.2 }}
           />
         )}
@@ -85,7 +85,7 @@ export default function ConversationItem({
               className={cn(
                 "shrink-0 text-xs",
                 hasUnread
-                  ? "font-medium text-indigo-600 dark:text-indigo-400"
+                  ? "font-medium text-primary"
                   : "text-zinc-400"
               )}
             >
@@ -95,8 +95,8 @@ export default function ConversationItem({
 
           {job_title && (
             <div className="mt-0.5 flex items-center gap-1">
-              <Briefcase className="h-3 w-3 shrink-0 text-indigo-400" />
-              <span className="truncate text-xs font-medium text-indigo-600 dark:text-indigo-400">
+              <Briefcase className="h-3 w-3 shrink-0 text-primary/80" />
+              <span className="truncate text-xs font-medium text-primary">
                 <Highlight text={job_title} query={searchQuery} />
               </span>
             </div>
@@ -114,14 +114,14 @@ export default function ConversationItem({
               {last_message_preview ? (
                 <Highlight text={last_message_preview} query={searchQuery} />
               ) : (
-                "Loading..."
+                <span className="italic opacity-75">No messages yet</span>
               )}
             </p>
 
             {hasUnread && (
               <span
                 aria-label={`${unread} unread`}
-                className="flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-indigo-600 px-1.5 text-[11px] font-semibold text-white md:group-hover:invisible"
+                className="flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-primary px-1.5 text-[11px] font-semibold text-primary-foreground md:group-hover:invisible"
               >
                 {unread > 9 ? "9+" : unread}
               </span>
@@ -136,7 +136,7 @@ export default function ConversationItem({
         onClick={() => setShowArchiveConfirm(true)}
         title={archived_by_client ? "Move to inbox" : "Archive"}
         aria-label={archived_by_client ? "Move to inbox" : "Archive conversation"}
-        className="absolute bottom-3 right-3 hidden h-7 w-7 items-center justify-center rounded-md border border-zinc-200 bg-white text-zinc-500 opacity-0 shadow-xs transition hover:bg-zinc-100 hover:text-zinc-700 focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 group-hover:opacity-100 md:flex dark:border-zinc-600 dark:bg-zinc-700 dark:text-zinc-300 dark:hover:bg-zinc-600"
+        className="absolute bottom-3 right-3 hidden h-7 w-7 items-center justify-center rounded-md border border-zinc-200 bg-white text-zinc-500 opacity-0 shadow-xs transition hover:bg-zinc-100 hover:text-zinc-700 focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary group-hover:opacity-100 md:flex dark:border-zinc-600 dark:bg-zinc-700 dark:text-zinc-300 dark:hover:bg-zinc-600"
       >
         {archived_by_client ? (
           <ArchiveRestore className="h-3.5 w-3.5" />

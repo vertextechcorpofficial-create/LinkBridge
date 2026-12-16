@@ -5,8 +5,20 @@ type InterviewApp = NonNullable<Interview["applications"]>[number];
 
 export const ACTIVE_STATUSES = ["SCHEDULED", "CONFIRMED", "RESCHEDULED"] as const;
 
-export function isActiveInterview(interview: Interview): boolean {
-  return (ACTIVE_STATUSES as readonly string[]).includes(interview.interview_status);
+type InterviewTiming = {
+  applications?: ReadonlyArray<{ attendance_status: string }>;
+  interview_status: string;
+  scheduled_at: string;
+  duration_minutes?: number | null;
+};
+
+export function isActiveInterview(interview: Pick<InterviewTiming, "interview_status">): boolean {
+  return (ACTIVE_STATUSES as readonly string[]).includes(interview.interview_status?.toUpperCase());
+}
+
+export function isUpcomingInterview(interview: InterviewTiming): boolean {
+  const start = parseScheduled(interview.scheduled_at);
+  return !!start && isActiveInterview(interview) && start.getTime() >= Date.now();
 }
 
 /** Returns true if an active interview has passed its scheduled end time. */
@@ -78,11 +90,9 @@ export function relativeDayLabel(value?: string | null): string | null {
 }
 
 /** An active interview whose time has passed and still has no feedback recorded. */
-export function needsFeedback(interview: Interview): boolean {
-  const d = parseScheduled(interview.scheduled_at);
-  if (!d || !isActiveInterview(interview)) return false;
-  const end = d.getTime() + (interview.duration_minutes ?? 60) * 60_000;
-  return end < Date.now();
+export function needsFeedback(interview: InterviewTiming): boolean {
+  if (interview.applications && !interview.applications.some((app) => app.attendance_status === "PENDING")) return false;
+  return isInterviewConcluded(interview.interview_status, interview.scheduled_at, interview.duration_minutes ?? 60);
 }
 
 export function normalizeLink(link: string): string {

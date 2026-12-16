@@ -2,7 +2,11 @@
 
 import { NextRequest } from "next/server";
 import { json } from "@/lib/server/route";
-import { authenticateRequest, isAdministratorSession } from "@/lib/authenticated-session";
+import {
+  authenticateRequest,
+  isAdministratorSession,
+  isSchoolAdminSession,
+} from "@/lib/authenticated-session";
 import { fetchHireByApplicationId } from "@/modules/vos-admin/server/hiring-map.server";
 import { safeDecryptMessage } from "@/lib/message-encryption";
 import {
@@ -13,9 +17,15 @@ import {
   RelayState,
   resolveSenderName,
   resolveUserCompanyIds,
+  resolveUserSchoolId,
+  SSE_CONTACT_MESSAGE_FIELDS,
+  SSE_COURSE_REQUEST_FIELDS,
+  SSE_GEMINI_REQUEST_FIELDS,
   SSE_MESSAGE_FIELDS,
   SSE_REACTION_FIELDS,
+  SSE_SCHOOL_REQUEST_FIELDS,
 } from "@/lib/realtime/directus-ws-relay";
+import { onReadReceipts, SSE_READ_FIELDS } from "@/lib/realtime/read-receipt-bus";
 
 import { safeErrorMessage } from "@/lib/api-error";
 export const dynamic = "force-dynamic";
@@ -45,6 +55,7 @@ export async function GET(req: NextRequest) {
 
     const encoder = new TextEncoder();
     let cleanupListener: (() => void) | null = null;
+    let readReceiptListener: (() => void) | null = null;
     let relayListener: (() => void) | null = null;
     let heartbeatInterval: NodeJS.Timeout | null = null;
 
@@ -83,6 +94,7 @@ export async function GET(req: NextRequest) {
         // Every collection is membership-scoped before enqueue; anything the
         // subscriber is not a participant of is dropped, including unknown collections.
         let companyIds: number[] | null = null;
+        let schoolId: number | null | undefined = undefined;
         cleanupListener = directusWsRelay.onEvent(async (payload: RelayEventPayload) => {
           try {
             let records = payload.data;
@@ -90,6 +102,7 @@ export async function GET(req: NextRequest) {
             switch (payload.collection) {
               case "vs_message":
               case "vs_message_reaction":
+              case "vs_message_read":
                 records = records.filter((rec) =>
                   isConversationMember(rec, session.userId)
                 );
@@ -142,6 +155,44 @@ export async function GET(req: NextRequest) {
                 );
                 break;
               }
+              case "vs_contact_messages": {
+                if (!isAdministratorSession(session)) return;
+                records = records.map((rec) =>
+                  pickFields(rec, SSE_CONTACT_MESSAGE_FIELDS)
+                );
+                break;
+              }
+              case "vs_gemini_requests": {
+                if (!isAdministratorSession(session)) return;
+                records = records.map((rec) =>
+                  pickFields(rec, SSE_GEMINI_REQUEST_FIELDS)
+                );
+                break;
+              }
+              case "vs_school_request": {
+                if (!isSchoolAdminSession(session)) return;
+                if (schoolId === undefined) {
+                  schoolId = await resolveUserSchoolId(session.userId);
+                }
+                if (!schoolId) return;
+                const assignedSchoolId = schoolId;
+                records = records
+                  .filter((rec) => Number(rec.matched_school_id) === assignedSchoolId)
+                  .map((rec) => pickFields(rec, SSE_SCHOOL_REQUEST_FIELDS));
+                break;
+              }
+              case "vs_course_request": {
+                if (!isSchoolAdminSession(session)) return;
+                if (schoolId === undefined) {
+                  schoolId = await resolveUserSchoolId(session.userId);
+                }
+                if (!schoolId) return;
+                const assignedSchoolId = schoolId;
+                records = records
+                  .filter((rec) => Number(rec.school_id) === assignedSchoolId)
+                  .map((rec) => pickFields(rec, SSE_COURSE_REQUEST_FIELDS));
+                break;
+              }
               default:
                 return;
             }
@@ -157,9 +208,12 @@ export async function GET(req: NextRequest) {
                     const name = await resolveSenderName(Number(row.sender_id));
                     if (name) row.sender_name = name;
                   }
-                  if (typeof row.message_content === "string") {
+                  if (typeof row.message_content === "string" && row.message_type !== "SYSTEM") {
                     row.message_content =
-                      safeDecryptMessage(row.message_content) ?? row.message_content;
+                      safeDecryptMessage(
+                        row.message_content,
+                        row.conversation_id as string | number | null | undefined
+                      ) ?? row.message_content;
                   }
                   return row;
                 })
@@ -171,6 +225,8 @@ export async function GET(req: NextRequest) {
             } else if (payload.collection === "vs_message_reaction") {
               // Same rule for reactions: scoping columns never leave the server.
               records = records.map((rec) => pickFields(rec, SSE_REACTION_FIELDS));
+            } else if (payload.collection === "vs_message_read") {
+              records = records.map((rec) => pickFields(rec, SSE_READ_FIELDS));
             }
 
             const ssePayload = {
@@ -198,9 +254,32 @@ export async function GET(req: NextRequest) {
           }
         });
 
+        // 4. Listen for instant read receipts emitted by messaging API routes
+        readReceiptListener = onReadReceipts((rows) => {
+          const scoped = rows
+            .filter((rec) =>
+              isConversationMember(rec as unknown as Record<string, unknown>, session.userId)
+            )
+            .map((rec) =>
+              pickFields(rec as unknown as Record<string, unknown>, SSE_READ_FIELDS)
+            );
+          if (scoped.length === 0) return;
+          const frame = `data: ${JSON.stringify({
+            collection: "vs_message_read",
+            event: "update",
+            data: scoped,
+          })}\n\n`;
+          try {
+            controller.enqueue(encoder.encode(frame));
+          } catch {
+            // Client closed stream
+          }
+        });
+
         // Clean up on client abort
         req.signal.addEventListener("abort", () => {
           if (cleanupListener) cleanupListener();
+          if (readReceiptListener) readReceiptListener();
           if (relayListener) relayListener();
           if (heartbeatInterval) clearInterval(heartbeatInterval);
           try {
@@ -210,6 +289,7 @@ export async function GET(req: NextRequest) {
       },
       cancel() {
         if (cleanupListener) cleanupListener();
+        if (readReceiptListener) readReceiptListener();
         if (relayListener) relayListener();
         if (heartbeatInterval) clearInterval(heartbeatInterval);
       },

@@ -52,7 +52,7 @@ export default async function FreelancerMessagingRoute() {
     <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-background">
       <FreelancerPageHeader label="Messages" user={user} />
 
-      <main className="min-h-0 min-w-0 flex-1 overflow-y-auto overflow-x-hidden p-4 sm:p-8 bg-secondary/10">
+      <main className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-secondary/10 p-3 sm:p-4">
         <FreelancerMessagingModule currentUserId={currentUserId} />
       </main>
     </div>

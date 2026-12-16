@@ -216,7 +216,7 @@ export async function GET(req: NextRequest) {
           }
         } else if (lastMsg.message_type === "TEXT") {
           const rawContent = (lastMsg.message_content as string) ?? "";
-          const content = safeDecryptMessage(rawContent) ?? "";
+          const content = safeDecryptMessage(rawContent, cid) ?? "";
           const fullText = `${senderPrefix}: ${content}`;
           lastMessagePreview =
             fullText.length > 60 ? fullText.slice(0, 60) + "…" : fullText;

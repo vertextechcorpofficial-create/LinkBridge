@@ -2,6 +2,7 @@
 import { Suspense } from "react";
 import FindJobsModule from "@/modules/public/find-jobs";
 import { getPublicJobs } from "@/app/api/public/find-jobs/route";
+import { getLandingPagePayload } from "@/modules/public/landing-content/server/landing-content.service";
 import type { PublicJobPosting, PopularPreset } from "@/modules/public/find-jobs/types";
 
 export const dynamic = "force-dynamic";
@@ -18,14 +19,19 @@ export default async function FindJobsPage() {
   let initialTotalPages = 1;
   let initialPopularPresets: PopularPreset[] = [];
 
-  try {
-    const res = await getPublicJobs({ limit: 12, page: 1 });
-    initialJobs = res.data || [];
-    initialTotal = res.meta?.total || 0;
-    initialTotalPages = res.meta?.totalPages || 1;
-    initialPopularPresets = res.meta?.popularPresets || [];
-  } catch (err) {
-    console.error("Error loading server jobs:", err);
+  const [jobsRes, cmsPayload] = await Promise.all([
+    getPublicJobs({ limit: 12, page: 1 }).catch((err) => {
+      console.error("Error loading server jobs:", err);
+      return null;
+    }),
+    getLandingPagePayload("find-jobs").catch(() => null),
+  ]);
+
+  if (jobsRes) {
+    initialJobs = jobsRes.data || [];
+    initialTotal = jobsRes.meta?.total || 0;
+    initialTotalPages = jobsRes.meta?.totalPages || 1;
+    initialPopularPresets = jobsRes.meta?.popularPresets || [];
   }
 
   return (
@@ -35,6 +41,8 @@ export default async function FindJobsPage() {
         initialTotal={initialTotal}
         initialTotalPages={initialTotalPages}
         initialPopularPresets={initialPopularPresets}
+        heroSection={cmsPayload?.sections?.hero ?? null}
+        employerCtaSection={cmsPayload?.sections?.employer_cta ?? null}
       />
     </Suspense>
   );

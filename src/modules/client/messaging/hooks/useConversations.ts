@@ -51,24 +51,18 @@ export function useConversations(activeConversationId?: number | null) {
     );
   }, []);
 
-  useEffect(() => {
-    const unsubscribe = subscribe("vs_messages", () => {
-      fetchConversations({ archived: archivedFilterRef.current })
-        .then((data) => {
-          setLoadFailed(false);
-          setConversations(normalizeConversations(data));
-        })
-        .catch(() => {
-          setLoadFailed(true);
-        });
-    });
-    return () => unsubscribe();
-  }, [subscribe, normalizeConversations]);
-
   // ─── Load conversations ────────────────────────────────────────────────
 
+  const reading = useRef(false);
+  const refreshPending = useRef(false);
   const loadConversations = useCallback(
     async (opts?: { archived?: boolean; silent?: boolean }) => {
+      if (opts?.silent && reading.current && archivedFilterRef.current === !!opts.archived) {
+        refreshPending.current = true;
+        return;
+      }
+      reading.current = true;
+      refreshPending.current = false;
       archivedFilterRef.current = opts?.archived ?? false;
       if (!opts?.silent) {
         setLoading(true);
@@ -78,10 +72,14 @@ export function useConversations(activeConversationId?: number | null) {
       // active tab (and vice versa).
       const signal = abortRead();
       try {
-        const data = await fetchConversations({ archived: opts?.archived });
-        if (signal.aborted) return;
-        setLoadFailed(false);
-        setConversations(normalizeConversations(data));
+        do {
+          refreshPending.current = false;
+          const data = await fetchConversations({ archived: opts?.archived, signal });
+          if (signal.aborted) return;
+          setLoadFailed(false);
+          setConversations(normalizeConversations(data));
+          setLoading(false);
+        } while (refreshPending.current);
       } catch (err: unknown) {
         if (signal.aborted) return;
         setLoadFailed(true);
@@ -89,13 +87,28 @@ export function useConversations(activeConversationId?: number | null) {
           err instanceof Error ? err.message : "Failed to load conversations.";
         if (!opts?.silent) toast.error(msg);
       } finally {
-        if (!opts?.silent && !signal.aborted) {
+        if (!signal.aborted) {
+          reading.current = false;
           setLoading(false);
         }
       }
     },
     [normalizeConversations, abortRead]
   );
+
+  useEffect(() => {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const unsubscribe = subscribe("vs_messages", ({ data }) => {
+      // Reactions change the open thread, never its preview or unread badge.
+      if (data.length && data.every((row) => row.reaction_id != null)) return;
+      if (timer) return;
+      timer = setTimeout(() => {
+        timer = undefined;
+        void loadConversations({ archived: archivedFilterRef.current, silent: true });
+      }, 300);
+    });
+    return () => { clearTimeout(timer); unsubscribe(); };
+  }, [subscribe, loadConversations]);
 
   // ─── Create or get conversation ────────────────────────────────────────
 

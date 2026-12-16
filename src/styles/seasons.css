@@ -1,0 +1,203 @@
+/* src/styles/seasons.css
+   Seasonal palettes. The root layout sets data-palette="<palette_key>" on <html>
+   (omitted when no season is live). Imported from globals.css. Selectors are :root[data-palette] / .dark[data-palette]
+   (specificity 0,2,0) so they beat the base :root / .dark token blocks regardless of import order.
+
+   Rules:
+   - Values are bare HSL triplets, same format as globals.css ("H S% L%"),
+     because components read them as hsl(var(--primary)).
+   - Every palette sets the same 9 variables in a light block and a .dark block.
+     (.dark and data-palette sit on the same <html>, so there is no space in the selectors.)
+   - Every pair is checked at 4.5:1 by src/modules/public/site-season/__tests__.
+   - A new palette also needs its key added to PALETTE_KEYS (palettes.ts). */
+
+/* Defaults = the current blue look, so pages without a season do not change. */
+:root {
+  --season-glow: hsl(224 76% 48% / 0.12);
+  --season-via: hsl(199 89% 48%);
+  --season-to: hsl(239 84% 67%);
+}
+.dark {
+  --season-glow: hsl(224 76% 56% / 0.2);
+  --season-via: hsl(199 89% 55%);
+  --season-to: hsl(239 84% 67%);
+}
+
+/* christmas */
+:root[data-palette="christmas"] {
+  --primary: 150 62% 29%;
+  --primary-foreground: 0 0% 100%;
+  --ring: 150 62% 29%;
+  --sidebar-primary: 150 62% 29%;
+  --sidebar-primary-foreground: 0 0% 100%;
+  --sidebar-ring: 150 62% 29%;
+  --season-glow: hsl(150 62% 29% / 0.14);
+  --season-via: hsl(352 74% 50%);
+  --season-to: hsl(43 88% 38%);
+}
+.dark[data-palette="christmas"] {
+  --primary: 150 62% 36%;
+  --primary-foreground: 240 6% 10%;
+  --ring: 150 62% 36%;
+  --sidebar-primary: 150 62% 36%;
+  --sidebar-primary-foreground: 240 6% 10%;
+  --sidebar-ring: 150 62% 36%;
+  --season-glow: hsl(150 62% 36% / 0.20);
+  --season-via: hsl(352 74% 50%);
+  --season-to: hsl(43 88% 50%);
+}
+
+/* graduation */
+:root[data-palette="graduation"] {
+  --primary: 228 66% 34%;
+  --primary-foreground: 0 0% 100%;
+  --ring: 228 66% 34%;
+  --sidebar-primary: 228 66% 34%;
+  --sidebar-primary-foreground: 0 0% 100%;
+  --sidebar-ring: 228 66% 34%;
+  --season-glow: hsl(228 66% 34% / 0.14);
+  --season-via: hsl(43 88% 38%);
+  --season-to: hsl(32 82% 45%);
+}
+.dark[data-palette="graduation"] {
+  --primary: 228 66% 63%;
+  --primary-foreground: 240 6% 10%;
+  --ring: 228 66% 63%;
+  --sidebar-primary: 228 66% 63%;
+  --sidebar-primary-foreground: 240 6% 10%;
+  --sidebar-ring: 228 66% 63%;
+  --season-glow: hsl(228 66% 63% / 0.20);
+  --season-via: hsl(43 88% 50%);
+  --season-to: hsl(32 82% 50%);
+}
+
+/* labor */
+:root[data-palette="labor"] {
+  --primary: 42 92% 28%;
+  --primary-foreground: 0 0% 100%;
+  --ring: 42 92% 28%;
+  --sidebar-primary: 42 92% 28%;
+  --sidebar-primary-foreground: 0 0% 100%;
+  --sidebar-ring: 42 92% 28%;
+  --season-glow: hsl(42 92% 28% / 0.14);
+  --season-via: hsl(28 90% 47%);
+  --season-to: hsl(14 82% 50%);
+}
+.dark[data-palette="labor"] {
+  --primary: 42 92% 35%;
+  --primary-foreground: 240 6% 10%;
+  --ring: 42 92% 35%;
+  --sidebar-primary: 42 92% 35%;
+  --sidebar-primary-foreground: 240 6% 10%;
+  --sidebar-ring: 42 92% 35%;
+  --season-glow: hsl(42 92% 35% / 0.20);
+  --season-via: hsl(28 90% 50%);
+  --season-to: hsl(14 82% 50%);
+}
+
+/* independence */
+:root[data-palette="independence"] {
+  --primary: 222 84% 40%;
+  --primary-foreground: 0 0% 100%;
+  --ring: 222 84% 40%;
+  --sidebar-primary: 222 84% 40%;
+  --sidebar-primary-foreground: 0 0% 100%;
+  --sidebar-ring: 222 84% 40%;
+  --season-glow: hsl(222 84% 40% / 0.14);
+  --season-via: hsl(352 74% 50%);
+  --season-to: hsl(43 88% 38%);
+}
+.dark[data-palette="independence"] {
+  --primary: 222 84% 62%;
+  --primary-foreground: 240 6% 10%;
+  --ring: 222 84% 62%;
+  --sidebar-primary: 222 84% 62%;
+  --sidebar-primary-foreground: 240 6% 10%;
+  --sidebar-ring: 222 84% 62%;
+  --season-glow: hsl(222 84% 62% / 0.20);
+  --season-via: hsl(352 74% 50%);
+  --season-to: hsl(43 88% 50%);
+}
+
+/* halloween */
+:root[data-palette="halloween"] {
+  --primary: 276 64% 52%;
+  --primary-foreground: 0 0% 100%;
+  --ring: 276 64% 52%;
+  --sidebar-primary: 276 64% 52%;
+  --sidebar-primary-foreground: 0 0% 100%;
+  --sidebar-ring: 276 64% 52%;
+  --season-glow: hsl(276 64% 52% / 0.14);
+  --season-via: hsl(28 90% 47%);
+  --season-to: hsl(14 82% 50%);
+}
+.dark[data-palette="halloween"] {
+  --primary: 276 64% 62%;
+  --primary-foreground: 240 6% 10%;
+  --ring: 276 64% 62%;
+  --sidebar-primary: 276 64% 62%;
+  --sidebar-primary-foreground: 240 6% 10%;
+  --sidebar-ring: 276 64% 62%;
+  --season-glow: hsl(276 64% 62% / 0.20);
+  --season-via: hsl(28 90% 50%);
+  --season-to: hsl(14 82% 50%);
+}
+
+/* ============================================================================
+   DYNAMIC SEASONAL UI ELEMENTS
+   Active only when a season palette is set AND data-season-decor="on"
+   (respects both admin decor_enabled and the user's "Seasonal theme" toggle).
+   Destructive variants are intentionally untouched so Delete/Remove stays clear.
+   ============================================================================ */
+
+/* Primary buttons: subtle top sheen + seasonal hover glow */
+:root[data-palette][data-season-decor="on"] [data-slot="button"][data-variant="default"] {
+  box-shadow:
+    inset 0 1px 0 hsl(var(--primary-foreground) / 0.18),
+    0 2px 10px -4px var(--season-glow);
+}
+:root[data-palette][data-season-decor="on"] [data-slot="button"][data-variant="default"]:hover:not(:disabled) {
+  box-shadow:
+    inset 0 1px 0 hsl(var(--primary-foreground) / 0.24),
+    0 6px 18px -5px var(--season-glow);
+}
+
+/* Badges: crisp seasonal accent rim on default & secondary badges */
+:root[data-palette][data-season-decor="on"] [data-slot="badge"][data-variant="default"] {
+  border-color: color-mix(in oklab, var(--season-via) 38%, transparent);
+  box-shadow: 0 2px 8px -3px var(--season-glow);
+}
+:root[data-palette][data-season-decor="on"] [data-slot="badge"][data-variant="secondary"] {
+  border-color: color-mix(in oklab, hsl(var(--primary)) 22%, hsl(var(--border)));
+}
+
+/* Cards: subtle seasonal top-edge accent + soft seasonal elevation tint */
+:root[data-palette][data-season-decor="on"] [data-slot="card"] {
+  border-top-color: color-mix(in oklab, hsl(var(--primary)) 40%, hsl(var(--border)));
+  box-shadow:
+    0 1px 2px var(--season-glow),
+    0 8px 22px -16px var(--season-glow);
+}
+
+/* Messaging elements: own/other bubbles, date dividers, composer & send button */
+:root[data-palette][data-season-decor="on"] [data-slot="message-bubble-own"] {
+  box-shadow:
+    inset 0 1px 0 hsl(var(--primary-foreground) / 0.16),
+    0 4px 14px -6px var(--season-glow);
+}
+:root[data-palette][data-season-decor="on"] [data-slot="message-bubble-other"] {
+  border-color: color-mix(in oklab, hsl(var(--primary)) 18%, hsl(var(--border)));
+}
+:root[data-palette][data-season-decor="on"] [data-slot="message-date-divider"] {
+  border: 1px solid color-mix(in oklab, hsl(var(--primary)) 22%, transparent);
+  background-color: hsl(var(--primary) / 0.08);
+  color: hsl(var(--primary));
+}
+:root[data-palette][data-season-decor="on"] [data-slot="message-composer"]:focus-within {
+  box-shadow: 0 0 0 3px var(--season-glow);
+}
+:root[data-palette][data-season-decor="on"] [data-slot="message-send"]:not(:disabled) {
+  box-shadow:
+    inset 0 1px 0 hsl(var(--primary-foreground) / 0.2),
+    0 4px 14px -4px var(--season-glow);
+}

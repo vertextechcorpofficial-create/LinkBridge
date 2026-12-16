@@ -89,6 +89,28 @@ const COLLECTION_QUERY_FIELDS: Record<string, string[]> = {
     "applied_at",
     "status_updated_at",
   ],
+  vs_contact_messages: [
+    "id",
+    "status",
+    "deleted_at",
+  ],
+  vs_school_request: [
+    "school_request_id",
+    "request_status",
+    "matched_school_id",
+  ],
+  vs_course_request: [
+    "course_request_id",
+    "school_id",
+    "request_status",
+  ],
+  vs_gemini_requests: [
+    "id",
+    "provider",
+    "feature",
+    "status",
+    "created_at",
+  ],
 };
 
 const SUBSCRIBED_COLLECTIONS = [
@@ -98,7 +120,37 @@ const SUBSCRIBED_COLLECTIONS = [
   "vs_employer_notification",
   "vs_interview",
   "vs_job_application",
+  "vs_contact_messages",
+  "vs_school_request",
+  "vs_course_request",
+  "vs_gemini_requests",
 ];
+
+export const SSE_CONTACT_MESSAGE_FIELDS = [
+  "id",
+  "status",
+  "deleted_at",
+] as const;
+
+export const SSE_SCHOOL_REQUEST_FIELDS = [
+  "school_request_id",
+  "request_status",
+  "matched_school_id",
+] as const;
+
+export const SSE_COURSE_REQUEST_FIELDS = [
+  "course_request_id",
+  "school_id",
+  "request_status",
+] as const;
+
+export const SSE_GEMINI_REQUEST_FIELDS = [
+  "id",
+  "provider",
+  "feature",
+  "status",
+  "created_at",
+] as const;
 
 /**
  * The message fields the browser may receive over SSE — the same set the REST
@@ -230,6 +282,45 @@ export async function resolveUserCompanyIds(
   return [];
 }
 
+/**
+ * Active school ID assigned to a school-admin user. Mirrors
+ * `resolveExactSchoolAssignment` (returns null unless exactly one active row).
+ */
+export async function resolveUserSchoolId(
+  rawUserId: string | number
+): Promise<number | null> {
+  const userId = Number(rawUserId);
+  if (!Number.isSafeInteger(userId) || userId <= 0) return null;
+  try {
+    const raw =
+      process.env.DIRECTUS_URL ||
+      process.env.NEXT_PUBLIC_API_BASE_URL ||
+      "http://localhost:8055";
+    const base = raw.replace(/\/$/, "");
+    const token =
+      process.env.DIRECTUS_STATIC_TOKEN?.trim() ||
+      process.env.WEBSOCKET_ACCESS_TOKEN?.trim() ||
+      "";
+    const res = await fetch(
+      `${base}/items/vs_school_admin?filter[user_id][_eq]=${userId}&filter[is_active][_eq]=true&fields=school_id&limit=3`,
+      {
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+        cache: "no-store",
+      }
+    );
+    if (res.ok) {
+      const json = await res.json();
+      const rows = Array.isArray(json.data) ? (json.data as Record<string, unknown>[]) : [];
+      if (rows.length !== 1) return null;
+      const schoolId = Number(rows[0].school_id);
+      return Number.isSafeInteger(schoolId) && schoolId > 0 ? schoolId : null;
+    }
+  } catch (err) {
+    console.error("[DirectusRelay] Failed to resolve school id for userId", userId, err);
+  }
+  return null;
+}
+
 class DirectusWsRelay {
   private ws: WebSocket | null = null;
   private emitter = new EventEmitter();
@@ -329,14 +420,14 @@ class DirectusWsRelay {
 
           if (msg.type === "auth") {
             if (msg.status === "ok") {
+              if (this.isConnected) return;
               this.isConnected = true;
               // Reset the backoff only once authentication is confirmed: an
               // open-but-rejected socket used to restart it at the 2s floor and
               // hammer Directus forever.
               this.retryCount = 0;
-              this.setState("connected", "authenticated");
               console.log("[DirectusRelay] ✅ Authenticated with Directus WebSocket.");
-              this.subscribeAll();
+              await this.subscribeAll(ws);
             } else {
               // Directus answers the failed handshake and leaves the socket up.
               // Without closing it here the relay wedged: no events, no reconnect
@@ -351,7 +442,9 @@ class DirectusWsRelay {
             return;
           }
 
-          if (msg.type === "subscription" && msg.data) {
+          // REST supplies the initial view. A subscription snapshot is not a
+          // fresh change and must not trigger another round of portal reads.
+          if (msg.type === "subscription" && msg.event !== "init" && msg.data) {
             let collection = msg.collection || "";
             if (!collection && msg.uid) {
               collection = msg.uid
@@ -487,15 +580,15 @@ class DirectusWsRelay {
     this.emitter.removeAllListeners();
   }
 
-  public subscribeAll() {
-    if (!this.ws || this.ws.readyState !== WebSocket.OPEN) return;
-
-    SUBSCRIBED_COLLECTIONS.forEach((collection) => {
+  private async subscribeAll(ws: WebSocket) {
+    // Each registration can cause a Directus read. Send message subscriptions
+    // first, then space out the other pairs so startup does not issue 20 at once.
+    for (const [index, collection] of SUBSCRIBED_COLLECTIONS.entries()) {
+      if (index > 0) await new Promise((resolve) => setTimeout(resolve, 100));
+      if (this.ws !== ws || ws.readyState !== WebSocket.OPEN || !this.isConnected) return;
       const fields = COLLECTION_QUERY_FIELDS[collection] || ["id"];
-      const events = ["create", "update"];
-
-      events.forEach((event) => {
-        this.ws?.send(
+      for (const event of ["create", "update"]) {
+        ws.send(
           JSON.stringify({
             type: "subscribe",
             collection,
@@ -504,8 +597,9 @@ class DirectusWsRelay {
             uid: `sub_${collection}_${event}`,
           })
         );
-      });
-    });
+      }
+    }
+    this.setState("connected", "authenticated and subscribed");
     console.log("[DirectusRelay] 📡 Subscriptions registered for all target collections.");
   }
 }
@@ -531,6 +625,7 @@ if (process.env.NODE_ENV !== "production") {
 }
 
 export function ensureDirectusRelayStarted() {
+  // Each authenticated socket registers once, including after a reconnect.
+  // Opening another browser stream only attaches a listener to that relay.
   directusWsRelay.start();
-  directusWsRelay.subscribeAll();
 }

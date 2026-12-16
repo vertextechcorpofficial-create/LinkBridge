@@ -1,6 +1,11 @@
 // src/app/api/vos-admin/ai-config/route.ts
 import { NextRequest, NextResponse } from "next/server";
-import { authenticateRequest } from "@/lib/authenticated-session";
+import {
+  authenticateRequest,
+  isAdministratorSession,
+} from "@/lib/authenticated-session";
+import { safeErrorMessage } from "@/lib/api-error";
+import { createAuditRecordStrictRepo } from "@/modules/vos-admin/audit-trail";
 import {
   getAiSystemConfig,
   saveProviderConfig,
@@ -20,15 +25,14 @@ async function authorizeAdmin(req: NextRequest) {
   const session = await authenticateRequest(req);
   if (!session) {
     return {
-      authorized: false,
+      authorized: false as const,
       response: NextResponse.json({ error: "Unauthorized." }, { status: 401 }),
     };
   }
 
-  const roleName = (session.roleName || "").toUpperCase();
-  if (session.roleId !== 3 && roleName !== "ADMIN") {
+  if (!isAdministratorSession(session)) {
     return {
-      authorized: false,
+      authorized: false as const,
       response: NextResponse.json(
         { error: "Forbidden: Restricted to administrators." },
         { status: 403 }
@@ -36,7 +40,34 @@ async function authorizeAdmin(req: NextRequest) {
     };
   }
 
-  return { authorized: true, session };
+  return { authorized: true as const, session, adminId: Number(session.userId) };
+}
+
+async function logAiConfigAudit(params: {
+  adminId: number;
+  eventType: string;
+  resourceId: string;
+  reason: string;
+  newValues?: Record<string, unknown>;
+}): Promise<string | null> {
+  try {
+    await createAuditRecordStrictRepo({
+      event_type: params.eventType,
+      event_category: "ADMIN",
+      action: "CONFIG_CHANGE",
+      status: "SUCCESS",
+      actor_type: "ADMIN",
+      actor_user_id: Number.isSafeInteger(params.adminId) ? params.adminId : null,
+      resource_type: "AI_CONFIG",
+      resource_id: params.resourceId,
+      reason: params.reason,
+      new_values: params.newValues ?? null,
+    });
+    return null;
+  } catch (err) {
+    console.error(`[ai-config] Audit log failed (${params.eventType}):`, err);
+    return "Changes were saved, but the audit trail entry could not be written.";
+  }
 }
 
 const OFFICIAL_PROVIDER_DOMAINS: Partial<Record<AiProviderId, string[]>> = {
@@ -124,7 +155,7 @@ export async function GET(req: NextRequest) {
     return NextResponse.json(config);
   } catch (err) {
     return NextResponse.json(
-      { error: "Failed to load AI system configuration.", details: String(err) },
+      { error: safeErrorMessage(err, "Failed to load AI system configuration.") },
       { status: 500 }
     );
   }
@@ -162,8 +193,25 @@ export async function POST(req: NextRequest) {
           );
         }
 
+        const auditWarning = await logAiConfigAudit({
+          adminId: auth.adminId,
+          eventType: "AI_PROVIDER_CONFIG_UPDATED",
+          resourceId: String(providerId),
+          reason: `Updated AI provider configuration for ${providerId}`,
+          newValues: {
+            providerId,
+            baseUrl: urlValidation.cleanUrl || baseUrl || null,
+            isActive: Boolean(isActive),
+            apiKeyRotated: Boolean(apiKey && String(apiKey).trim()),
+          },
+        });
+
         const updated = getAiSystemConfig(true);
-        return NextResponse.json({ success: true, config: updated });
+        return NextResponse.json({
+          success: true,
+          config: updated,
+          ...(auditWarning ? { warnings: [auditWarning] } : {}),
+        });
       }
 
       case "test_provider": {
@@ -265,8 +313,24 @@ export async function POST(req: NextRequest) {
             { status: 500 }
           );
         }
+        const auditWarning = await logAiConfigAudit({
+          adminId: auth.adminId,
+          eventType: "AI_MODEL_REGISTERED",
+          resourceId: String(model.id),
+          reason: `Registered or updated AI model ${model.id}`,
+          newValues: {
+            id: model.id,
+            provider: model.provider,
+            isActive: Boolean(model.isActive),
+          },
+        });
+
         const updated = getAiSystemConfig(true);
-        return NextResponse.json({ success: true, config: updated });
+        return NextResponse.json({
+          success: true,
+          config: updated,
+          ...(auditWarning ? { warnings: [auditWarning] } : {}),
+        });
       }
 
       case "save_routing": {
@@ -289,8 +353,24 @@ export async function POST(req: NextRequest) {
           );
         }
 
+        const auditWarning = await logAiConfigAudit({
+          adminId: auth.adminId,
+          eventType: "AI_ROUTING_CONFIG_UPDATED",
+          resourceId: "workload_routing",
+          reason: "Updated AI workload routing and failover settings",
+          newValues: {
+            workloadCount: workloadRouting ? Object.keys(workloadRouting).length : 0,
+            globalFailoverEnabled,
+            localAiOnlyMode,
+          },
+        });
+
         const updated = getAiSystemConfig(true);
-        return NextResponse.json({ success: true, config: updated });
+        return NextResponse.json({
+          success: true,
+          config: updated,
+          ...(auditWarning ? { warnings: [auditWarning] } : {}),
+        });
       }
 
       default:
@@ -298,7 +378,7 @@ export async function POST(req: NextRequest) {
     }
   } catch (err) {
     return NextResponse.json(
-      { error: "Internal server error.", details: String(err) },
+      { error: safeErrorMessage(err, "Internal server error.") },
       { status: 500 }
     );
   }

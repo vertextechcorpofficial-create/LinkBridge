@@ -651,7 +651,7 @@ function auditTimestamp(value: string): string {
   return naive ? `${naive[1]}T${naive[2]}+08:00` : value;
 }
 
-async function insertAuditRecord(payload: Partial<AuditRecord>): Promise<void> {
+async function insertAuditRecord(payload: Partial<AuditRecord>, requireWrite = false): Promise<void> {
   if (!DIRECTUS_BASE) throw new Error("Audit trail base URL is not configured.");
 
   // Check category and action toggle settings before inserting log
@@ -662,11 +662,13 @@ async function insertAuditRecord(payload: Partial<AuditRecord>): Promise<void> {
 
     // 1. Check category master toggle
     if (config.categories && config.categories[cat] === false) {
+      if (requireWrite) throw new Error("Audit category disabled.");
       return;
     }
 
     // 2. Check individual action toggle
     if (act && config.actions && config.actions[cat] && config.actions[cat][act] === false) {
+      if (requireWrite) throw new Error("Audit action disabled.");
       return;
     }
   }
@@ -706,7 +708,10 @@ export async function createAuditRecordRepo(payload: Partial<AuditRecord>): Prom
  * rejects when the row was not stored, so the caller can say the action went
  * unrecorded instead of implying it was logged.
  */
-export async function createAuditRecordStrictRepo(payload: Partial<AuditRecord>): Promise<void> {
-  await insertAuditRecord(payload);
+export async function createAuditRecordStrictRepo(
+  payload: Partial<AuditRecord>,
+  options?: { requireWrite: boolean }
+): Promise<void> {
+  await insertAuditRecord(payload, options?.requireWrite);
 }
 

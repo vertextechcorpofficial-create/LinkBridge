@@ -23,7 +23,7 @@ export function NotificationBell() {
         {/* Animated Unread Badge */}
         <span
           className={cn(
-            "absolute top-1 right-1 h-4 min-w-4 px-1 flex items-center justify-center rounded-full bg-rose-500 text-[9px] font-bold text-white shadow-xs transition-all duration-300 ease-out origin-center pointer-events-none",
+            "absolute -top-0.5 -right-0.5 h-4 min-w-4 px-1 flex items-center justify-center rounded-full bg-rose-500 text-[9px] font-bold text-white ring-2 ring-background shadow-xs transition-all duration-300 ease-out origin-center pointer-events-none",
             unreadCount > 0
               ? "scale-100 opacity-100"
               : "scale-0 opacity-0"

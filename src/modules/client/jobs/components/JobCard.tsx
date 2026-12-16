@@ -288,7 +288,7 @@ export default function JobCard({
                           disabled={!hasApplicants}
                           title={
                             hasApplicants
-                              ? undefined
+                              ? `${activeApplicants} active in pipeline (${totalApplicants} total)`
                               : "No applicants yet for this posting"
                           }
                           className={cn(
@@ -305,9 +305,15 @@ export default function JobCard({
                               "ml-0.5 px-1.5 py-0.2 rounded-full text-xs md:text-[10px] font-bold",
                               hasApplicants ? "bg-primary/10 text-primary" : "bg-muted text-muted-foreground"
                             )}
-                            title={hasApplicants ? `${totalApplicants} total including rejected and hired` : undefined}
+                            title={
+                              hasApplicants
+                                ? `${activeApplicants} active in pipeline out of ${totalApplicants} total`
+                                : undefined
+                            }
                           >
-                            {activeApplicants}
+                            {activeApplicants !== totalApplicants
+                              ? `${activeApplicants} active`
+                              : activeApplicants}
                           </span>
                           {hasApplicants && (
                             <ChevronRight className="h-3 w-3 text-muted-foreground/60 group-hover:text-primary group-hover:translate-x-0.5 transition-all" />

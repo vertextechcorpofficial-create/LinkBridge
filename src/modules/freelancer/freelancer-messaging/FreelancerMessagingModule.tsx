@@ -168,7 +168,7 @@ export default function FreelancerMessagingModule({ currentUserId }: Props) {
   }, [clearMessages]);
 
   return (
-    <div className="space-y-4 md:space-y-6 freelancer-page-transition max-md:flex max-md:h-[calc(100dvh-88px)] max-md:min-h-0 max-md:flex-col sm:max-md:h-[calc(100dvh-128px)]">
+    <div className="freelancer-page-transition h-full min-h-0">
       <style>{`
         @keyframes page-entry {
           from { opacity: 0; transform: translateY(8px); }
@@ -179,15 +179,13 @@ export default function FreelancerMessagingModule({ currentUserId }: Props) {
         }
       `}</style>
 
-
-
       {/* Main Layout */}
-      <div className="rounded-2xl border border-border/80 bg-card text-card-foreground overflow-hidden shadow-sm max-md:flex max-md:min-h-0 max-md:flex-1 max-md:flex-col">
-        <div className="flex h-[calc(100dvh-170px)] min-h-[550px] w-full min-w-0 overflow-hidden max-md:flex-1 max-md:min-h-0 max-md:min-w-0">
+      <div className="relative h-full overflow-hidden rounded-2xl border border-border/80 bg-card text-card-foreground shadow-sm">
+        <div className="@container/inbox flex h-full w-full min-w-0 overflow-hidden">
           <div
             className={cn(
-              "w-full sm:w-80 lg:w-96 shrink-0 flex flex-col",
-              mobileShowChat ? "hidden sm:flex" : "flex"
+              "h-full min-h-0 w-full shrink-0 flex-col overflow-hidden @min-[44rem]/inbox:w-80 @min-[54rem]/inbox:w-96",
+              mobileShowChat ? "hidden @min-[44rem]/inbox:flex" : "flex"
             )}
           >
             <ConversationList
@@ -207,8 +205,8 @@ export default function FreelancerMessagingModule({ currentUserId }: Props) {
 
           <div
             className={cn(
-              "flex-1 min-w-0 h-full flex flex-col overflow-hidden",
-              mobileShowChat ? "flex" : "hidden sm:flex"
+              "flex-1 min-w-0 h-full flex-col overflow-hidden",
+              mobileShowChat ? "flex" : "hidden @min-[44rem]/inbox:flex"
             )}
           >
             {activeConversation ? (

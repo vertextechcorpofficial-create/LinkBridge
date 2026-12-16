@@ -1,7 +1,7 @@
 // src/modules/client/dashboard/components/ActionRequiredCard.tsx
 "use client";
 
-import React, { useMemo, useCallback } from "react";
+import React, { useCallback } from "react";
 import { ActionRequiredItem } from "../types";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -21,36 +21,8 @@ interface ActionRequiredCardProps {
   initialActions?: ActionRequiredItem[];
 }
 
-export default function ActionRequiredCard({ initialActions = [] }: ActionRequiredCardProps) {
+export default function ActionRequiredCard({ initialActions: actions = [] }: ActionRequiredCardProps) {
   const router = useRouter();
-
-  // Seed sample priority actionable items if backend returns empty or limited actions
-  const actions: ActionRequiredItem[] = useMemo(() => {
-    return initialActions.length > 0
-      ? initialActions
-      : [
-          {
-            id: "act-app-1",
-            type: "unreviewed_applicants",
-            title: "7 new applicants need review",
-            description: "Highest volume in: Senior Frontend Engineer",
-            actionUrl: "/linkbridge/client/applicants?status=APPLIED",
-            actionLabel: "Review Applicants",
-            severity: "warning",
-            dismissible: false,
-          },
-          {
-            id: "act-int-2",
-            type: "interview_outcome_pending",
-            title: "1 interview outcome pending",
-            description: "Requires completion or attendance status: David Chen",
-            actionUrl: "/linkbridge/client/interviews?tab=awaiting_outcome",
-            actionLabel: "Mark Outcome",
-            severity: "urgent",
-            dismissible: false,
-          },
-        ];
-  }, [initialActions]);
 
   // Quick schedule action
   const handleSchedule = useCallback((item: ActionRequiredItem, e: React.MouseEvent) => {

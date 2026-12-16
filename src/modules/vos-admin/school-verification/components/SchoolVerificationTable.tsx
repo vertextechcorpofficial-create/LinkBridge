@@ -106,31 +106,31 @@ export const SchoolVerificationTable: React.FC<SchoolVerificationTableProps> = (
       initial={{ opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.3, delay: 0.2 }}
-      className="rounded-xl border border-border bg-card shadow-xs transition-all w-full overflow-hidden flex flex-col"
+      className="rounded-xl border border-border bg-card shadow-xs transition-all w-full min-w-0 overflow-hidden flex flex-col"
     >
       <div className="max-h-[560px] overflow-auto w-full relative">
-        <Table className="min-w-[1100px] w-full border-collapse">
+        <Table className="w-full border-collapse">
           <TableHeader className="sticky top-0 z-10 bg-muted/90 backdrop-blur-md shadow-xs">
             <TableRow className="bg-muted/80 hover:bg-muted/80 border-b border-border">
-              <TableHead className="py-3.5 pl-6 pr-4 text-xs font-bold tracking-wider text-muted-foreground uppercase min-w-[240px]">
+              <TableHead className="py-3 pl-4 pr-3 text-xs font-bold tracking-wider text-muted-foreground uppercase">
                 School Details
               </TableHead>
-              <TableHead className="py-3.5 px-4 text-xs font-bold tracking-wider text-muted-foreground uppercase min-w-[180px]">
+              <TableHead className="py-3 px-3 text-xs font-bold tracking-wider text-muted-foreground uppercase">
                 Location
               </TableHead>
-              <TableHead className="py-3.5 px-4 text-xs font-bold tracking-wider text-muted-foreground uppercase min-w-[180px]">
+              <TableHead className="py-3 px-3 text-xs font-bold tracking-wider text-muted-foreground uppercase">
                 Administrator
               </TableHead>
-              <TableHead className="py-3.5 px-4 text-xs font-bold tracking-wider text-muted-foreground uppercase min-w-[140px]">
+              <TableHead className="py-3 px-3 text-xs font-bold tracking-wider text-muted-foreground uppercase">
                 Documents
               </TableHead>
-              <TableHead className="py-3.5 px-4 text-xs font-bold tracking-wider text-muted-foreground uppercase min-w-[140px]">
+              <TableHead className="py-3 px-3 text-xs font-bold tracking-wider text-muted-foreground uppercase">
                 Submitted
               </TableHead>
-              <TableHead className="py-3.5 px-4 text-xs font-bold tracking-wider text-muted-foreground uppercase min-w-[160px]">
-                Verification Status
+              <TableHead className="py-3 px-3 text-xs font-bold tracking-wider text-muted-foreground uppercase">
+                Status
               </TableHead>
-              <TableHead className="py-3.5 pr-6 pl-4 text-right text-xs font-bold tracking-wider text-muted-foreground uppercase min-w-[130px]">
+              <TableHead className="py-3 pr-4 pl-3 text-right text-xs font-bold tracking-wider text-muted-foreground uppercase">
                 Action
               </TableHead>
             </TableRow>
@@ -326,6 +326,7 @@ export const SchoolVerificationTable: React.FC<SchoolVerificationTableProps> = (
             size="sm"
             onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
             disabled={validPage <= 1}
+            aria-label="Previous page"
             className="h-7 w-7 p-0 rounded-lg"
           >
             <ChevronLeft className="h-4 w-4" />
@@ -335,6 +336,7 @@ export const SchoolVerificationTable: React.FC<SchoolVerificationTableProps> = (
             size="sm"
             onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
             disabled={validPage >= totalPages}
+            aria-label="Next page"
             className="h-7 w-7 p-0 rounded-lg"
           >
             <ChevronRight className="h-4 w-4" />

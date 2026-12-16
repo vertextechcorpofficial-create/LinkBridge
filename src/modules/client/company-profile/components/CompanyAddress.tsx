@@ -1,4 +1,3 @@
-/* eslint-disable react-hooks/set-state-in-effect */
 // src/modules/client/company-profile/components/CompanyAddress.tsx
 "use client";
 
@@ -34,10 +33,12 @@ export default function CompanyAddress({
 
   // Load Provinces on mount
   useEffect(() => {
+    let cancelled = false;
     async function loadProvinces() {
       setLoadingProvinces(true);
       try {
         const pList = await fetchProvinces();
+        if (cancelled) return;
         setProvinces(pList);
 
         if (data.company_province) {
@@ -49,26 +50,28 @@ export default function CompanyAddress({
           }
         }
       } catch (err) {
-        console.error("Failed to load provinces", err);
+        if (!cancelled) console.error("Failed to load provinces", err);
       } finally {
-        setLoadingProvinces(false);
+        if (!cancelled) setLoadingProvinces(false);
       }
     }
     loadProvinces();
+    return () => {
+      cancelled = true;
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // Load Cities when selectedProvinceCode changes
   useEffect(() => {
-    if (!selectedProvinceCode) {
-      setCities([]);
-      return;
-    }
+    if (!selectedProvinceCode) return;
 
+    let cancelled = false;
     async function loadCities() {
       setLoadingCities(true);
       try {
         const cList = await fetchCities(selectedProvinceCode);
+        if (cancelled) return;
         setCities(cList);
 
         if (data.company_city) {
@@ -80,40 +83,45 @@ export default function CompanyAddress({
           }
         }
       } catch (err) {
-        console.error("Failed to load cities", err);
+        if (!cancelled) console.error("Failed to load cities", err);
       } finally {
-        setLoadingCities(false);
+        if (!cancelled) setLoadingCities(false);
       }
     }
     loadCities();
+    return () => {
+      cancelled = true;
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedProvinceCode]);
 
   // Load Barangays when selectedCityCode changes
   useEffect(() => {
-    if (!selectedCityCode) {
-      setBarangays([]);
-      return;
-    }
+    if (!selectedCityCode) return;
 
+    let cancelled = false;
     async function loadBarangays() {
       setLoadingBarangays(true);
       try {
         const bList = await fetchBarangays(selectedCityCode);
-        setBarangays(bList);
+        if (!cancelled) setBarangays(bList);
       } catch (err) {
-        console.error("Failed to load barangays", err);
+        if (!cancelled) console.error("Failed to load barangays", err);
       } finally {
-        setLoadingBarangays(false);
+        if (!cancelled) setLoadingBarangays(false);
       }
     }
     loadBarangays();
+    return () => {
+      cancelled = true;
+    };
   }, [selectedCityCode]);
 
   const handleProvinceChange = (provinceCode: string) => {
     const selectedProvince = provinces.find((p) => p.code === provinceCode);
     setSelectedProvinceCode(provinceCode);
     setSelectedCityCode("");
+    setCities([]);
     setBarangays([]);
 
     onChange("company_province", selectedProvince ? selectedProvince.name : "");
@@ -124,6 +132,7 @@ export default function CompanyAddress({
   const handleCityChange = (cityCode: string) => {
     const selectedCity = cities.find((c) => c.code === cityCode);
     setSelectedCityCode(cityCode);
+    setBarangays([]);
 
     onChange("company_city", selectedCity ? selectedCity.name : "");
     onChange("company_brgy", "");

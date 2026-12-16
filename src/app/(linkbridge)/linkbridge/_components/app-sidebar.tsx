@@ -1,4 +1,3 @@
-/* eslint-disable react-hooks/set-state-in-effect */
 "use client";
 
 import * as React from "react";
@@ -9,6 +8,7 @@ import {
     Bell,
     Settings2,
     MessageSquare,
+    Flag,
     HelpCircle,
 } from "lucide-react";
 
@@ -24,7 +24,7 @@ import {
 } from "@/components/ui/sidebar";
 import { usePathname, useSearchParams } from "next/navigation";
 import { DashboardSidebar, type SidebarConfig } from "@/components/shared/layout/DashboardSidebar";
-import { LayoutDashboard, Briefcase, FileText, User, CalendarDays, GraduationCap, ClipboardCheck, LogOut, ShieldCheck, Building2, Building, Share2, ShieldAlert, Search, Cpu, Target, TrendingUp, GitFork } from "lucide-react";
+import { LayoutDashboard, Briefcase, FileText, User, CalendarDays, GraduationCap, ClipboardCheck, LogOut, ShieldCheck, Building2, Building, Share2, ShieldAlert, Search, Cpu, Target, TrendingUp, GitFork, Layers, Palette } from "lucide-react";
 import { useUserProfile } from "@/components/shared/providers/UserProfileProvider";
 
 // Module scope keeps `config.navItems` reference-stable; defined inside the
@@ -106,14 +106,17 @@ const ADMIN_SIDEBAR_CONFIG: SidebarConfig = {
         { label: "Dashboard", href: "/linkbridge/admin", icon: LayoutDashboard, group: "Overview" },
         { label: "Request Management", href: "/linkbridge/admin/requests", icon: ClipboardCheck, group: "Management" },
         { label: "Contact Messages", href: "/linkbridge/admin/contact-messages", icon: MessageSquare },
+        { label: "Reports & Moderation", href: "/linkbridge/admin/reports", icon: Flag },
         { label: "User Management", href: "/linkbridge/admin/users", icon: Users },
         { label: "Account Status", href: "/linkbridge/admin/account-status", icon: ShieldAlert },
         { label: "Career Advice", href: "/linkbridge/admin/career-articles", icon: FileText, group: "Content" },
+        { label: "Landing Pages", href: "/linkbridge/admin/landing-content", icon: Layers },
+        { label: "Seasonal Themes", href: "/linkbridge/admin/seasonal-themes", icon: Palette },
         { label: "Platform Company", href: "/linkbridge/admin/platform-company", icon: Building },
         { label: "Company Verification", href: "/linkbridge/admin/company-verification", icon: Building2, group: "Verification" },
-        { label: "School Verification", href: "/linkbridge/admin/school-verification", icon: GraduationCap },
+        { label: "School Verification", href: "/linkbridge/admin/school-verification", icon: GraduationCap, matchPaths: ["/linkbridge/admin/schools"] },
         { label: "Role Matching", href: "/linkbridge/admin/job-roles", icon: Target, group: "System" },
-        { label: "Gemini Monitoring", href: "/linkbridge/admin/gemini-monitoring", icon: Cpu },
+        { label: "Gemini Monitoring", href: "/linkbridge/admin/gemini-monitoring", icon: Cpu, matchPaths: ["/linkbridge/admin/ai-config"] },
         { label: "Audit Trail", href: "/linkbridge/admin/audit-trail", icon: ShieldCheck },
         { label: "Configuration", href: "/linkbridge/admin/settings", icon: Settings2 },
     ],
@@ -122,14 +125,17 @@ const ADMIN_SIDEBAR_CONFIG: SidebarConfig = {
     ],
 };
 
+const emptySubscribe = () => () => {};
+
 export function AppSidebar({
     className,
     ...props
 }: React.ComponentProps<typeof Sidebar>) {
-    const [mounted, setMounted] = React.useState(false);
-    React.useEffect(() => {
-        setMounted(true);
-    }, []);
+    const mounted = React.useSyncExternalStore(
+        emptySubscribe,
+        () => true,
+        () => false
+    );
 
     const pathname = usePathname();
     const searchParams = useSearchParams();

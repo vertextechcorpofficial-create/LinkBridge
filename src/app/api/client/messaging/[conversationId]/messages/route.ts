@@ -1,12 +1,13 @@
 import { NextRequest } from "next/server";
 import { checkRestrictionState, checkCompanyVerificationStatus } from "@/lib/status-validator";
 import { getPHTimeString } from "@/lib/utils";
-import { encryptMessage, safeDecryptMessage } from "@/lib/message-encryption";
+import { encryptMessage, safeDecryptMessage, shouldEncryptMessageContent } from "@/lib/message-encryption";
 
 import { authenticateRequest, isClientSession } from "@/lib/authenticated-session";
 import { safeErrorMessage } from "@/lib/api-error";
 import { pageParams } from "@/lib/server/paging";
 import { json, toId } from "@/lib/server/route";
+import { emitReadReceipts } from "@/lib/realtime/read-receipt-bus";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -118,6 +119,7 @@ export async function GET(
     );
     const allAttachmentMessageIds = Array.from(new Set([...messageIds, ...replyIds]));
     const attachmentsMap = new Map<number, Record<string, unknown>[]>();
+    const readByOtherMap = new Map<number, string>();
 
     if (allAttachmentMessageIds.length > 0) {
       // No cap: a 100-message page at 10 files each is 1000 rows, and a short
@@ -143,6 +145,30 @@ export async function GET(
           const mid = att.message_id as number;
           if (!attachmentsMap.has(mid)) attachmentsMap.set(mid, []);
           attachmentsMap.get(mid)!.push(att);
+        }
+      }
+
+      // Fetch read receipts from the other participant for our own messages (for "Seen" indicator)
+      const otherPartyId =
+        Number(conv.client_id) === userId ? Number(conv.freelancer_id) : Number(conv.client_id);
+      const ownMessageIds = messages
+        .filter((m) => Number(m.sender_id) === userId)
+        .map((m) => m.message_id as number);
+
+      if (ownMessageIds.length > 0 && otherPartyId > 0) {
+        const otherReadRes = await fetch(
+          `${DIRECTUS_BASE}/items/vs_message_read?filter[message_id][_in]=${ownMessageIds.join(",")}&filter[user_id][_eq]=${otherPartyId}&fields=message_id,read_at&limit=-1`,
+          { headers: getHeaders(), cache: "no-store" }
+        ).catch(() => null);
+        if (otherReadRes?.ok) {
+          const otherReadJson = (await otherReadRes.json().catch(() => null)) as {
+            data?: Array<{ message_id?: number; read_at?: string | null }>;
+          } | null;
+          for (const row of otherReadJson?.data ?? []) {
+            if (typeof row.message_id === "number" && row.read_at) {
+              readByOtherMap.set(row.message_id, row.read_at);
+            }
+          }
         }
       }
 
@@ -187,7 +213,18 @@ export async function GET(
               console.error("Mark read error:", e);
               return null;
             });
-            if (markRes && !markRes.ok) {
+            if (markRes?.ok) {
+              emitReadReceipts(
+                toMarkIds.map((mid) => ({
+                  conversation_id: convId,
+                  client_id: Number(conv.client_id),
+                  freelancer_id: Number(conv.freelancer_id),
+                  message_id: mid,
+                  user_id: userId,
+                  read_at: nowPH,
+                }))
+              );
+            } else if (markRes && !markRes.ok) {
               console.error(`Mark read failed: ${markRes.status}`);
             }
             if (markRes === null || !markRes.ok) {
@@ -699,7 +736,7 @@ export async function GET(
 
           for (const rm of replyItems) {
             const isRemoved = Boolean(rm.is_deleted);
-            const dec = isRemoved ? null : safeDecryptMessage(rm.message_content as string | null);
+            const dec = isRemoved ? null : safeDecryptMessage(rm.message_content as string | null, convId);
             const sId = rm.sender_id as number;
             const resolvedName = userNamesMap.get(sId);
             const sName =
@@ -766,7 +803,7 @@ export async function GET(
     // Enrich messages with attachments, system_message, system_card_data, reactions, and reply_to
     // Reverse array so messages returned are in chronological order (oldest -> newest)
     const enriched = messages.map((msg) => {
-      let content = safeDecryptMessage(msg.message_content as string | null | undefined);
+      let content = safeDecryptMessage(msg.message_content as string | null | undefined, convId);
       if (msg.is_deleted) {
         content = null;
       }
@@ -812,6 +849,7 @@ export async function GET(
         is_pinned: isPinnedForUser,
         pinned_at: (msg.pinned_at as string) ?? null,
         pinned_by: (msg.pinned_by as number) ?? null,
+        read_by_other_at: readByOtherMap.get(msg.message_id as number) ?? null,
       };
     }).reverse();
 
@@ -927,13 +965,9 @@ export async function POST(
 
     const nowPH = getPHTimeString();
 
-    const shouldEncrypt =
-      typeof body.message_content === "string" &&
-      body.message_content.length > 0 &&
-      (body.message_type ?? "TEXT") === "TEXT";
-
-    const contentToStore = shouldEncrypt
-      ? encryptMessage(body.message_content)
+    const messageType = body.message_type ?? "TEXT";
+    const contentToStore = shouldEncryptMessageContent(messageType, body.message_content)
+      ? encryptMessage(body.message_content, convId)
       : body.message_content ?? null;
 
     const messageInsertBody: Record<string, unknown> = {
@@ -1055,7 +1089,7 @@ export async function POST(
           const pMsgJson = await pMsgRes.json();
           const pMsg = Array.isArray(pMsgJson.data) ? pMsgJson.data[0] : pMsgJson.data;
           if (pMsg) {
-            const dec = safeDecryptMessage(pMsg.message_content as string | null);
+            const dec = safeDecryptMessage(pMsg.message_content as string | null, convId);
             const pAttJson = pAttRes.ok ? await pAttRes.json().catch(() => null) : null;
             const pAtts = Array.isArray(pAttJson?.data) ? pAttJson.data : [];
             const firstAtt = pAtts[0] as { file_name?: string } | undefined;
@@ -1081,7 +1115,7 @@ export async function POST(
       {
         message: {
           ...newMessage,
-          message_content: safeDecryptMessage(newMessage?.message_content),
+          message_content: safeDecryptMessage(newMessage?.message_content, convId),
           attachments,
           reply_to_message_id: body.reply_to_message_id ? Number(body.reply_to_message_id) : null,
           reply_to: replyToObj,

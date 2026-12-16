@@ -12,12 +12,14 @@ import {
   UserCheck,
   Briefcase,
   Building2,
+  GraduationCap,
   Check,
   Loader2,
 } from "lucide-react";
 import Link from "next/link";
 import { toast } from "sonner";
 
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -32,6 +34,14 @@ import { SlideUp, HoverScale, StaggerContainer, StaggerChild } from "@/component
 import { useAuthSession } from "@/hooks/useAuthSession";
 import { usePrimaryPlatformCompany } from "@/hooks/usePrimaryPlatformCompany";
 import type { PlatformCompany } from "@/modules/vos-admin/platform-company/types/platformCompany.types";
+import {
+  DEFAULT_PAGE_SECTIONS,
+  DEFAULT_PUBLIC_FAQS,
+} from "@/modules/public/landing-content/defaults";
+import type {
+  PublicFaqRecord,
+  PublicPageSectionRecord,
+} from "@/modules/public/landing-content/types";
 
 // ==========================================
 // CONSTANTS
@@ -47,17 +57,6 @@ const EMPLOYER_PORTAL_FALLBACK = "/linkbridge/client/dashboard";
 
 // Keep in sync with the server-side validation / database limits.
 const LIMITS = { name: 100, email: 254, company: 150, subject: 150, message: 5000 } as const;
-
-const FAQS = [
-  {
-    q: "How quickly do you respond?",
-    a: "Our team typically responds within one business day. For urgent matters, please call us directly.",
-  },
-  {
-    q: "Can I post a job as a company?",
-    a: "Yes! Reach out to our employer team or create a company account to start posting jobs immediately.",
-  },
-];
 
 type ContactFormData = {
   name: string;
@@ -122,17 +121,32 @@ function FieldError({ id, message }: { id: string; message?: string }) {
 // COMPONENT
 // ==========================================
 
-export interface ContactProps {
-  initialCompany?: PlatformCompany | null;
+export interface ContactQuickIntent {
+  roleKey: "employee" | "employer" | "school";
+  label: string;
+  desc: string;
+  prefillSubject: string;
 }
 
-export default function Contact({ initialCompany = null }: ContactProps) {
+export interface ContactProps {
+  initialCompany?: PlatformCompany | null;
+  heroSection?: PublicPageSectionRecord | null;
+  ctaSection?: PublicPageSectionRecord | null;
+  dbFaqs?: PublicFaqRecord[];
+}
+
+export default function Contact({
+  initialCompany = null,
+  heroSection = null,
+  ctaSection = null,
+  dbFaqs,
+}: ContactProps) {
   const session = useAuthSession();
   const { company: clientCompany } = usePrimaryPlatformCompany();
   const company = initialCompany ?? clientCompany;
 
-  const email = company?.support_email || company?.company_email || "vertextechcorpofficial@gmail.com";
-  // No fake fallback: if the platform company has no contact number, the Mobile card is hidden.
+  // No hardcoded contact fallbacks: cards render only for fields configured in vs_platform_company
+  const email = company?.support_email || company?.company_email || "";
   const mobile = company?.company_contact || "";
 
   const addressParts = [
@@ -141,9 +155,8 @@ export default function Contact({ initialCompany = null }: ContactProps) {
     company?.company_city,
     company?.company_province,
   ].filter(Boolean);
-  const officeAddress = addressParts.join(", ") || "Gonzales Street, Bonuan Boquig, Dagupan City, Philippines";
-   
-  const mapUrl = company?.map_embed_url || "https://www.google.com/maps/place/Vertex+Technologies+Corporation/@16.0811488,120.3628013,806m/data=!3m1!1e3!4m6!3m5!1s0x3391690070819183:0xa97974ead9f524e!8m2!3d16.082358!4d120.360837!16s%2Fg%2F11ms89t5n8?hl=en&entry=ttu";
+  const officeAddress = addressParts.join(", ");
+  const mapUrl = company?.map_embed_url || undefined;
 
   const [formData, setFormData] = React.useState<ContactFormData>(EMPTY_FORM);
   const [isSubmitting, setIsSubmitting] = React.useState(false);
@@ -261,8 +274,12 @@ export default function Contact({ initialCompany = null }: ContactProps) {
   const supportHoursValue = `${supportDays}, ${supportTime}`;
 
   const contactCards: ContactCard[] = [
-    { icon: MapPin, label: "Visit Our Office", value: officeAddress, desc: "Get Directions" , href: mapUrl },
-    { icon: Mail, label: "Email us", value: email, desc: "Our team is ready to assist", href: `mailto:${email}` },
+    ...(officeAddress
+      ? [{ icon: MapPin, label: "Visit Our Office", value: officeAddress, desc: mapUrl ? "Get Directions" : "Office Location", href: mapUrl }]
+      : []),
+    ...(email
+      ? [{ icon: Mail, label: "Email us", value: email, desc: "Our team is ready to assist", href: `mailto:${email}` }]
+      : []),
     ...(mobile
       ? [{ icon: Smartphone, label: "Call us", value: formatPhone(mobile), desc: "Mobile hotline", href: toTelHref(mobile) }]
       : []),
@@ -296,12 +313,41 @@ export default function Contact({ initialCompany = null }: ContactProps) {
     </>
   );
 
+  const defaultQuickIntents =
+    (DEFAULT_PAGE_SECTIONS["contact-us"].hero.content_json.quickHelpIntents as ContactQuickIntent[]) ?? [];
+
+  const quickIntents = Array.isArray(heroSection?.content_json?.quickHelpIntents)
+    ? (heroSection.content_json.quickHelpIntents as ContactQuickIntent[])
+    : defaultQuickIntents;
+
+  const displayFaqs =
+    Array.isArray(dbFaqs) && dbFaqs.length > 0
+      ? dbFaqs.map((f) => ({ q: f.question, a: f.answer, role: f.audience_role }))
+      : DEFAULT_PUBLIC_FAQS.filter(
+          (f) => f.is_active && (f.page_slug === "all" || f.page_slug === "contact-us")
+        ).map((f) => ({ q: f.question, a: f.answer, role: f.audience_role }));
+
+  const resolvedCta = ctaSection ?? DEFAULT_PAGE_SECTIONS["contact-us"].cta;
+  const ctaContent = {
+    ...(DEFAULT_PAGE_SECTIONS["contact-us"].cta.content_json as Record<string, string>),
+    ...(resolvedCta.content_json as Record<string, string>),
+  };
+
+  const handleQuickIntentClick = (intent: ContactQuickIntent) => {
+    setFormData((prev) => ({
+      ...prev,
+      subject: intent.prefillSubject,
+    }));
+    document.getElementById("contact-message-form")?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
+
   return (
-    <div className="text-foreground font-sans md:pt-16">
+    <div className="text-foreground font-sans">
       {/* HERO */}
-      <section className="relative overflow-hidden pt-20 pb-16 md:pt-15 md:pb-24">
+      {heroSection?.is_visible !== false && (
+      <section className="relative overflow-hidden pt-6 pb-10 md:pt-10 md:pb-14">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
-          <StaggerContainer className="max-w-2xl">
+          <StaggerContainer className="max-w-3xl">
 
             <StaggerChild>
               <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-primary/10 border border-primary/20 text-primary text-xs font-semibold tracking-wide uppercase shadow-2xs mb-5">
@@ -313,32 +359,77 @@ export default function Contact({ initialCompany = null }: ContactProps) {
                       ? "Employer Support"
                       : session.isAdmin || session.isSchool
                         ? "Organization Support"
-                        : "Get in touch"}
+                        : heroSection?.badge_text || "Support & Partnerships"}
                 </span>
               </div>
             </StaggerChild>
             <StaggerChild>
-              <h1 className="text-4xl md:text-6xl font-extrabold tracking-tight text-foreground mb-6 leading-tight">
-                Let&apos;s start a{" "}
-                <span className="text-primary underline decoration-primary/30 underline-offset-8">
-                  conversation.
-                </span>
+              <h1 className="text-4xl md:text-6xl font-extrabold tracking-tight text-foreground mb-5 leading-tight wrap-anywhere">
+                {heroSection?.title || (
+                  <>
+                    Let&apos;s start a{" "}
+                    <span className="text-primary underline decoration-primary/30 underline-offset-8">
+                      conversation.
+                    </span>
+                  </>
+                )}
               </h1>
             </StaggerChild>
             <StaggerChild>
-              <p className="text-lg text-muted-foreground leading-relaxed">
+              <p className="text-base sm:text-lg text-muted-foreground leading-relaxed wrap-anywhere">
                 {session.isJobSeeker
                   ? "Signed in as Job Seeker. Have questions about job applications, profile verification, or scheduled interviews? We're here to assist."
                   : session.isEmployer
                     ? "Signed in as Employer. Need help with company verification, job postings, or talent search? Send us a message anytime."
                     : session.isAdmin || session.isSchool
                       ? "Signed in to your administrative account. Need help with platform operations, student records, or partner support? We're here for you."
-                      : "Whether you're a job seeker, employer, or just have a question — we're here to help. Fill out the form and we'll get back to you soon."}
+                      : heroSection?.subtitle ||
+                        "Whether you're a job seeker, an employer verifying your company, or a school setting up campus accreditation — our team is ready to help."}
               </p>
             </StaggerChild>
           </StaggerContainer>
+
+          {/* 3-Role Quick Help Routing Shortcuts */}
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5 mt-8">
+            {quickIntents.map((intent) => {
+              const Icon =
+                intent.roleKey === "school"
+                  ? GraduationCap
+                  : intent.roleKey === "employer"
+                  ? Building2
+                  : UserCheck;
+              const accent =
+                intent.roleKey === "school"
+                  ? "bg-purple-500/10 text-purple-600 dark:text-purple-400 border-purple-500/20"
+                  : intent.roleKey === "employer"
+                  ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20"
+                  : "bg-blue-500/10 text-blue-600 dark:text-blue-400 border-blue-500/20";
+
+              return (
+                <button
+                  key={intent.roleKey}
+                  type="button"
+                  onClick={() => handleQuickIntentClick(intent)}
+                  className="group text-left bg-white/85 dark:bg-card/75 backdrop-blur-xl border border-border/80 hover:border-primary/45 rounded-2xl p-4 shadow-[0_4px_20px_rgba(0,0,0,0.04)] dark:shadow-[0_4px_20px_rgba(0,0,0,0.28)] transition-all duration-200 flex items-start gap-3.5 cursor-pointer wrap-anywhere"
+                >
+                  <div className={`w-10 h-10 rounded-xl border flex items-center justify-center shrink-0 ${accent}`}>
+                    <Icon className="w-5 h-5" />
+                  </div>
+                  <div className="min-w-0">
+                    <p className="text-sm font-bold text-foreground group-hover:text-primary transition-colors">
+                      {intent.label}
+                    </p>
+                    <p className="text-xs text-muted-foreground mt-0.5 leading-snug">
+                      {intent.desc}
+                    </p>
+                  </div>
+                </button>
+              );
+            })}
+          </div>
         </div>
       </section>
+      )}
 
   {/* CONTACT INFO CARDS: only items backed by real data are shown */}
       <section className="pb-16">
@@ -375,7 +466,7 @@ export default function Contact({ initialCompany = null }: ContactProps) {
  
 
       {/* FORM + FAQ */}
-      <section className="py-16 border-y border-border/60">
+      <section id="contact-message-form" className="py-16 border-y border-border/60">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="grid grid-cols-1 lg:grid-cols-5 gap-8 md:gap-12 items-start">
             {/* FORM */}
@@ -561,16 +652,23 @@ export default function Contact({ initialCompany = null }: ContactProps) {
               <p className="text-muted-foreground mb-8 text-sm">Quick answers to things we get asked often.</p>
 
               <Accordion type="single" collapsible defaultValue="item-0" className="space-y-3">
-                {FAQS.map((faq, i) => (
+                {displayFaqs.map((faq, i) => (
                   <AccordionItem
                     key={i}
                     value={`item-${i}`}
-                    className="border border-border/80 rounded-2xl px-5 bg-white/85 dark:bg-card/75 backdrop-blur-xl shadow-[0_4px_20px_rgba(0,0,0,0.04)] dark:shadow-[0_4px_20px_rgba(0,0,0,0.25)] hover:border-primary/40 transition-colors"
+                    className="border border-border/80 rounded-2xl px-5 bg-white/85 dark:bg-card/75 backdrop-blur-xl shadow-[0_4px_20px_rgba(0,0,0,0.04)] dark:shadow-[0_4px_20px_rgba(0,0,0,0.25)] hover:border-primary/40 transition-colors wrap-anywhere"
                   >
-                    <AccordionTrigger className="text-sm font-semibold text-foreground hover:no-underline py-4 text-left">
-                      {faq.q}
+                    <AccordionTrigger className="text-sm font-semibold text-foreground hover:no-underline py-4 text-left cursor-pointer">
+                      <span className="flex items-center gap-2 pr-3">
+                        <span>{faq.q}</span>
+                        {faq.role !== "general" && (
+                          <Badge variant="outline" className="text-[10px] shrink-0 capitalize">
+                            {faq.role === "employee" ? "Job Seeker" : faq.role}
+                          </Badge>
+                        )}
+                      </span>
                     </AccordionTrigger>
-                    <AccordionContent className="text-sm text-muted-foreground leading-relaxed pt-1 pb-4">
+                    <AccordionContent className="text-sm text-muted-foreground leading-relaxed pt-1 pb-4 wrap-anywhere">
                       {faq.a}
                     </AccordionContent>
                   </AccordionItem>
@@ -581,19 +679,19 @@ export default function Contact({ initialCompany = null }: ContactProps) {
         </div>
       </section>
 
-      {/* DYNAMIC CTA STRIP */}
+      {/* DYNAMIC CTA STRIP (DB-editable via contact-us/cta) */}
+      {resolvedCta.is_visible && (
       <section className="py-14 md:py-20">
         <SlideUp className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="bg-white/85 dark:bg-card/75 border border-border/80 rounded-3xl px-6 py-10 md:px-16 md:py-14 text-center relative overflow-hidden backdrop-blur-xl shadow-[0_8px_30px_rgba(0,0,0,0.06)] dark:shadow-[0_8px_32px_rgba(0,0,0,0.4)]">
+          <div className="bg-white/85 dark:bg-card/75 border border-border/80 rounded-3xl px-6 py-10 md:px-16 md:py-14 text-center relative overflow-hidden backdrop-blur-xl shadow-[0_8px_30px_rgba(0,0,0,0.06)] dark:shadow-[0_8px_32px_rgba(0,0,0,0.4)] wrap-anywhere">
             <div className="absolute top-0 right-0 w-72 h-72 bg-primary/10 rounded-full blur-3xl -mr-20 -mt-20 pointer-events-none" />
             <div className="absolute bottom-0 left-0 w-72 h-72 bg-sky-500/10 rounded-full blur-3xl -ml-20 -mb-20 pointer-events-none" />
 
             {session.isJobSeeker ? (
-              /* Logged in Job Seeker View */
               <div className="relative z-10">
-                <h2 className="text-3xl md:text-4xl font-bold text-foreground tracking-tight mb-4">Ready to find your next opportunity?</h2>
+                <h2 className="text-3xl md:text-4xl font-bold text-foreground tracking-tight mb-4">{ctaContent.jobSeekerTitle}</h2>
                 <p className="text-muted-foreground mb-8 max-w-xl mx-auto text-lg">
-                  Browse open listings and track your job applications directly.
+                  {ctaContent.jobSeekerSubtitle}
                 </p>
                 <div className="flex flex-col sm:flex-row gap-4 justify-center">
                   <Button asChild size="lg" className="bg-gradient-to-r from-primary to-sky-600 hover:brightness-110 text-white rounded-full px-8 cursor-pointer shadow-sm hover:shadow-md transition-all h-11 md:h-10">
@@ -611,11 +709,10 @@ export default function Contact({ initialCompany = null }: ContactProps) {
                 </div>
               </div>
             ) : session.isEmployer ? (
-              /* Logged in Employer View */
               <div className="relative z-10">
-                <h2 className="text-3xl md:text-4xl font-bold text-foreground tracking-tight mb-4">Looking to hire top talent?</h2>
+                <h2 className="text-3xl md:text-4xl font-bold text-foreground tracking-tight mb-4">{ctaContent.employerTitle}</h2>
                 <p className="text-muted-foreground mb-8 max-w-xl mx-auto text-lg">
-                  Manage your active job postings, review applicants, and source verified candidates.
+                  {ctaContent.employerSubtitle}
                 </p>
                 <div className="flex flex-col sm:flex-row gap-4 justify-center">
                   <Button asChild size="lg" className="bg-gradient-to-r from-primary to-sky-600 hover:brightness-110 text-white rounded-full px-8 cursor-pointer shadow-sm hover:shadow-md transition-all h-11 md:h-10">
@@ -633,11 +730,10 @@ export default function Contact({ initialCompany = null }: ContactProps) {
                 </div>
               </div>
             ) : session.isAdmin || session.isSchool ? (
-              /* Logged in Admin / School View */
               <div className="relative z-10">
-                <h2 className="text-3xl md:text-4xl font-bold text-foreground tracking-tight mb-4">Need administrative support?</h2>
+                <h2 className="text-3xl md:text-4xl font-bold text-foreground tracking-tight mb-4">{ctaContent.orgTitle}</h2>
                 <p className="text-muted-foreground mb-8 max-w-xl mx-auto text-lg">
-                  Access your management dashboard or reach out to our dedicated platform support team.
+                  {ctaContent.orgSubtitle}
                 </p>
                 <div className="flex flex-col sm:flex-row gap-4 justify-center">
                   <Button asChild size="lg" className="bg-gradient-to-r from-primary to-sky-600 hover:brightness-110 text-white rounded-full px-8 cursor-pointer shadow-sm hover:shadow-md transition-all h-11 md:h-10">
@@ -652,18 +748,22 @@ export default function Contact({ initialCompany = null }: ContactProps) {
                 </div>
               </div>
             ) : (
-              /* Guest / Unauthenticated View */
               <div className="relative z-10">
-                <h2 className="text-3xl md:text-4xl font-bold text-foreground tracking-tight mb-4">Ready to find your next opportunity?</h2>
-                <p className="text-muted-foreground mb-8 max-w-xl mx-auto text-lg">
-                  Explore verified career opportunities and connect directly with hiring organizations.
+                <h2 className="text-2xl sm:text-3xl md:text-4xl font-bold text-foreground tracking-tight mb-4">
+                  {resolvedCta.title}
+                </h2>
+                <p className="text-muted-foreground mb-8 max-w-2xl mx-auto text-sm sm:text-base md:text-lg">
+                  {resolvedCta.subtitle}
                 </p>
-                <div className="flex flex-col sm:flex-row gap-4 justify-center">
-                  <Button asChild size="lg" className="bg-gradient-to-r from-primary to-sky-600 hover:brightness-110 text-white rounded-full px-8 cursor-pointer shadow-sm hover:shadow-md transition-all h-11 md:h-10">
-                    <Link href="/signup">Create Free Account</Link>
+                <div className="flex flex-col sm:flex-row flex-wrap gap-3 justify-center">
+                  <Button asChild size="lg" className="bg-gradient-to-r from-primary to-sky-600 hover:brightness-110 text-white rounded-full px-7 cursor-pointer shadow-sm hover:shadow-md transition-all h-11 md:h-10">
+                    <Link href="/signup?role=employee">{ctaContent.employeeLabel}</Link>
                   </Button>
-                  <Button asChild size="lg" variant="outline" className="border-border/80 bg-background/80 hover:bg-muted text-foreground rounded-full px-8 cursor-pointer h-11 md:h-10">
-                    <Link href="/find-jobs">Browse Jobs</Link>
+                  <Button asChild size="lg" variant="outline" className="border-border/80 bg-background/80 hover:bg-muted text-foreground rounded-full px-7 cursor-pointer h-11 md:h-10">
+                    <Link href="/signup?role=employer">{ctaContent.employerLabel}</Link>
+                  </Button>
+                  <Button asChild size="lg" variant="outline" className="border-border/80 bg-background/80 hover:bg-muted text-foreground rounded-full px-7 cursor-pointer h-11 md:h-10">
+                    <Link href="/school-register">{ctaContent.schoolLabel}</Link>
                   </Button>
                 </div>
               </div>
@@ -671,6 +771,7 @@ export default function Contact({ initialCompany = null }: ContactProps) {
           </div>
         </SlideUp>
       </section>
+      )}
     </div>
   );
 }

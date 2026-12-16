@@ -35,7 +35,7 @@ export function JobFilterSidebar({
   return (
     <div
       onPointerMove={handlePointerMove}
-      className="group relative overflow-hidden bg-white/85 dark:bg-card/75 backdrop-blur-xl border border-border/80 rounded-2xl p-5 flex flex-col gap-5 shadow-[0_4px_20px_rgba(0,0,0,0.04)] dark:shadow-[0_4px_20px_rgba(0,0,0,0.3)] sticky top-20 max-md:static"
+      className="group relative overflow-hidden bg-white/85 dark:bg-card/75 backdrop-blur-xl border border-border/80 rounded-2xl p-5 flex flex-col gap-5 shadow-[0_4px_20px_rgba(0,0,0,0.04)] dark:shadow-[0_4px_20px_rgba(0,0,0,0.3)]"
     >
       {/* Pointer Hover Spotlight */}
       <div
@@ -43,7 +43,7 @@ export function JobFilterSidebar({
         className="pointer-events-none absolute inset-0 opacity-0 transition-opacity duration-300 group-hover:opacity-100 motion-reduce:hidden"
         style={{
           background:
-            "radial-gradient(400px circle at var(--mx, 50%) var(--my, 50%), hsl(var(--info) / 0.12), transparent 60%)",
+            "radial-gradient(400px circle at var(--mx, 50%) var(--my, 50%), var(--season-glow), transparent 60%)",
         }}
       />
 

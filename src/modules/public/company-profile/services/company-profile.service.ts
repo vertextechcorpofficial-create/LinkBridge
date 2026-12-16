@@ -12,6 +12,12 @@ import {
   CompanyReviewReport
 } from "../types";
 import { formatAssetUrl } from "@/lib/utils";
+import {
+  resolveTrustedCompanies,
+  type TrustedEmployersConfig,
+} from "@/modules/public/landing-content/types";
+
+export { resolveTrustedCompanies };
 
 const DIRECTUS_BASE = (process.env.NEXT_PUBLIC_API_BASE_URL || "").replace(/\/$/, "");
 const DIRECTUS_TOKEN = process.env.DIRECTUS_STATIC_TOKEN;
@@ -40,10 +46,15 @@ function clampPage(value: number | undefined): number {
   return Number.isFinite(n) && n > 0 ? n : 1;
 }
 
-export async function getTrustedCompanies(limit = 20): Promise<TrustedCompany[]> {
+export async function getTrustedCompanies(
+  limit = 20,
+  config?: Partial<TrustedEmployersConfig>
+): Promise<TrustedCompany[]> {
   try {
     const headers = getHeaders();
-    
+    const effectiveLimit = clampLimit(config?.maxCompanies ?? limit, 20);
+    const fetchLimit = Math.max(effectiveLimit, MAX_PAGE_LIMIT);
+
     // 1. Fetch active jobs to compute counts per company
     const jobsRes = await fetch(
       `${DIRECTUS_BASE}/items/vs_job_posting?filter[status][_eq]=ACTIVE&limit=${DIRECTUS_SCAN_LIMIT}&fields=company_id`,
@@ -59,29 +70,56 @@ export async function getTrustedCompanies(limit = 20): Promise<TrustedCompany[]>
       }
     });
 
-    // 2. Fetch verified public active companies
-    const url = new URL(`${DIRECTUS_BASE}/items/vs_company`);
-    url.searchParams.append("filter[verification_status][_eq]", "VERIFIED");
-    url.searchParams.append("filter[is_public][_eq]", "true");
-    url.searchParams.append("filter[is_active][_eq]", "true");
-    url.searchParams.append("fields", "company_id,company_code,company_name,company_logo,industry_id.industry_name,verification_status");
-    url.searchParams.append("limit", String(clampLimit(limit, 20)));
-
-    const res = await fetch(url.toString(), { headers, cache: "no-store" });
-    if (!res.ok) return [];
-    
-    const json = await res.json();
-    const records = json.data || [];
-
-    return records.map((c: any) => ({
-      companyId: c.company_id,
+    const mapRecord = (c: any): TrustedCompany => ({
+      companyId: Number(c.company_id),
       companyCode: c.company_code,
       companyName: c.company_name,
       companyLogo: formatAssetUrl(c.company_logo),
       industryName: c.industry_id?.industry_name || null,
       activeJobs: jobCounts[c.company_id] || 0,
       verified: c.verification_status === "VERIFIED",
-    }));
+    });
+
+    // 2. Fetch verified public active companies
+    const url = new URL(`${DIRECTUS_BASE}/items/vs_company`);
+    url.searchParams.append("filter[verification_status][_eq]", "VERIFIED");
+    url.searchParams.append("filter[is_public][_eq]", "true");
+    url.searchParams.append("filter[is_active][_eq]", "true");
+    url.searchParams.append("fields", "company_id,company_code,company_name,company_logo,industry_id.industry_name,verification_status");
+    url.searchParams.append("limit", String(fetchLimit));
+
+    const res = await fetch(url.toString(), { headers, cache: "no-store" });
+    if (!res.ok) return [];
+
+    const json = await res.json();
+    const records: TrustedCompany[] = (json.data || []).map(mapRecord);
+
+    // 3. Ensure any explicitly configured company IDs outside the initial page are also fetched (still enforcing verified + public + active)
+    const featuredIds = config?.featuredCompanyIds ?? [];
+    if (featuredIds.length > 0) {
+      const loadedIds = new Set(records.map((r) => r.companyId));
+      const missingIds = featuredIds.filter((id) => !loadedIds.has(id));
+      if (missingIds.length > 0) {
+        const extraUrl = new URL(`${DIRECTUS_BASE}/items/vs_company`);
+        extraUrl.searchParams.append("filter[company_id][_in]", missingIds.join(","));
+        extraUrl.searchParams.append("filter[verification_status][_eq]", "VERIFIED");
+        extraUrl.searchParams.append("filter[is_public][_eq]", "true");
+        extraUrl.searchParams.append("filter[is_active][_eq]", "true");
+        extraUrl.searchParams.append("fields", "company_id,company_code,company_name,company_logo,industry_id.industry_name,verification_status");
+        extraUrl.searchParams.append("limit", String(clampLimit(missingIds.length, 20)));
+
+        const extraRes = await fetch(extraUrl.toString(), { headers, cache: "no-store" });
+        if (extraRes.ok) {
+          const extraJson = await extraRes.json();
+          records.push(...(extraJson.data || []).map(mapRecord));
+        }
+      }
+    }
+
+    return resolveTrustedCompanies(records, {
+      ...config,
+      maxCompanies: effectiveLimit,
+    });
   } catch (err) {
     console.error("Error fetching trusted companies:", err);
     return [];
@@ -421,7 +459,8 @@ const REVIEW_PUBLIC_FIELDS =
 
 export async function getPublicCompanyReviews(
   companyId: number,
-  limit?: number
+  limit?: number,
+  viewerUserId: number | null = null
 ): Promise<CompanyReview[]> {
   try {
     const headers = getHeaders();
@@ -434,6 +473,7 @@ export async function getPublicCompanyReviews(
     url.searchParams.append("fields", REVIEW_PUBLIC_FIELDS);
     url.searchParams.append("limit", String(safeLimit));
     url.searchParams.append("sort[]", "-created_at");
+    url.searchParams.append("sort[]", "-review_id");
 
     const res = await fetch(url.toString(), { headers, cache: "no-store" });
     if (!res.ok) return [];
@@ -443,8 +483,10 @@ export async function getPublicCompanyReviews(
 
     return data.map((r) => ({
       review_id: Number(r.review_id),
+      is_own_review: viewerUserId !== null && Number(r.reviewer_user_id) === viewerUserId,
       reviewer_user_id: r.is_anonymous ? null : Number(r.reviewer_user_id),
-      employment_status: r.employment_status as "CURRENT_EMPLOYEE" | "FORMER_EMPLOYEE",
+      employment_status: r.employment_status === "CURRENT_EMPLOYEE" || r.employment_status === "FORMER_EMPLOYEE"
+        ? r.employment_status : null,
       job_title: (r.job_title as string) || null,
       overall_rating: Number(r.overall_rating || 0),
       work_life_balance_rating: r.work_life_balance_rating ? Number(r.work_life_balance_rating) : null,
@@ -474,7 +516,7 @@ export async function createCompanyReview(
     const payload = {
       company_id: companyId,
       reviewer_user_id: userId,
-      employment_status: data.employment_status,
+      employment_status: data.employment_status ?? null,
       job_title: data.job_title || null,
       overall_rating: data.overall_rating,
       work_life_balance_rating: data.work_life_balance_rating || null,
@@ -482,8 +524,8 @@ export async function createCompanyReview(
       management_rating: data.management_rating || null,
       career_growth_rating: data.career_growth_rating || null,
       review_title: data.review_title || null,
-      pros: data.pros || null,
-      cons: data.cons || null,
+      pros: data.pros?.trim() || null,
+      cons: data.cons?.trim() || null,
       review_text: data.review_text,
       is_anonymous: data.is_anonymous ? 1 : 0,
       status: "PUBLISHED",
@@ -502,7 +544,7 @@ export async function createCompanyReview(
     }
 
     const json = await res.json();
-    return json.data || null;
+    return json.data ? { ...json.data, is_own_review: true, reviewer_user_id: data.is_anonymous ? null : userId } : null;
   } catch (err) {
     console.error("Error creating company review:", err);
     return null;
@@ -510,12 +552,29 @@ export async function createCompanyReview(
 }
 
 export async function createReviewReport(
+  companyCode: string,
   reviewId: number,
-  data: Partial<CompanyReviewReport>,
+  data: Pick<CompanyReviewReport, "reason_code" | "report_details">,
   userId: number
-): Promise<CompanyReviewReport | null> {
+): Promise<CompanyReviewReport | "REVIEW_NOT_FOUND" | "OWN_REVIEW" | "REPEAT_NOT_SUPPORTED" | null> {
   try {
     const headers = getHeaders();
+    // Use the stored author before public anonymity redaction. Never trust the request body for either ID.
+    const query = new URLSearchParams({
+      fields: "reviewer_user_id",
+      "filter[review_id][_eq]": String(reviewId),
+      "filter[company_id][company_code][_eq]": companyCode,
+      "filter[status][_eq]": "PUBLISHED",
+      limit: "1",
+    });
+    const review = await fetch(`${DIRECTUS_BASE}/items/vs_company_review?${query}`, { headers, cache: "no-store" });
+    if (!review.ok) return null;
+    const [row] = (await review.json()).data;
+    if (!row) return "REVIEW_NOT_FOUND";
+    const authorId = Number(row.reviewer_user_id);
+    if (!Number.isSafeInteger(authorId) || authorId <= 0) return null;
+    if (authorId === userId) return "OWN_REVIEW";
+
     const payload = {
       review_id: reviewId,
       reporter_user_id: userId,
@@ -532,7 +591,11 @@ export async function createReviewReport(
 
     if (!res.ok) {
       const errText = await res.text();
-      console.error("Failed to insert review report to Directus:", errText);
+      if (/RECORD_NOT_UNIQUE|uq_company_review_reporter|Duplicate entry/i.test(errText)) {
+        console.warn("Review report rejected by a unique constraint. Check the repeat report migration.");
+        return "REPEAT_NOT_SUPPORTED";
+      }
+      console.error("Directus rejected review report submission", res.status);
       return null;
     }
 

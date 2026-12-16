@@ -4,6 +4,7 @@
 import { JobDetailSheet } from "./components/JobDetailSheet";
 import React, { useEffect, useRef, useState, useMemo } from "react";
 import { useSearchParams } from "next/navigation";
+import { replaceListQuery } from "../listQuery";
 import { useJobs } from "./hooks/useJobs";
 import JobList from "./components/JobList";
 import JobPagination from "./components/JobPagination";
@@ -46,7 +47,7 @@ const WORK_ARRANGEMENT_OPTIONS = [
   { value: "On-site", label: "On-site" },
 ];
 
-const STATUS_OPTIONS = [
+const STATUS_OPTIONS: { value: JobStatus | "ALL"; label: string }[] = [
   { value: "ALL", label: "All Status" },
   { value: "ACTIVE", label: "Active" },
   { value: "DRAFT", label: "Draft" },
@@ -55,6 +56,9 @@ const STATUS_OPTIONS = [
 
 export default function JobsModule() {
   const searchParams = useSearchParams();
+  const filterStatus = STATUS_OPTIONS.find(({ value }) => value === searchParams.get("status"))?.value ?? "ALL";
+  const setFilterStatus = (status: JobStatus | "ALL") =>
+    replaceListQuery({ status: status === "ALL" ? null : status });
   const targetJobId =
     searchParams.get("jobId") ||
     searchParams.get("job_id") ||
@@ -66,8 +70,6 @@ export default function JobsModule() {
     jobs,
     loading,
     saving,
-    filterStatus,
-    setFilterStatus,
     fetchJobs,
     createJob,
     updateJob,
@@ -132,6 +134,8 @@ export default function JobsModule() {
   // Filtered jobs memo
   const filteredJobs = useMemo(() => {
     return jobs.filter((job) => {
+      // A local edit or a new draft can leave the fetched status group.
+      if (filterStatus !== "ALL" && job.status !== filterStatus) return false;
       // 1. Text Search (job_title, job_department, job_location)
       if (searchQuery.trim()) {
         const q = searchQuery.toLowerCase().trim();
@@ -161,7 +165,7 @@ export default function JobsModule() {
 
       return true;
     });
-  }, [jobs, searchQuery, filterCategory, filterJobType, filterWorkArrangement, roleCategories]);
+  }, [jobs, filterStatus, searchQuery, filterCategory, filterJobType, filterWorkArrangement, roleCategories]);
 
   // Pagination over the filtered result set. The page is keyed to a signature of
   // the active filters, so any filter change falls back to page 1 during render
@@ -498,6 +502,7 @@ export default function JobsModule() {
                 <div className="w-full">
                   <SearchableSelect
                     options={categoryOptions}
+                    ariaLabel="Job category"
                     value={filterCategory}
                     onValueChange={(v) => setFilterCategory(v)}
                     placeholder="All Categories"
@@ -509,6 +514,7 @@ export default function JobsModule() {
                 <div className="w-full">
                   <SearchableSelect
                     options={JOB_TYPE_OPTIONS}
+                    ariaLabel="Employment type"
                     value={filterJobType}
                     onValueChange={(v) => setFilterJobType(v as JobType | "ALL")}
                     placeholder="All Types"
@@ -520,6 +526,7 @@ export default function JobsModule() {
                 <div className="w-full">
                   <SearchableSelect
                     options={WORK_ARRANGEMENT_OPTIONS}
+                    ariaLabel="Work arrangement"
                     value={filterWorkArrangement}
                     onValueChange={(v) => setFilterWorkArrangement(v as WorkArrangement | "ALL")}
                     placeholder="All Setups"
@@ -531,6 +538,7 @@ export default function JobsModule() {
                 <div className="w-full">
                   <SearchableSelect
                     options={STATUS_OPTIONS}
+                    ariaLabel="Job status"
                     value={filterStatus}
                     onValueChange={(v) => setFilterStatus(v as JobStatus | "ALL")}
                     placeholder="All Status"
@@ -564,7 +572,7 @@ export default function JobsModule() {
                 {searchQuery.trim() && (
                   <Badge variant="secondary" className="text-xs md:text-[11px] gap-1 py-0.5 px-2 bg-muted rounded-md font-normal">
                     Search: &ldquo;{searchQuery}&rdquo;
-                    <button onClick={() => setSearchQuery("")} className="hover:text-foreground">
+                    <button aria-label="Clear search" onClick={() => setSearchQuery("")} className="hover:text-foreground">
                       <X className="h-3 w-3 max-md:relative max-md:after:absolute max-md:after:-inset-3 max-md:after:content-['']" />
                     </button>
                   </Badge>
@@ -572,7 +580,7 @@ export default function JobsModule() {
                 {filterCategory !== "ALL" && (
                   <Badge variant="secondary" className="text-xs md:text-[11px] gap-1 py-0.5 px-2 bg-muted rounded-md font-normal">
                     Category: {filterCategory}
-                    <button onClick={() => setFilterCategory("ALL")} className="hover:text-foreground">
+                    <button aria-label="Clear job category" onClick={() => setFilterCategory("ALL")} className="hover:text-foreground">
                       <X className="h-3 w-3 max-md:relative max-md:after:absolute max-md:after:-inset-3 max-md:after:content-['']" />
                     </button>
                   </Badge>
@@ -580,7 +588,7 @@ export default function JobsModule() {
                 {filterJobType !== "ALL" && (
                   <Badge variant="secondary" className="text-xs md:text-[11px] gap-1 py-0.5 px-2 bg-muted rounded-md font-normal">
                     Type: {JOB_TYPE_LABELS[filterJobType]}
-                    <button onClick={() => setFilterJobType("ALL")} className="hover:text-foreground">
+                    <button aria-label="Clear employment type" onClick={() => setFilterJobType("ALL")} className="hover:text-foreground">
                       <X className="h-3 w-3 max-md:relative max-md:after:absolute max-md:after:-inset-3 max-md:after:content-['']" />
                     </button>
                   </Badge>
@@ -588,7 +596,7 @@ export default function JobsModule() {
                 {filterWorkArrangement !== "ALL" && (
                   <Badge variant="secondary" className="text-xs md:text-[11px] gap-1 py-0.5 px-2 bg-muted rounded-md font-normal">
                     Arrangement: {filterWorkArrangement}
-                    <button onClick={() => setFilterWorkArrangement("ALL")} className="hover:text-foreground">
+                    <button aria-label="Clear work arrangement" onClick={() => setFilterWorkArrangement("ALL")} className="hover:text-foreground">
                       <X className="h-3 w-3 max-md:relative max-md:after:absolute max-md:after:-inset-3 max-md:after:content-['']" />
                     </button>
                   </Badge>
@@ -596,7 +604,7 @@ export default function JobsModule() {
                 {filterStatus !== "ALL" && (
                   <Badge variant="secondary" className="text-xs md:text-[11px] gap-1 py-0.5 px-2 bg-muted rounded-md font-normal">
                     Status: {filterStatus}
-                    <button onClick={() => setFilterStatus("ALL")} className="hover:text-foreground">
+                    <button aria-label="Clear job status" onClick={() => setFilterStatus("ALL")} className="hover:text-foreground">
                       <X className="h-3 w-3 max-md:relative max-md:after:absolute max-md:after:-inset-3 max-md:after:content-['']" />
                     </button>
                   </Badge>

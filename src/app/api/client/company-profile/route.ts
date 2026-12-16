@@ -2,6 +2,10 @@ import { NextRequest, NextResponse } from "next/server";
 import { randomInt } from "crypto";
 import { authenticateRequest, isClientSession } from "@/lib/authenticated-session";
 import { getClientCompanyProfileData } from "@/modules/client/company-profile/services/client-company-profile.service";
+import {
+  validateCompanyUrlField,
+  type CompanyUrlField,
+} from "@/modules/client/company-profile/utils/socialUrlValidation";
 import { safeErrorMessage } from "@/lib/api-error";
 
 export const runtime = "nodejs";
@@ -15,6 +19,13 @@ const ALLOWED_PUBLIC_COLLECTIONS = new Set([
   "vs_organization_type",
   "vs_company_size",
 ]);
+
+const MASTER_COLLECTION_TTL_MS = 5 * 60 * 1000;
+const MASTER_COLLECTION_MAX_ENTRIES = 20;
+const masterCollectionCache = new Map<
+  string,
+  { body: string; contentType: string; expiresAt: number }
+>();
 
 function getHeaders(): Record<string, string> {
   const h: Record<string, string> = {
@@ -128,12 +139,38 @@ export async function GET(req: NextRequest) {
       const proxyParams = new URLSearchParams(searchParams.toString());
       proxyParams.delete("directusCollection");
       if (!proxyParams.has("limit")) proxyParams.set("limit", "-1");
+      const cacheKey = `${directusCollection}?${proxyParams.toString()}`;
+      const cached = masterCollectionCache.get(cacheKey);
+      if (cached && cached.expiresAt > Date.now()) {
+        return new NextResponse(cached.body, {
+          status: 200,
+          headers: {
+            "content-type": cached.contentType,
+            "cache-control": "public, max-age=300",
+          },
+        });
+      }
       const target = `${DIRECTUS_BASE}/items/${encodeURIComponent(directusCollection)}${proxyParams.toString() ? `?${proxyParams.toString()}` : ""}`;
       const res = await fetch(target, { method: "GET", headers: getHeaders(), cache: "no-store" });
       const text = await res.text();
+      const contentType = res.headers.get("content-type") || "application/json";
+      if (res.ok) {
+        if (masterCollectionCache.size >= MASTER_COLLECTION_MAX_ENTRIES) {
+          const oldestKey = masterCollectionCache.keys().next().value;
+          if (oldestKey) masterCollectionCache.delete(oldestKey);
+        }
+        masterCollectionCache.set(cacheKey, {
+          body: text,
+          contentType,
+          expiresAt: Date.now() + MASTER_COLLECTION_TTL_MS,
+        });
+      }
       return new NextResponse(text, {
         status: res.status,
-        headers: { "content-type": res.headers.get("content-type") || "application/json" },
+        headers: {
+          "content-type": contentType,
+          ...(res.ok ? { "cache-control": "public, max-age=300" } : {}),
+        },
       });
     }
 
@@ -620,16 +657,15 @@ export async function PATCH(req: NextRequest) {
       }
     }
 
-    // Website & Social Links URL validation helper
-    const urlRegex = /^(https?:\/\/)?([\da-z.-]+)\.([a-z.]{2,6})([/\w .-]*)*\/?$/i;
-    const urlFields = [
+    // Website & Social Links URL + platform domain validation
+    const urlFields: readonly CompanyUrlField[] = [
       "company_website",
       "company_facebook",
       "company_linkedin",
       "company_instagram",
       "company_x",
       "company_youtube",
-    ] as const;
+    ];
 
     for (const uField of urlFields) {
       if (uField in safePayload) {
@@ -638,12 +674,9 @@ export async function PATCH(req: NextRequest) {
           if (val === "") {
             safePayload[uField] = null;
           } else {
-            if (!urlRegex.test(val) || val.length > 500) {
-              const fieldName = uField.replace("company_", "").replace(/_/g, " ");
-              return NextResponse.json(
-                { error: `Please enter a valid URL for ${fieldName}.` },
-                { status: 400 }
-              );
+            const urlError = validateCompanyUrlField(uField, val);
+            if (urlError) {
+              return NextResponse.json({ error: urlError }, { status: 400 });
             }
             safePayload[uField] = val;
           }

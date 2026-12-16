@@ -95,8 +95,20 @@ export default function DashboardModule({ userName, initialData = null }: Dashbo
     };
 
     updateLabel();
-    const interval = setInterval(updateLabel, 30000);
-    return () => clearInterval(interval);
+    const interval = setInterval(() => {
+      if (typeof document !== "undefined" && document.hidden) return;
+      updateLabel();
+    }, 30000);
+    const onVisibilityChange = () => {
+      if (typeof document !== "undefined" && !document.hidden) {
+        updateLabel();
+      }
+    };
+    document.addEventListener("visibilitychange", onVisibilityChange);
+    return () => {
+      clearInterval(interval);
+      document.removeEventListener("visibilitychange", onVisibilityChange);
+    };
   }, [lastUpdated]);
 
   const fetchDashboard = useCallback(async (isRefresh = false) => {

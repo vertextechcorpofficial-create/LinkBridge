@@ -366,23 +366,18 @@ export default function TalentProfileDrawer({
       return;
     }
 
-    // 3. Cache miss — fetch lazily from the explain endpoint.
+    // 3. Cache miss — fetch lazily from the explain endpoint using verified candidateId only.
     let isMounted = true;
+    const controller = new AbortController();
     queueMicrotask(() => setFetchingExplanation(true));
 
     fetch("/api/client/talent-search/explain", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
+      signal: controller.signal,
       body: JSON.stringify({
         keyword: effectiveQuery,
-        candidate: {
-          id: profile.user_id,
-          name: profile.name,
-          title: profile.headline ?? null,
-          skills: profile.skills ?? [],
-          summary: profile.summary ?? null,
-          experience_years: profile.experience_years ?? 0,
-        },
+        candidateId: profile.user_id,
       }),
     })
       .then((res) => (res.ok ? res.json() : null))
@@ -399,6 +394,7 @@ export default function TalentProfileDrawer({
 
     return () => {
       isMounted = false;
+      controller.abort();
     };
   }, [open, profile, aiExplanation, searchKeyword]);
 

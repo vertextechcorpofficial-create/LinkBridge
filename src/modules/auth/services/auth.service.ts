@@ -8,7 +8,7 @@ import { validatePasswordStrict } from "@/lib/password-validation";
 import { sendEmployerAccountCreationEmail } from "@/lib/mail";
 import { verifyTurnstileToken } from "@/lib/turnstile";
 import { issueAuthSession } from "../registration/registration.session";
-import { canAuthenticate } from "@/lib/status-validator";
+import { canAuthenticate, parseUtcTimestampMs } from "@/lib/status-validator";
 import { createUserSession } from "../sessions/session.repo";
 
 // SEC-007: five consecutive failures now cost 15 minutes, not the 60 seconds
@@ -83,7 +83,8 @@ export async function loginUser(
 
     const user = await getUserByEmail(email);
     const now = new Date();
-    const lockUntilDate = user?.lock_until ? new Date(user.lock_until) : null;
+    const lockUntilMs = parseUtcTimestampMs(user?.lock_until);
+    const lockUntilDate = lockUntilMs !== null ? new Date(lockUntilMs) : null;
 
     // SEC-023: the compare always runs against a same-cost hash — the account's
     // own, or a placeholder when the email is unknown — and both misses return the
@@ -104,7 +105,7 @@ export async function loginUser(
                 action: "FAILED_LOGIN",
                 status: "FAILED",
                 actor_type: "USER",
-                reason: `Login attempt failed: Email ${email} not found`,
+                reason: "Login attempt failed: account not found",
             });
         } else {
             // The counter and the lockout still work; only the remaining-attempt

@@ -14,7 +14,6 @@ import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import {
   Building2,
@@ -22,158 +21,38 @@ import {
   Share2,
   Settings,
   HeartHandshake,
-  ShieldCheck,
-  Zap,
-  Award,
-  Users,
-  Star,
-  Globe,
   Clock,
   Sparkles,
-  Plus,
-  Trash2,
   Save,
   Loader2,
   CheckCircle2,
   AlertCircle,
-  Briefcase,
-  Target,
   UploadCloud,
   RotateCcw,
-  Check,
 } from "lucide-react";
+import {
+  COLOR_THEMES,
+  MAX_IMAGE_SIZE,
+  ALLOWED_IMAGE_TYPES,
+  isUploadedIcon,
+  EMAIL_REGEX,
+  PHONE_CHARS_REGEX,
+  extractInitialValues,
+  CharCounter,
+} from "./editor/editor-constants";
+import { PlatformCompanyValuesTab } from "./editor/PlatformCompanyValuesTab";
+import {
+  PlatformCompanyStoryTab,
+  PlatformCompanyMediaSettingsTabs,
+} from "./editor/PlatformCompanyMediaSettingsTabs";
+
+export { isUploadedIcon };
 
 interface SinglePlatformCompanyEditorProps {
   company: PlatformCompany;
   onSave: (data: PlatformCompanyFormData) => Promise<void>;
   saving: boolean;
 }
-
-const AVAILABLE_ICONS = [
-  { label: "Heart Handshake", value: "HeartHandshake", icon: HeartHandshake },
-  { label: "Shield Check", value: "ShieldCheck", icon: ShieldCheck },
-  { label: "Zap (Speed)", value: "Zap", icon: Zap },
-  { label: "Award (Quality)", value: "Award", icon: Award },
-  { label: "Users (Community)", value: "Users", icon: Users },
-  { label: "Star (Excellence)", value: "Star", icon: Star },
-  { label: "Globe (Global)", value: "Globe", icon: Globe },
-  { label: "Target (Precision)", value: "Target", icon: Target },
-  { label: "Sparkles (Innovation)", value: "Sparkles", icon: Sparkles },
-  { label: "Briefcase (Work)", value: "Briefcase", icon: Briefcase },
-  { label: "Building (Enterprise)", value: "Building2", icon: Building2 },
-];
-
-const COLOR_THEMES = [
-  { label: "Blue", value: "bg-blue-500/10 text-blue-500 border-blue-500/20" },
-  { label: "Emerald", value: "bg-emerald-500/10 text-emerald-500 border-emerald-500/20" },
-  { label: "Amber", value: "bg-amber-500/10 text-amber-500 border-amber-500/20" },
-  { label: "Purple", value: "bg-purple-500/10 text-purple-500 border-purple-500/20" },
-  { label: "Rose", value: "bg-rose-500/10 text-rose-500 border-rose-500/20" },
-  { label: "Sky", value: "bg-sky-500/10 text-sky-500 border-sky-500/20" },
-];
-
-const MAX_IMAGE_SIZE = 5 * 1024 * 1024; // 5MB size limit
-const ALLOWED_IMAGE_TYPES = [
-  "image/png",
-  "image/jpeg",
-  "image/jpg",
-  "image/webp",
-  "image/svg+xml",
-];
-
-export const isUploadedIcon = (iconStr?: string | null): boolean => {
-  if (!iconStr) return false;
-  return (
-    iconStr.startsWith("http://") ||
-    iconStr.startsWith("https://") ||
-    iconStr.startsWith("/api/assets/") ||
-    iconStr.startsWith("/") ||
-    iconStr.startsWith("data:") ||
-    /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i.test(iconStr)
-  );
-};
-
-const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
-const PHONE_CHARS_REGEX = /[^0-9+\s\-()]/g;
-
-function extractInitialValues(company: PlatformCompany): PlatformCompanyValue[] {
-  const normalize = (v: PlatformCompanyValue, idx: number): PlatformCompanyValue => ({
-    id: v.id,
-    company_id: v.company_id,
-    title: (v.title || `Core Value #${idx + 1}`).slice(0, 50),
-    description: (v.description || v.desc || "").slice(0, 200),
-    desc: (v.description || v.desc || "").slice(0, 200),
-    icon_name: v.icon_name || (typeof v.icon === "string" ? v.icon : "HeartHandshake"),
-    icon: v.icon_name || (typeof v.icon === "string" ? v.icon : "HeartHandshake"),
-    color: v.color || COLOR_THEMES[idx % COLOR_THEMES.length].value,
-    display_order: typeof v.display_order === "number" ? v.display_order : idx + 1,
-    is_active: v.is_active !== false && Number(v.is_active) !== 0,
-  });
-
-  if (Array.isArray(company.values) && company.values.length > 0) {
-    return company.values.slice(0, 4).map(normalize);
-  }
-  const metaValues = (company.metadata as Record<string, unknown> | null)?.values;
-  if (Array.isArray(metaValues) && metaValues.length > 0) {
-    return (metaValues as PlatformCompanyValue[]).slice(0, 4).map(normalize);
-  }
-  return [
-    {
-      title: "People First",
-      description: "We put job seekers and employers at the center of every product decision we make.",
-      desc: "We put job seekers and employers at the center of every product decision we make.",
-      icon_name: "HeartHandshake",
-      icon: "HeartHandshake",
-      color: "bg-rose-500/10 text-rose-500 border-rose-500/20",
-      display_order: 1,
-      is_active: true,
-    },
-    {
-      title: "Trust & Safety",
-      description: "Every listing is verified. We work hard to keep our platform free from scams and bad actors.",
-      desc: "Every listing is verified. We work hard to keep our platform free from scams and bad actors.",
-      icon_name: "ShieldCheck",
-      icon: "ShieldCheck",
-      color: "bg-blue-500/10 text-blue-500 border-blue-500/20",
-      display_order: 2,
-      is_active: true,
-    },
-    {
-      title: "Speed Matters",
-      description: "Hiring moves fast. Our platform is designed to match candidates and companies in days, not months.",
-      desc: "Hiring moves fast. Our platform is designed to match candidates and companies in days, not months.",
-      icon_name: "Zap",
-      icon: "Zap",
-      color: "bg-amber-500/10 text-amber-500 border-amber-500/20",
-      display_order: 3,
-      is_active: true,
-    },
-    {
-      title: "Quality over Quantity",
-      description: "Smart role matching means fewer irrelevant applications and higher placement satisfaction.",
-      desc: "Smart role matching means fewer irrelevant applications and higher placement satisfaction.",
-      icon_name: "Award",
-      icon: "Award",
-      color: "bg-emerald-500/10 text-emerald-500 border-emerald-500/20",
-      display_order: 4,
-      is_active: true,
-    },
-  ];
-}
-
-const CharCounter = ({ current = 0, max }: { current?: number; max: number }) => {
-  const isNear = current > max * 0.85;
-  const isMax = current >= max;
-  return (
-    <span
-      className={`text-[10px] font-mono transition-colors ${
-        isMax ? "text-destructive font-semibold" : isNear ? "text-amber-500" : "text-muted-foreground"
-      }`}
-    >
-      {current}/{max}
-    </span>
-  );
-};
 
 export function SinglePlatformCompanyEditor({
   company,
@@ -1187,503 +1066,29 @@ export function SinglePlatformCompanyEditor({
           </TabsContent>
 
           {/* TAB 3: STORY & NARRATIVE */}
-          <TabsContent value="story" className="space-y-5 m-0 pt-2">
-            <motion.div
-              initial={{ opacity: 0, y: 6 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.2 }}
-              className="space-y-5"
-            >
-              <div className="space-y-1.5">
-                <div className="flex items-center justify-between">
-                  <Label className="text-xs font-medium">Comprehensive Company Narrative</Label>
-                  <CharCounter current={formData.company_description?.length || 0} max={2000} />
-                </div>
-                <Textarea
-                  maxLength={2000}
-                  value={formData.company_description || ""}
-                  onChange={(e) => handleChange("company_description", e.target.value)}
-                  placeholder="Detailed narrative detailing platform journey, scope, and background..."
-                  className="rounded-xl text-xs min-h-[90px] transition-all"
-                />
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div className="space-y-1.5">
-                  <div className="flex items-center justify-between">
-                    <Label className="text-xs font-medium">Mission Statement (About Us)</Label>
-                    <CharCounter current={formData.company_mission?.length || 0} max={500} />
-                  </div>
-                  <Textarea
-                    maxLength={500}
-                    value={formData.company_mission || ""}
-                    onChange={(e) => handleChange("company_mission", e.target.value)}
-                    placeholder="e.g. To connect people and opportunities through technology that inspires growth."
-                    className="rounded-xl text-xs min-h-[80px] transition-all"
-                  />
-                </div>
-                <div className="space-y-1.5">
-                  <div className="flex items-center justify-between">
-                    <Label className="text-xs font-medium">Vision Statement (About Us)</Label>
-                    <CharCounter current={formData.company_vision?.length || 0} max={500} />
-                  </div>
-                  <Textarea
-                    maxLength={500}
-                    value={formData.company_vision || ""}
-                    onChange={(e) => handleChange("company_vision", e.target.value)}
-                    placeholder="e.g. A future where connections inspire progress and everyone has the opportunity to grow."
-                    className="rounded-xl text-xs min-h-[80px] transition-all"
-                  />
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div className="space-y-1.5">
-                  <div className="flex items-center justify-between">
-                    <Label className="text-xs font-medium">Our Culture (About Us Highlight Card)</Label>
-                    <CharCounter current={formData.company_culture?.length || 0} max={800} />
-                  </div>
-                  <Textarea
-                    maxLength={800}
-                    value={formData.company_culture || ""}
-                    onChange={(e) => handleChange("company_culture", e.target.value)}
-                    placeholder="Workplace culture, principles, and team ethos..."
-                    className="rounded-xl text-xs min-h-[80px] transition-all"
-                  />
-                </div>
-                <div className="space-y-1.5">
-                  <div className="flex items-center justify-between">
-                    <Label className="text-xs font-medium">Platform Benefits (About Us Highlight Card)</Label>
-                    <CharCounter current={formData.company_benefits?.length || 0} max={800} />
-                  </div>
-                  <Textarea
-                    maxLength={800}
-                    value={formData.company_benefits || ""}
-                    onChange={(e) => handleChange("company_benefits", e.target.value)}
-                    placeholder="Key platform perks and organizational advantages..."
-                    className="rounded-xl text-xs min-h-[80px] transition-all"
-                  />
-                </div>
-              </div>
-
-              <div className="space-y-1.5">
-                <div className="flex items-center justify-between">
-                  <Label className="text-xs font-medium">Mission Checkpoints & Badges (Comma-separated)</Label>
-                  <CharCounter current={formData.company_tags?.length || 0} max={250} />
-                </div>
-                <Input
-                  maxLength={250}
-                  value={formData.company_tags || ""}
-                  onChange={(e) => handleChange("company_tags", e.target.value)}
-                  placeholder="Verified employers, Authentic job listings, AI-assisted talent matching, Transparent salary ranges"
-                  className="rounded-xl h-10 text-xs transition-all"
-                />
-                <p className="text-[11px] text-muted-foreground">
-                  Items separated by commas will be rendered as checkmarked badges under Our Mission.
-                </p>
-              </div>
-            </motion.div>
-          </TabsContent>
+          <PlatformCompanyStoryTab formData={formData} onChange={handleChange} />
 
           {/* TAB 4: CORE VALUES (DYNAMIC CMS) */}
-          <TabsContent value="values" className="space-y-5 m-0 pt-2">
-            <motion.div
-              initial={{ opacity: 0, y: 6 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.2 }}
-              className="space-y-5"
-            >
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-2xl bg-primary/5 border border-primary/10">
-                <div>
-                  <div className="flex items-center gap-2">
-                    <h3 className="text-sm font-bold text-foreground flex items-center gap-2">
-                      <HeartHandshake className="h-4 w-4 text-primary" /> What Guides Our Work (Core Values)
-                    </h3>
-                    <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-primary/10 text-primary border border-primary/20">
-                      {valuesList.length} / {MAX_VALUES}
-                    </span>
-                  </div>
-                  <p className="text-xs text-muted-foreground mt-0.5">
-                    Manage up to 4 core value cards rendered on the About Us page grid.
-                  </p>
-                </div>
-                <motion.div whileHover={{ scale: isMaxValues ? 1 : 1.04 }} whileTap={{ scale: isMaxValues ? 1 : 0.96 }}>
-                  <Button
-                    type="button"
-                    size="sm"
-                    onClick={handleAddValue}
-                    disabled={isMaxValues}
-                    className="rounded-full bg-primary text-primary-foreground text-xs gap-1.5 shrink-0 disabled:opacity-50 disabled:pointer-events-none cursor-pointer shadow-sm"
-                  >
-                    <Plus className="h-3.5 w-3.5" /> {isMaxValues ? "Max 4 Reached" : "Add Value Card"}
-                  </Button>
-                </motion.div>
-              </div>
+          <PlatformCompanyValuesTab
+            valuesList={valuesList}
+            maxValues={MAX_VALUES}
+            isMaxValues={isMaxValues}
+            uploadingIdx={uploadingIdx}
+            onAddValue={handleAddValue}
+            onUpdateValue={handleUpdateValue}
+            onRemoveValue={handleRemoveValue}
+            onUploadValueIcon={handleUploadValueIcon}
+          />
 
-              <div className="space-y-4">
-                <AnimatePresence initial={false}>
-                  {valuesList.map((val, idx) => (
-                    <motion.div
-                      key={val.id || idx}
-                      layout
-                      initial={{ opacity: 0, y: 14, scale: 0.98 }}
-                      animate={{ opacity: 1, y: 0, scale: 1 }}
-                      exit={{ opacity: 0, scale: 0.96, y: -10, transition: { duration: 0.2 } }}
-                      transition={{ duration: 0.25 }}
-                      className="p-4 sm:p-5 rounded-2xl border border-primary/15 bg-card/90 space-y-4 shadow-sm"
-                    >
-                      <div className="flex items-center justify-between gap-2 border-b border-border/40 pb-3">
-                        <span className="text-xs font-bold text-foreground">Value #{idx + 1}</span>
-                        <div className="flex items-center gap-3">
-                          <div className="flex items-center gap-2">
-                            <Label htmlFor={`val-active-${idx}`} className="text-xs text-muted-foreground cursor-pointer">
-                              {val.is_active !== false ? "Active" : "Hidden"}
-                            </Label>
-                            <Switch
-                              id={`val-active-${idx}`}
-                              checked={val.is_active !== false}
-                              onCheckedChange={(checked) => handleUpdateValue(idx, { is_active: checked })}
-                            />
-                          </div>
-                          <motion.div whileHover={{ scale: 1.15 }} whileTap={{ scale: 0.85 }}>
-                            <Button
-                              type="button"
-                              variant="ghost"
-                              size="sm"
-                              onClick={() => handleRemoveValue(idx)}
-                              className="text-destructive hover:bg-destructive/10 h-8 w-8 p-0 rounded-xl cursor-pointer"
-                            >
-                              <Trash2 className="h-4 w-4" />
-                            </Button>
-                          </motion.div>
-                        </div>
-                      </div>
-
-                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                        <div className="space-y-1.5 sm:col-span-1">
-                          <div className="flex items-center justify-between">
-                            <Label className="text-xs font-medium">Title *</Label>
-                            <CharCounter current={val.title?.length || 0} max={50} />
-                          </div>
-                          <Input
-                            maxLength={50}
-                            value={val.title}
-                            onChange={(e) => handleUpdateValue(idx, { title: e.target.value })}
-                            placeholder="e.g. People First"
-                            className="rounded-xl h-9 text-xs transition-all"
-                            required
-                          />
-                        </div>
-                        <div className="space-y-1.5 sm:col-span-1">
-                          <div className="flex items-center justify-between">
-                            <Label className="text-xs font-medium">Icon (Max 5MB)</Label>
-                            {isUploadedIcon(val.icon_name || val.icon) && (
-                              <motion.button
-                                whileHover={{ scale: 1.05 }}
-                                whileTap={{ scale: 0.95 }}
-                                type="button"
-                                onClick={() => {
-                                  handleUpdateValue(idx, {
-                                    icon_name: "HeartHandshake",
-                                    icon: "HeartHandshake",
-                                  });
-                                  toast.info("Reset icon to standard HeartHandshake.");
-                                }}
-                                className="text-[10px] text-muted-foreground hover:text-foreground flex items-center gap-0.5 cursor-pointer transition-colors"
-                              >
-                                <RotateCcw className="h-2.5 w-2.5" /> Standard
-                              </motion.button>
-                            )}
-                          </div>
-
-                          {isUploadedIcon(val.icon_name || val.icon) ? (
-                            <div className="flex items-center gap-2">
-                              <div className="h-9 w-9 rounded-xl border border-primary/20 bg-muted/40 flex items-center justify-center overflow-hidden p-1 shrink-0">
-                                <Image
-                                  src={
-                                    formatAssetUrl(val.icon_name || val.icon) ||
-                                    (val.icon_name || val.icon)!
-                                  }
-                                  alt={val.title}
-                                  width={28}
-                                  height={28}
-                                  className="h-7 w-7 object-contain"
-                                  unoptimized
-                                />
-                              </div>
-                              <label className="flex-1 cursor-pointer">
-                                <input
-                                  type="file"
-                                  accept="image/png,image/jpeg,image/webp,image/svg+xml"
-                                  className="hidden"
-                                  onChange={(e) => {
-                                    const f = e.target.files?.[0];
-                                    if (f) handleUploadValueIcon(idx, f);
-                                  }}
-                                />
-                                <motion.div
-                                  whileHover={{ scale: 1.02 }}
-                                  whileTap={{ scale: 0.98 }}
-                                  className="h-9 px-3 rounded-xl border border-dashed border-primary/30 bg-primary/5 hover:bg-primary/10 flex items-center justify-center gap-1.5 text-xs text-primary transition-colors"
-                                >
-                                  {uploadingIdx === idx ? (
-                                    <>
-                                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                                      <span>Uploading...</span>
-                                    </>
-                                  ) : (
-                                    <>
-                                      <UploadCloud className="h-3.5 w-3.5" />
-                                      <span>Change Image</span>
-                                    </>
-                                  )}
-                                </motion.div>
-                              </label>
-                            </div>
-                          ) : (
-                            <div className="flex items-center gap-1.5">
-                              <select
-                                value={val.icon_name || val.icon || "HeartHandshake"}
-                                onChange={(e) =>
-                                  handleUpdateValue(idx, {
-                                    icon_name: e.target.value,
-                                    icon: e.target.value,
-                                  })
-                                }
-                                className="flex-1 h-9 rounded-xl border border-primary/15 bg-background px-2.5 text-xs focus:outline-none focus:ring-2 focus:ring-primary/20 transition-all cursor-pointer"
-                              >
-                                {AVAILABLE_ICONS.map((ic) => (
-                                  <option key={ic.value} value={ic.value}>
-                                    {ic.label}
-                                  </option>
-                                ))}
-                              </select>
-                              <label className="cursor-pointer shrink-0">
-                                <input
-                                  type="file"
-                                  accept="image/png,image/jpeg,image/webp,image/svg+xml"
-                                  className="hidden"
-                                  onChange={(e) => {
-                                    const f = e.target.files?.[0];
-                                    if (f) handleUploadValueIcon(idx, f);
-                                  }}
-                                />
-                                <motion.div
-                                  whileHover={{ scale: 1.05 }}
-                                  whileTap={{ scale: 0.95 }}
-                                  title="Upload custom image (Max 5MB)"
-                                  className="h-9 px-2.5 rounded-xl border border-primary/20 bg-primary/5 hover:bg-primary/10 flex items-center justify-center gap-1 text-xs text-primary transition-colors cursor-pointer"
-                                >
-                                  {uploadingIdx === idx ? (
-                                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                                  ) : (
-                                    <>
-                                      <UploadCloud className="h-3.5 w-3.5" />
-                                      <span className="hidden xl:inline text-[11px]">Upload</span>
-                                    </>
-                                  )}
-                                </motion.div>
-                              </label>
-                            </div>
-                          )}
-                        </div>
-                        <div className="space-y-1.5 sm:col-span-1">
-                          <Label className="text-xs font-medium">Color Tone</Label>
-                          <select
-                            value={val.color || COLOR_THEMES[0].value}
-                            onChange={(e) => handleUpdateValue(idx, { color: e.target.value })}
-                            className="w-full h-9 rounded-xl border border-primary/15 bg-background px-3 text-xs focus:outline-none focus:ring-2 focus:ring-primary/20 transition-all cursor-pointer"
-                          >
-                            {COLOR_THEMES.map((theme) => (
-                              <option key={theme.label} value={theme.value}>
-                                {theme.label}
-                              </option>
-                            ))}
-                          </select>
-                        </div>
-                      </div>
-
-                      <div className="space-y-1.5">
-                        <div className="flex items-center justify-between">
-                          <Label className="text-xs font-medium">Description</Label>
-                          <CharCounter current={(val.description || val.desc || "").length} max={200} />
-                        </div>
-                        <Textarea
-                          maxLength={200}
-                          value={val.description || val.desc || ""}
-                          onChange={(e) =>
-                            handleUpdateValue(idx, {
-                              description: e.target.value,
-                              desc: e.target.value,
-                            })
-                          }
-                          placeholder="Value impact narrative..."
-                          className="rounded-xl text-xs min-h-[60px] transition-all"
-                        />
-                      </div>
-                    </motion.div>
-                  ))}
-                </AnimatePresence>
-              </div>
-            </motion.div>
-          </TabsContent>
-
-          {/* TAB 5: MEDIA & SOCIAL */}
-          <TabsContent value="media" className="space-y-5 m-0 pt-2">
-            <motion.div
-              initial={{ opacity: 0, y: 6 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.2 }}
-              className="space-y-5"
-            >
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div className="space-y-1.5">
-                  <div className="flex items-center justify-between">
-                    <Label className="text-xs font-medium">Primary Logo Asset Path / URL</Label>
-                    <CharCounter current={formData.company_logo?.length || 0} max={500} />
-                  </div>
-                  <Input
-                    maxLength={500}
-                    value={formData.company_logo || ""}
-                    onChange={(e) => handleChange("company_logo", e.target.value.trim())}
-                    placeholder="https://... or /logo.png"
-                    className="rounded-xl h-10 text-xs transition-all"
-                  />
-                </div>
-                <div className="space-y-1.5">
-                  <div className="flex items-center justify-between">
-                    <Label className="text-xs font-medium">Hero Banner / Cover Image URL</Label>
-                    <CharCounter current={formData.company_cover?.length || 0} max={500} />
-                  </div>
-                  <Input
-                    maxLength={500}
-                    value={formData.company_cover || ""}
-                    onChange={(e) => handleChange("company_cover", e.target.value.trim())}
-                    placeholder="https://... or /cover.jpg"
-                    className="rounded-xl h-10 text-xs transition-all"
-                  />
-                </div>
-              </div>
-
-              <div className="space-y-3 pt-2">
-                <Label className="text-xs font-bold text-foreground">Official Social Media Profiles</Label>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div className="space-y-1.5">
-                    <div className="flex items-center justify-between">
-                      <Label className="text-xs font-medium">LinkedIn</Label>
-                      <CharCounter current={formData.company_linkedin?.length || 0} max={255} />
-                    </div>
-                    <Input
-                      maxLength={255}
-                      value={formData.company_linkedin || ""}
-                      onChange={(e) => handleChange("company_linkedin", e.target.value.trim())}
-                      placeholder="https://linkedin.com/company/..."
-                      className="rounded-xl h-10 text-xs transition-all"
-                    />
-                  </div>
-                  <div className="space-y-1.5">
-                    <div className="flex items-center justify-between">
-                      <Label className="text-xs font-medium">Facebook</Label>
-                      <CharCounter current={formData.company_facebook?.length || 0} max={255} />
-                    </div>
-                    <Input
-                      maxLength={255}
-                      value={formData.company_facebook || ""}
-                      onChange={(e) => handleChange("company_facebook", e.target.value.trim())}
-                      placeholder="https://facebook.com/..."
-                      className="rounded-xl h-10 text-xs transition-all"
-                    />
-                  </div>
-                  <div className="space-y-1.5">
-                    <div className="flex items-center justify-between">
-                      <Label className="text-xs font-medium">Instagram</Label>
-                      <CharCounter current={formData.company_instagram?.length || 0} max={255} />
-                    </div>
-                    <Input
-                      maxLength={255}
-                      value={formData.company_instagram || ""}
-                      onChange={(e) => handleChange("company_instagram", e.target.value.trim())}
-                      placeholder="https://instagram.com/..."
-                      className="rounded-xl h-10 text-xs transition-all"
-                    />
-                  </div>
-                  <div className="space-y-1.5">
-                    <div className="flex items-center justify-between">
-                      <Label className="text-xs font-medium">X / Twitter</Label>
-                      <CharCounter current={formData.company_x?.length || 0} max={255} />
-                    </div>
-                    <Input
-                      maxLength={255}
-                      value={formData.company_x || ""}
-                      onChange={(e) => handleChange("company_x", e.target.value.trim())}
-                      placeholder="https://x.com/..."
-                      className="rounded-xl h-10 text-xs transition-all"
-                    />
-                  </div>
-                  <div className="space-y-1.5 sm:col-span-2">
-                    <div className="flex items-center justify-between">
-                      <Label className="text-xs font-medium">YouTube</Label>
-                      <CharCounter current={formData.company_youtube?.length || 0} max={255} />
-                    </div>
-                    <Input
-                      maxLength={255}
-                      value={formData.company_youtube || ""}
-                      onChange={(e) => handleChange("company_youtube", e.target.value.trim())}
-                      placeholder="https://youtube.com/@..."
-                      className="rounded-xl h-10 text-xs transition-all"
-                    />
-                  </div>
-                </div>
-              </div>
-            </motion.div>
-          </TabsContent>
-
-          {/* TAB 6: METADATA */}
-          <TabsContent value="settings" className="space-y-4 m-0 pt-2">
-            <motion.div
-              initial={{ opacity: 0, y: 6 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.2 }}
-              className="space-y-4"
-            >
-              <div className="space-y-1.5">
-                <div className="flex items-center justify-between flex-wrap gap-2">
-                  <div className="flex items-center gap-2">
-                    <Label className="text-xs font-medium">Raw Extensible JSON Metadata</Label>
-                    {isMetadataValid ? (
-                      <span className="inline-flex items-center gap-1 text-[10px] text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded-full border border-emerald-500/20">
-                        <Check className="h-3 w-3" /> Valid JSON
-                      </span>
-                    ) : (
-                      <span className="inline-flex items-center gap-1 text-[10px] text-destructive bg-destructive/10 px-2 py-0.5 rounded-full border border-destructive/20 font-medium">
-                        <AlertCircle className="h-3 w-3" /> Syntax Error
-                      </span>
-                    )}
-                  </div>
-                  <motion.button
-                    whileHover={{ scale: 1.05 }}
-                    whileTap={{ scale: 0.95 }}
-                    type="button"
-                    onClick={handleBeautifyJson}
-                    className="text-xs px-2.5 py-1 rounded-lg bg-primary/10 hover:bg-primary/20 text-primary border border-primary/20 flex items-center gap-1.5 transition-colors cursor-pointer"
-                  >
-                    <Sparkles className="h-3 w-3" /> Format JSON
-                  </motion.button>
-                </div>
-                <Textarea
-                  value={metadataJsonText}
-                  onChange={(e) => setMetadataJsonText(e.target.value)}
-                  placeholder='{\n  "stats": [\n    { "label": "Talent Community", "value": "20,000+" }\n  ]\n}'
-                  className={`font-mono text-xs min-h-[220px] rounded-xl transition-all ${
-                    !isMetadataValid ? "border-destructive/60 focus-visible:ring-destructive/30" : ""
-                  }`}
-                />
-                <p className="text-[11px] text-muted-foreground">
-                  Directly stores customizable metrics (stats, milestones, SEO attributes). Core Values and Support Hours are automatically synchronized here.
-                </p>
-              </div>
-            </motion.div>
-          </TabsContent>
+          {/* TAB 5 & 6: MEDIA, SOCIAL & METADATA */}
+          <PlatformCompanyMediaSettingsTabs
+            formData={formData}
+            onChange={handleChange}
+            metadataJsonText={metadataJsonText}
+            onMetadataJsonTextChange={setMetadataJsonText}
+            isMetadataValid={isMetadataValid}
+            onBeautifyJson={handleBeautifyJson}
+          />
         </Tabs>
       </div>
 

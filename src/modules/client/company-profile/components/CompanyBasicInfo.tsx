@@ -8,6 +8,10 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { EditableCompanyFields } from "../types";
 import {
+  validateCompanyUrlField,
+  type CompanyUrlField,
+} from "../utils/socialUrlValidation";
+import {
   Facebook,
   Linkedin,
   Instagram,
@@ -159,11 +163,14 @@ export default function CompanyBasicInfo({
     }
 
     // Company Website
-    const urlRegex = /^(https?:\/\/)?([\da-z.-]+)\.([a-z.]{2,6})([/\w .-]*)*\/?$/i;
     const website = (data.company_website ?? "").trim();
     if (website.length > 0) {
-      if (!urlRegex.test(website) || website.length > 255) {
-        errs.company_website = "Please enter a valid website URL (e.g. https://company.com)";
+      const websiteErr = validateCompanyUrlField("company_website", website);
+      if (websiteErr || website.length > 255) {
+        errs.company_website =
+          website.length > 255
+            ? "Website URL cannot exceed 255 characters."
+            : (websiteErr ?? "Please enter a valid website URL (e.g. https://company.com)");
       }
     }
 
@@ -193,19 +200,20 @@ export default function CompanyBasicInfo({
     const benefits = data.company_benefits ?? "";
     if (benefits.length > 1500) errs.company_benefits = "Maximum 1,500 characters allowed";
 
-    // Social Media Links
-    const socials: Array<{ key: keyof EditableCompanyFields; label: string }> = [
-      { key: "company_facebook", label: "Facebook" },
-      { key: "company_linkedin", label: "LinkedIn" },
-      { key: "company_instagram", label: "Instagram" },
-      { key: "company_youtube", label: "YouTube" },
-      { key: "company_x", label: "𝕏 (Twitter)" },
+    // Social Media Links (format + platform domain validation)
+    const socials: CompanyUrlField[] = [
+      "company_facebook",
+      "company_linkedin",
+      "company_instagram",
+      "company_youtube",
+      "company_x",
     ];
-    for (const s of socials) {
-      const val = (data[s.key] as string ?? "").trim();
+    for (const key of socials) {
+      const val = (data[key] as string ?? "").trim();
       if (val.length > 0) {
-        if (!urlRegex.test(val) || val.length > 500) {
-          errs[s.key] = `Please enter a valid URL for ${s.label}`;
+        const socialErr = validateCompanyUrlField(key, val);
+        if (socialErr) {
+          errs[key] = socialErr;
         }
       }
     }

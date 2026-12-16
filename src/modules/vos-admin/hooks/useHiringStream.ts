@@ -2,6 +2,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useRealtime } from '@/modules/shared/providers/RealtimeProvider';
 import type { ConnectionStatus, HireEvent, HiringSource } from '../types/hiring-map.types';
 import { hireTime } from '../lib/hiring-map/hiring-format';
 
@@ -39,6 +40,7 @@ const newestFirst = (a: HireEvent, b: HireEvent) => hireTime(b) - hireTime(a);
 export function useHiringStream(source: HiringSource, options: UseHiringStreamOptions = {}): HiringStream {
   const { releaseEveryMs = 1_600, arrivalHoldMs = 7_000, recentCount = 12 } = options;
 
+  const { isConnected } = useRealtime();
   const [hires, setHires] = useState<HireEvent[]>([]);
   const [recent, setRecent] = useState<HireEvent[]>([]);
   const [arrival, setArrival] = useState<Arrival | null>(null);
@@ -126,6 +128,19 @@ export function useHiringStream(source: HiringSource, options: UseHiringStreamOp
     };
   }, [source, recentCount]);
 
-  return { hires, recent, arrival, status, loading, error, queued, simulate: source.simulate };
+  const effectiveStatus: ConnectionStatus =
+    source.kind !== 'live'
+      ? status
+      : error
+        ? 'offline'
+        : loading
+          ? 'connecting'
+          : isConnected
+            ? 'live'
+            : typeof navigator !== 'undefined' && !navigator.onLine
+              ? 'offline'
+              : 'reconnecting';
+
+  return { hires, recent, arrival, status: effectiveStatus, loading, error, queued, simulate: source.simulate };
 }
 

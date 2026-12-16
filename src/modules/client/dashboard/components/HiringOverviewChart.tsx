@@ -2,6 +2,9 @@
 "use client";
 
 import React, { useMemo } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { periodLink } from "../applicationPeriods";
 import { HiringOverviewChartData, TimeRangeKey } from "../types";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import {
@@ -13,7 +16,7 @@ import {
   Tooltip,
   CartesianGrid,
 } from "recharts";
-import { TrendingUp, CalendarDays } from "lucide-react";
+import { CalendarDays } from "lucide-react";
 import { motion } from "framer-motion";
 import { Skeleton } from "@/components/ui/skeleton";
 import { KpiPending } from "@/components/shared/KpiValue";
@@ -38,6 +41,7 @@ export default function HiringOverviewChart({
   onRangeChange,
   isSwitching = false,
 }: HiringOverviewChartProps) {
+  const router = useRouter();
   const currentData = useMemo(() => {
     if (!chartData || !chartData[selectedRange]) {
       return [];
@@ -64,16 +68,17 @@ export default function HiringOverviewChart({
           <div className="space-y-1">
             <div className="flex items-center gap-2">
               <CardTitle className="text-lg font-bold text-foreground dark:text-[#E6EAF5]">Hiring Overview</CardTitle>
-              <span className="flex items-center gap-1 text-xs font-semibold text-primary bg-primary/10 px-2 py-0.5 rounded-full">
-                <TrendingUp className="h-3 w-3" /> Trending Up
-              </span>
             </div>
             <CardDescription className="text-sm md:text-xs text-muted-foreground dark:text-[#8A94AD]">
               Total of{" "}
               <strong className="text-foreground dark:text-white font-semibold">
-                {totalPending ? <KpiPending /> : `${totalInPeriod} applications`}
+                {totalPending ? (
+                  <KpiPending />
+                ) : (
+                  `${totalInPeriod} ${totalInPeriod === 1 ? "application" : "applications"}`
+                )}
               </strong>{" "}
-              logged in this window. Click a data point to review applicants.
+              in the selected period.
             </CardDescription>
           </div>
 
@@ -84,6 +89,7 @@ export default function HiringOverviewChart({
               return (
                 <button
                   key={interval.key}
+                  aria-pressed={isActive}
                   onClick={() => onRangeChange(interval.key)}
                   className="relative px-3 py-1.5 max-md:min-h-10 text-xs font-medium rounded-lg transition-colors whitespace-nowrap z-10"
                 >
@@ -121,6 +127,12 @@ export default function HiringOverviewChart({
               <ResponsiveContainer width="100%" height="100%">
                 <AreaChart
                   data={currentData}
+                  className="cursor-pointer"
+                  onClick={({ activeTooltipIndex }) => {
+                    if (activeTooltipIndex == null) return;
+                    const point = currentData[Number(activeTooltipIndex)];
+                    if (point) router.push(periodLink(point));
+                  }}
                   margin={{ top: 10, right: 12, left: -20, bottom: 0 }}
                 >
                   <defs>
@@ -186,9 +198,6 @@ export default function HiringOverviewChart({
                                 <span className="font-bold text-foreground dark:text-white">{payload[1]?.value}</span>
                               </div>
                             )}
-                            <p className="text-[10px] text-primary pt-1 border-t border-border/50 font-medium">
-                              Click to view applicants →
-                            </p>
                           </div>
                         );
                       }
@@ -221,6 +230,21 @@ export default function HiringOverviewChart({
                 </AreaChart>
               </ResponsiveContainer>
             </div>
+          )}
+          {!totalPending && currentData.length > 0 && (
+            <nav aria-label="Review applications by period" className="mt-3 flex flex-wrap gap-1.5 border-t pt-3">
+              {currentData.map((point) => (
+                <Link
+                  key={point.from}
+                  href={periodLink(point)}
+                  prefetch={false}
+                  aria-label={`Review ${point.applications} ${point.applications === 1 ? "application" : "applications"} from ${point.from} to ${point.to}`}
+                  className="flex flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-lg bg-muted/60 px-2.5 py-2 text-xs hover:bg-primary/10 focus-visible:ring-2 focus-visible:ring-primary"
+                >
+                  {point.label} <strong className="text-primary">{point.applications}</strong>
+                </Link>
+              ))}
+            </nav>
           )}
         </CardContent>
       </Card>

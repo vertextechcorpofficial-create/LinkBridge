@@ -64,7 +64,12 @@ function uniqueIds(rows: Row[], key: string): number[] {
   );
 }
 
-function previewFrom(lastMsg: Row, otherPartyFirstName: string, otherPartyName: string): string {
+function previewFrom(
+  lastMsg: Row,
+  otherPartyFirstName: string,
+  otherPartyName: string,
+  conversationId?: number
+): string {
   const rawContent = (lastMsg.message_content as string) ?? "";
 
   if (lastMsg.message_type === "SYSTEM") {
@@ -88,7 +93,7 @@ function previewFrom(lastMsg: Row, otherPartyFirstName: string, otherPartyName: 
   }
 
   if (lastMsg.message_type === "TEXT") {
-    const content = safeDecryptMessage(rawContent) ?? "";
+    const content = safeDecryptMessage(rawContent, conversationId) ?? "";
     const fullText = `${otherPartyFirstName}: ${content}`;
     return fullText.length > 60 ? `${fullText.slice(0, 60)}…` : fullText;
   }
@@ -134,13 +139,15 @@ export const GET = withRoute(async ({ req, session }) => {
       "vs_user",
       "user_id",
       freelancerIds,
-      "user_id,user_fname,user_lname,user_email,profile_image_url"
+      "user_id,user_fname,user_lname,user_email,profile_image_url",
+      { size: 1 }
     ),
     directusItemsWhereIn<Row>(
       "vs_job_posting",
       "job_id",
       jobIds,
-      "job_id,job_title"
+      "job_id,job_title",
+      { size: 1 }
     ),
   ]);
 
@@ -178,7 +185,7 @@ export const GET = withRoute(async ({ req, session }) => {
     if (lastMsg) {
       const isOwn = (lastMsg.sender_id as number) === userId;
       const senderPrefix = isOwn ? "You" : otherPartyFirstName;
-      lastMessagePreview = previewFrom(lastMsg, senderPrefix, otherPartyName);
+      lastMessagePreview = previewFrom(lastMsg, senderPrefix, otherPartyName, cid);
     }
 
     return {

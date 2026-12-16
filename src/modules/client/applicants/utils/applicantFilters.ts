@@ -1,11 +1,33 @@
 import type { Applicant, ApplicantFilterStatus } from "../types";
+import { manilaDay } from "../../dashboard/applicationPeriods";
 import {
   CanonicalStageType,
+  CANONICAL_STAGE_TYPES,
   JobPipelineVersion,
   TERMINAL_STAGE_TYPES,
-} from "@/modules/client/pipeline/types";
+} from "../../pipeline/types";
 
 const TERMINAL_LEGACY_STATUSES = ["HIRED", "REJECTED", "WITHDRAWN"];
+
+// Dashboard counts use application_status. A custom pipeline can place the
+// same application in a different stage, even one with the same label.
+export function applicantFilterFromQuery(
+  params: Pick<URLSearchParams, "get">,
+  pipeline?: JobPipelineVersion | null
+): ApplicantFilterStatus {
+  const status = params.get("status");
+  if (status === "ALL") return "ALL";
+  if (status === "APPLIED") return "NEW_APPLICATIONS";
+  if (status === "SHORTLISTED") return "SHORTLISTED";
+
+  const stage = params.get("stage");
+  if (stage && pipeline?.stages?.length) {
+    if (pipeline.stages.some((s) => `STAGE_${s.id}` === stage)) return stage;
+  } else if (stage && CANONICAL_STAGE_TYPES.some((type) => stage === type)) {
+    return stage;
+  }
+  return "ACTIVE_PIPELINE";
+}
 
 /** Unmigrated rows only carry application_status; fold it onto the canonical stage. */
 const CANONICAL_BY_LEGACY_STATUS: Record<string, CanonicalStageType> = {
@@ -42,6 +64,8 @@ export function matchesStageFilter(
   jobPipeline?: JobPipelineVersion | null
 ): boolean {
   if (filter === "ALL") return true;
+  if (filter === "NEW_APPLICATIONS") return applicant.application_status === "APPLIED";
+  if (filter === "SHORTLISTED") return applicant.application_status === "SHORTLISTED";
   if (filter === "ACTIVE_PIPELINE") return !isTerminalApplicant(applicant);
 
   if (filter.startsWith("STAGE_")) {
@@ -64,6 +88,8 @@ export type ProfileBucket = "lt50" | "50to80" | "80to100" | "complete";
 export type AppliedWindow = "24h" | "7d" | "30d" | "90d";
 
 export interface ApplicantFiltersState {
+  from?: string;
+  to?: string;
   experience: ExperienceBucket[];
   profile: ProfileBucket[];
   appliedWithin: AppliedWindow | null;
@@ -112,8 +138,30 @@ export function countActiveFilters(filters: ApplicantFiltersState): number {
   return (
     filters.experience.length +
     filters.profile.length +
-    (filters.appliedWithin ? 1 : 0)
+    (filters.appliedWithin || filters.from || filters.to ? 1 : 0)
   );
+}
+
+export function advancedFromQuery(params: Pick<URLSearchParams, "get">): ApplicantFiltersState {
+  const appliedWithin = APPLIED_WINDOWS.find((w) => w.id === params.get("within"))?.id ?? null;
+  const date = (key: string) => {
+    const raw = params.get(key);
+    return !appliedWithin && raw && /^\d{4}-\d{2}-\d{2}$/.test(raw) && manilaDay(raw) === raw ? raw : undefined;
+  };
+  return {
+    experience: EXPERIENCE_BUCKETS.map((b) => b.id).filter((id) => params.get("experience")?.split(",").includes(id)),
+    profile: PROFILE_BUCKETS.map((b) => b.id).filter((id) => params.get("profile")?.split(",").includes(id)),
+    appliedWithin, from: date("from"), to: date("to"),
+  };
+}
+
+export function hiringViewQuery(params: Pick<URLSearchParams, "get">) {
+  const copy = new URLSearchParams();
+  for (const key of ["job_id", "status", "stage", "experience", "profile", "within", "from", "to"]) {
+    const value = params.get(key);
+    if (value) copy.set(key, value);
+  }
+  return copy.toString();
 }
 
 /** Buckets within a group are OR'd; groups are AND'd against each other. */
@@ -138,6 +186,10 @@ export function matchesAdvancedFilters(
     if (!hit) return false;
   }
 
+  if (filters.from || filters.to) {
+    const day = manilaDay(applicant.applied_at);
+    if (!day || (filters.from && day < filters.from) || (filters.to && day > filters.to)) return false;
+  }
   if (filters.appliedWithin) {
     const appliedAt = applicant.applied_at
       ? Date.parse(applicant.applied_at)

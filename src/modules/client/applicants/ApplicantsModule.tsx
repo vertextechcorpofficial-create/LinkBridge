@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
+import { replaceListQuery } from "../listQuery";
 import { useApplicants } from "./hooks/useApplicants";
 import ApplicantList from "./components/ApplicantList";
 import ApplicantFilters from "./components/ApplicantFilters";
@@ -16,7 +17,8 @@ import { toast } from "sonner";
 import ListSkeleton from "../components/ListSkeleton";
 import { Applicant, ApplicationStatus, AssessmentMoveOutcome } from "./types";
 import { CANONICAL_STAGE_TYPES } from "@/modules/client/pipeline/types";
-import { matchesStageFilter, EMPTY_APPLICANT_FILTERS } from "./utils/applicantFilters";
+import { matchesStageFilter, EMPTY_APPLICANT_FILTERS, hiringViewQuery } from "./utils/applicantFilters";
+import { SavedFilters, useSavedFilters } from "../components/SavedFilters";
 import {
   Dialog,
   DialogContent,
@@ -32,35 +34,27 @@ import { useJobs } from "../jobs/hooks/useJobs";
 import { JobPosting } from "../jobs/types";
 import CompanyVerificationGuard from "../components/CompanyVerificationGuard";
 import { SearchableSelect } from "@/components/ui/searchable-select";
-import BestMatchesTab from "./components/BestMatchesTab";
+import BestMatchesTab, { isTerminalApplicant } from "./components/BestMatchesTab";
 
 interface ApplicantsModuleProps {
   initialApplicationId?: number;
 }
 
+const APPLICATION_ID_KEYS = ["applicantId", "applicant_id", "applicationId", "application_id", "id"];
+
 export function ApplicantsModuleInner({ initialApplicationId }: ApplicantsModuleProps = {}) {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const views = useSavedFilters("views");
 
   const jobIdParam = searchParams.get("job_id");
   const tabParam = searchParams.get("tab");
-  const applicantIdParam =
-    searchParams.get("applicantId") ||
-    searchParams.get("applicant_id") ||
-    searchParams.get("applicationId") ||
-    searchParams.get("application_id") ||
-    searchParams.get("id");
+  const applicantIdParam = APPLICATION_ID_KEYS.map((key) => searchParams.get(key)).find(Boolean);
 
   const effectiveApplicationId =
     initialApplicationId || (applicantIdParam ? parseInt(applicantIdParam, 10) : undefined);
 
-  const [showBestMatches, setShowBestMatches] = useState<boolean>(tabParam === "best-matches");
-
-  useEffect(() => {
-    if (tabParam === "best-matches") {
-      queueMicrotask(() => setShowBestMatches(true));
-    }
-  }, [tabParam]);
+  const showBestMatches = !!jobIdParam && tabParam === "best-matches";
 
   const {
     applicants,
@@ -68,6 +62,7 @@ export function ApplicantsModuleInner({ initialApplicationId }: ApplicantsModule
     jobPipeline,
     loading,
     saving,
+    savingApplicationIds,
     error,
     filterStatus,
     setFilterStatus,
@@ -121,10 +116,10 @@ export function ApplicantsModuleInner({ initialApplicationId }: ApplicantsModule
   const [syncedInitialId, setSyncedInitialId] = useState<number | null>(null);
   if (
     effectiveApplicationId &&
-    applicants.length > 0 &&
+    rawApplicants.length > 0 &&
     syncedInitialId !== effectiveApplicationId
   ) {
-    const found = applicants.find((a) => a.application_id === effectiveApplicationId);
+    const found = rawApplicants.find((a) => a.application_id === effectiveApplicationId);
     if (found) {
       setSyncedInitialId(effectiveApplicationId);
       setSelectedApplicant(found);
@@ -147,6 +142,8 @@ export function ApplicantsModuleInner({ initialApplicationId }: ApplicantsModule
     const keys: string[] = [
       "ALL",
       "ACTIVE_PIPELINE",
+      "NEW_APPLICATIONS",
+      "SHORTLISTED",
       ...CANONICAL_STAGE_TYPES,
       ...(jobPipeline?.stages?.map((s) => `STAGE_${s.id}`) ?? []),
     ];
@@ -190,19 +187,19 @@ export function ApplicantsModuleInner({ initialApplicationId }: ApplicantsModule
 
   const handleJobChange = (value: string) => {
     const params = new URLSearchParams(window.location.search);
+    // Stage IDs are specific to a job's pipeline.
+    params.delete("stage");
     if (value && value !== "ALL") {
       params.set("job_id", value);
     } else {
       params.delete("job_id");
       params.delete("tab");
-      setShowBestMatches(false);
     }
     router.push(`/linkbridge/client/applicants?${params.toString()}`);
   };
 
   const toggleBestMatches = () => {
     const nextState = !showBestMatches;
-    setShowBestMatches(nextState);
     const params = new URLSearchParams(window.location.search);
     if (nextState) {
       params.set("tab", "best-matches");
@@ -225,6 +222,14 @@ export function ApplicantsModuleInner({ initialApplicationId }: ApplicantsModule
     setSelectedApplicant(applicant);
     fetchApplicantDetail(applicant.application_id);
     setDetailOpen(true);
+  };
+
+  const closeDetails = () => {
+    setDetailOpen(false);
+    clearDetail();
+    if (applicantIdParam) {
+      replaceListQuery(Object.fromEntries(APPLICATION_ID_KEYS.map((key) => [key, null])));
+    }
   };
 
   const handleSaveStatus = async (
@@ -532,12 +537,31 @@ export function ApplicantsModuleInner({ initialApplicationId }: ApplicantsModule
               Applicant Management
             </h1>
             <p className="text-sm text-muted-foreground">
-              {countsPending
-                ? "— candidates shown"
-                : `${applicants.length} candidate${applicants.length === 1 ? "" : "s"} shown`}
-              {needsReviewCount > 0 && (
+              {countsPending ? (
+                "— candidates shown"
+              ) : showBestMatches && selectedJob ? (
+                (() => {
+                  const jobPool = rawApplicants.filter(
+                    (a) => Number(a.job_id) === Number(selectedJob.job_id)
+                  );
+                  const activeCount = jobPool.filter((a) => !isTerminalApplicant(a)).length;
+                  const closedCount = jobPool.length - activeCount;
+                  return (
+                    <>
+                      Best Match AI ·{" "}
+                      <strong className="text-foreground">
+                        {activeCount} active {activeCount === 1 ? "candidate" : "candidates"}
+                      </strong>
+                      {closedCount > 0 ? ` (${closedCount} closed)` : ""}
+                    </>
+                  );
+                })()
+              ) : (
+                `${applicants.length} candidate${applicants.length === 1 ? "" : "s"} shown`
+              )}
+              {!showBestMatches && needsReviewCount > 0 && (
                 <span className="font-semibold text-amber-600 dark:text-amber-400">
-                  {" "}· {needsReviewCount} {needsReviewCount === 1 ? "needs" : "need"} review
+                  {" "}· {needsReviewCount} {needsReviewCount === 1 ? "assessment needs" : "assessments need"} review
                 </span>
               )}
               {selectedJobTitle && (
@@ -550,6 +574,12 @@ export function ApplicantsModuleInner({ initialApplicationId }: ApplicantsModule
 
           {/* Action Toolbar & Job Selector */}
           <div className="flex flex-wrap items-center gap-2.5 w-full sm:w-auto">
+            <SavedFilters store={views} current={{ query: hiringViewQuery(searchParams) }}
+              onOpen={({ query }) => {
+                setSearch("");
+                const view = hiringViewQuery(new URLSearchParams(query));
+                router.push("/linkbridge/client/applicants" + (view ? "?" + view : ""));
+              }} />
             {/* Best Match AI Action Button */}
             {selectedJob && (
               <Button
@@ -580,6 +610,7 @@ export function ApplicantsModuleInner({ initialApplicationId }: ApplicantsModule
                   ...allJobs.map((j: JobPosting) => ({ value: String(j.job_id), label: j.job_title })),
                 ]}
                 value={jobIdParam || "ALL"}
+                ariaLabel="Filter by job posting"
                 onValueChange={handleJobChange}
                 placeholder="Filter by Job Posting"
                 className="h-9 max-md:min-h-10 text-xs font-medium rounded-xl border border-border/80 bg-card/80 text-foreground hover:bg-card/95 focus:ring-primary/20"
@@ -602,10 +633,17 @@ export function ApplicantsModuleInner({ initialApplicationId }: ApplicantsModule
             loading={loading}
             onViewDetails={handleViewDetails}
             onScheduleInterview={handleOpenSchedule}
+            onBackToAllApplicants={toggleBestMatches}
           />
         ) : (
           <Card className="rounded-2xl border border-primary/10 bg-card/70 dark:bg-card/50 backdrop-blur-xl shadow-xs py-0 gap-0 overflow-hidden">
             <CardHeader className="p-4 sm:p-5 border-b border-border/60 bg-card/40">
+              {(filters.from || filters.to) && (
+                <Button variant="secondary" size="sm" className="mb-2 w-fit text-xs"
+                  onClick={() => setFilters({ ...filters, from: undefined, to: undefined })}>
+                  {filters.from || "Any date"} – {filters.to || "Today"} · Clear dates
+                </Button>
+              )}
               <ApplicantFilters
                 search={search}
                 onSearchChange={setSearch}
@@ -635,6 +673,7 @@ export function ApplicantsModuleInner({ initialApplicationId }: ApplicantsModule
                   }}
                   onUpdateStatus={handleUpdateStatus}
                   onQuickStageUpdate={handleQuickStageUpdate}
+                  savingApplicationIds={savingApplicationIds}
                   onScheduleInterview={handleOpenSchedule}
                   onViewScheduledInterview={handleViewScheduledInterview}
                   onViewDetails={handleViewDetails}
@@ -761,16 +800,13 @@ export function ApplicantsModuleInner({ initialApplicationId }: ApplicantsModule
           onRequestMove={(toStageId, stageName) =>
             void handleRequestMoveFromAssessment(selectedApplicant, toStageId, stageName)
           }
-          onClose={() => {
-            setDetailOpen(false);
-            clearDetail();
-          }}
+          onClose={closeDetails}
           onUpdateStatus={() => {
-            setDetailOpen(false);
+            closeDetails();
             if (selectedApplicant) handleUpdateStatus(selectedApplicant);
           }}
           onScheduleInterview={() => {
-            setDetailOpen(false);
+            closeDetails();
             if (selectedApplicant) handleOpenSchedule(selectedApplicant);
           }}
         />

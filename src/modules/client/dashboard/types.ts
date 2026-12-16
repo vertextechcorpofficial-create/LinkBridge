@@ -1,4 +1,5 @@
 // src/modules/client/dashboard/types.ts
+import type { ApplicationStatus } from "../applicants/types";
 
 export type VerificationStatus = "PENDING" | "VERIFIED" | "REJECTED" | "SUSPENDED" | "DRAFT";
 
@@ -34,6 +35,8 @@ export interface DashboardStats {
 }
 
 export interface ChartDataPoint {
+  from: string;
+  to: string;
   label: string;
   applications: number;
   shortlisted?: number;
@@ -69,8 +72,8 @@ export interface RecentApplicantItem {
   jobTitle: string;
   email: string;
   experience?: string;
-  status: "APPLIED" | "SHORTLISTED" | "INTERVIEWING" | "HIRED" | "REJECTED";
-  appliedDate: string;
+  status: ApplicationStatus | null;
+  appliedDate?: string;
   avatarUrl?: string | null;
   matchScore?: number;
 }

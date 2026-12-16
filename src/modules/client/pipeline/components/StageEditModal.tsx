@@ -1,8 +1,7 @@
-/* eslint-disable react-hooks/set-state-in-effect */
 // src/modules/client/pipeline/components/StageEditModal.tsx
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useState } from "react";
 import {
   Dialog,
   DialogContent,
@@ -60,13 +59,18 @@ export default function StageEditModal({
 }: StageEditModalProps) {
   const isEditing = Boolean(stage);
 
-  const [stageName, setStageName] = useState("");
-  const [stageType, setStageType] = useState<CanonicalStageType>("SCREENING");
-  const [color, setColor] = useState("sky");
-  const [description, setDescription] = useState("");
+  const [stageName, setStageName] = useState(stage?.stage_name ?? "");
+  const [stageType, setStageType] = useState<CanonicalStageType>(stage?.stage_type ?? "SCREENING");
+  const [color, setColor] = useState(stage?.color || "sky");
+  const [description, setDescription] = useState(stage?.description || "");
   const [formError, setFormError] = useState("");
+  const [prevSync, setPrevSync] = useState<{ open: boolean; stage: PipelineStage | JobPipelineStage | null }>({
+    open,
+    stage,
+  });
 
-  useEffect(() => {
+  if (prevSync.open !== open || prevSync.stage !== stage) {
+    setPrevSync({ open, stage });
     if (stage) {
       setStageName(stage.stage_name);
       setStageType(stage.stage_type);
@@ -79,7 +83,7 @@ export default function StageEditModal({
       setDescription("");
     }
     setFormError("");
-  }, [stage, open]);
+  }
 
   const handleStageTypeChange = (newType: CanonicalStageType) => {
     setStageType(newType);

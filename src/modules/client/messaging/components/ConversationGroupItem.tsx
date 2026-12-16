@@ -61,9 +61,9 @@ export default function ConversationGroupItem({
         aria-expanded={isExpanded}
         className={cn(
           "relative flex w-full items-start gap-3 px-4 py-3 text-left transition-colors",
-          "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-indigo-500",
+          "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary",
           hasActive && !isExpanded
-            ? "bg-indigo-50/50 dark:bg-indigo-950/20"
+            ? "bg-primary/10"
             : "hover:bg-zinc-50 dark:hover:bg-zinc-800/40"
         )}
       >
@@ -80,8 +80,8 @@ export default function ConversationGroupItem({
           </div>
 
           <div className="mt-1 flex items-center justify-between gap-2">
-            <div className="inline-flex items-center gap-1.5 rounded-md bg-indigo-50 px-2 py-0.5 text-xs font-semibold text-indigo-700 dark:bg-indigo-950/50 dark:text-indigo-300">
-              <Briefcase className="h-3 w-3 shrink-0 text-indigo-500 dark:text-indigo-400" />
+            <div className="inline-flex items-center gap-1.5 rounded-md bg-primary/10 px-2 py-0.5 text-xs font-semibold text-primary">
+              <Briefcase className="h-3 w-3 shrink-0 text-primary" />
               <span>{items.length} Applications</span>
             </div>
 
@@ -89,7 +89,7 @@ export default function ConversationGroupItem({
               {totalUnread > 0 && (
                 <span
                   aria-label={`${totalUnread} unread in group`}
-                  className="flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-indigo-600 px-1.5 text-[11px] font-semibold text-white"
+                  className="flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-primary px-1.5 text-[11px] font-semibold text-primary-foreground"
                 >
                   {totalUnread > 9 ? "9+" : totalUnread}
                 </span>
@@ -137,9 +137,9 @@ export default function ConversationGroupItem({
                       aria-current={isSubActive ? "true" : undefined}
                       className={cn(
                         "relative flex w-full items-start gap-2.5 px-4 py-2 text-left transition-colors pl-9 cursor-pointer",
-                        "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500",
+                        "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary",
                         isSubActive
-                          ? "bg-indigo-50/90 text-indigo-950 dark:bg-indigo-950/50 dark:text-indigo-200 font-medium"
+                          ? "bg-primary/10 text-foreground font-medium"
                           : "hover:bg-zinc-100/80 dark:hover:bg-zinc-800/50 text-zinc-600 dark:text-zinc-300"
                       )}
                     >
@@ -147,14 +147,14 @@ export default function ConversationGroupItem({
                       {isSubActive && (
                         <motion.span
                           layoutId="active-conversation-indicator-client"
-                          className="absolute left-0 top-1.5 bottom-1.5 w-1 rounded-r-full bg-indigo-600 dark:bg-indigo-400"
+                          className="absolute left-0 top-1.5 bottom-1.5 w-1 rounded-r-full bg-primary"
                           transition={{ type: "spring", stiffness: 600, damping: 40, mass: 0.2 }}
                         />
                       )}
 
                       <Briefcase className={cn(
                         "h-3.5 w-3.5 shrink-0 mt-0.5 transition-colors",
-                        isSubActive ? "text-indigo-600 dark:text-indigo-400" : "text-zinc-400"
+                        isSubActive ? "text-primary" : "text-zinc-400"
                       )} />
 
                       <div className="min-w-0 flex-1">
@@ -165,7 +165,7 @@ export default function ConversationGroupItem({
                               hasSubUnread
                                 ? "text-zinc-900 dark:text-zinc-50"
                                 : isSubActive
-                                ? "text-indigo-950 dark:text-indigo-100 font-bold"
+                                ? "text-primary font-bold"
                                 : "text-zinc-800 dark:text-zinc-200"
                             )}
                           >
@@ -179,7 +179,7 @@ export default function ConversationGroupItem({
                         <div className="mt-0.5 flex items-center justify-between gap-1.5">
                           <p className={cn(
                             "min-w-0 flex-1 truncate text-[11px]",
-                            isSubActive ? "text-indigo-800/80 dark:text-indigo-300/80" : "text-zinc-500 dark:text-zinc-400"
+                            isSubActive ? "text-foreground/80" : "text-zinc-500 dark:text-zinc-400"
                           )}>
                             {conv.last_message_preview ? (
                               <Highlight text={conv.last_message_preview} query={searchQuery} />
@@ -189,7 +189,7 @@ export default function ConversationGroupItem({
                           </p>
 
                           {hasSubUnread && (
-                            <span className="flex h-4 min-w-4 shrink-0 items-center justify-center rounded-full bg-indigo-600 px-1 text-[10px] font-semibold text-white">
+                            <span className="flex h-4 min-w-4 shrink-0 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-semibold text-primary-foreground">
                               {subUnread > 9 ? "9+" : subUnread}
                             </span>
                           )}

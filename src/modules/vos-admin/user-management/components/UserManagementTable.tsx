@@ -114,24 +114,24 @@ export const UserManagementTable: React.FC<UserManagementTableProps> = ({
   };
 
   return (
-    <div className="rounded-xl border bg-card shadow-sm transition-all w-full overflow-hidden flex flex-col">
+    <div className="rounded-xl border bg-card shadow-sm transition-all w-full min-w-0 overflow-hidden flex flex-col">
       <div className="max-h-[560px] overflow-auto w-full relative">
-        <Table className="min-w-[900px] w-full border-collapse">
+        <Table className="w-full border-collapse">
           <TableHeader className="sticky top-0 z-10 bg-muted/90 backdrop-blur-md shadow-xs">
             <TableRow className="bg-muted/80 hover:bg-muted/80 border-b">
-              <TableHead className="py-3.5 pl-6 pr-4 text-xs font-bold tracking-wider text-muted-foreground uppercase min-w-[240px]">
+              <TableHead className="py-3 pl-4 pr-3 text-xs font-bold tracking-wider text-muted-foreground uppercase">
                 User Details
               </TableHead>
-              <TableHead className="py-3.5 px-4 text-xs font-bold tracking-wider text-muted-foreground uppercase min-w-[150px]">
+              <TableHead className="py-3 px-3 text-xs font-bold tracking-wider text-muted-foreground uppercase">
                 Role
               </TableHead>
-              <TableHead className="py-3.5 px-4 text-xs font-bold tracking-wider text-muted-foreground uppercase min-w-[120px]">
+              <TableHead className="py-3 px-3 text-xs font-bold tracking-wider text-muted-foreground uppercase">
                 Completion
               </TableHead>
-              <TableHead className="py-3.5 px-4 text-xs font-bold tracking-wider text-muted-foreground uppercase min-w-[180px]">
+              <TableHead className="py-3 px-3 text-xs font-bold tracking-wider text-muted-foreground uppercase">
                 Verification Status
               </TableHead>
-              <TableHead className="py-3.5 pr-6 pl-4 text-right text-xs font-bold tracking-wider text-muted-foreground uppercase min-w-[130px]">
+              <TableHead className="py-3 pr-4 pl-3 text-right text-xs font-bold tracking-wider text-muted-foreground uppercase">
                 Action
               </TableHead>
             </TableRow>
@@ -290,6 +290,7 @@ export const UserManagementTable: React.FC<UserManagementTableProps> = ({
             size="sm"
             onClick={() => onPageChange(Math.max(1, currentPage - 1))}
             disabled={currentPage <= 1}
+            aria-label="Previous page"
             className="h-7 w-7 p-0"
           >
             <ChevronLeft className="h-4 w-4" />
@@ -299,6 +300,7 @@ export const UserManagementTable: React.FC<UserManagementTableProps> = ({
             size="sm"
             onClick={() => onPageChange(Math.min(totalPages, currentPage + 1))}
             disabled={currentPage >= totalPages}
+            aria-label="Next page"
             className="h-7 w-7 p-0"
           >
             <ChevronRight className="h-4 w-4" />

@@ -79,21 +79,22 @@ export function AuditKPICards({ kpis, loading }: AuditKPICardsProps) {
             variants={itemVariants}
             whileHover={{ y: -3, transition: { duration: 0.2 } }}
             whileTap={{ scale: 0.98 }}
+            className="h-full"
           >
-            <Card className="shadow-xs border border-border bg-card rounded-xl hover:shadow-md transition-shadow">
-              <CardContent className="p-5 flex items-center justify-between">
-                <div>
-                  <p className="text-xs font-medium text-muted-foreground tracking-wide uppercase">
+            <Card className="h-full shadow-xs border border-border bg-card rounded-xl hover:shadow-md transition-shadow">
+              <CardContent className="p-4 sm:p-5 h-full flex items-center justify-between gap-3">
+                <div className="min-w-0 flex-1">
+                  <p className="text-xs font-medium text-muted-foreground tracking-wide uppercase truncate" title={card.title}>
                     {card.title}
                   </p>
                   <div className="text-2xl font-bold mt-1 tracking-tight text-foreground font-mono">
                     <KpiValue value={card.value} loading={loading} />
                   </div>
-                  <p className="text-[11px] text-muted-foreground mt-0.5">
+                  <p className="text-[11px] text-muted-foreground mt-0.5 line-clamp-2">
                     {card.description}
                   </p>
                 </div>
-                <div className={`p-3 rounded-xl ${card.iconBg} shrink-0`}>
+                <div className={`p-2.5 sm:p-3 rounded-xl ${card.iconBg} shrink-0`}>
                   <Icon className="h-5 w-5" />
                 </div>
               </CardContent>

@@ -4,6 +4,7 @@
 
 import React, { useEffect, useState, useCallback, useMemo } from "react";
 import { useRequestAbort } from "@/hooks/useRequestAbort";
+import { useGeminiRealtimeRefresh } from "../hooks/useGeminiRealtimeRefresh";
 import Link from "next/link";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -169,14 +170,10 @@ export function PeakUsageAnalyticsPage() {
     queueMicrotask(() => {
       fetchAnalytics();
     });
-    const interval = setInterval(() => {
-      // The peak-usage read aggregates the whole call log; a page left open in a
-      // background tab should not keep paying for it twice a minute.
-      if (document.hidden) return;
-      void fetchAnalytics(true);
-    }, 30000);
-    return () => clearInterval(interval);
   }, [fetchAnalytics]);
+
+  const refreshAnalyticsSilent = useCallback(() => fetchAnalytics(true), [fetchAnalytics]);
+  useGeminiRealtimeRefresh(refreshAnalyticsSilent);
 
   const handleTimeRangeChange = (val: string) => {
     setTimeRange(val);

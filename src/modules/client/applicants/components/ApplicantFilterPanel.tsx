@@ -104,7 +104,7 @@ export default function ApplicantFilterPanel({
         </Button>
       </PopoverTrigger>
 
-      <PopoverContent align="end" className="w-[300px] space-y-4 p-4">
+      <PopoverContent align="end" className="w-[min(360px,94vw)] max-h-[75dvh] overflow-auto space-y-4 p-4">
         <PopoverTitle className="sr-only">Filter candidates</PopoverTitle>
 
         <FilterGroup title="Experience">
@@ -147,12 +147,23 @@ export default function ApplicantFilterPanel({
                   ...filters,
                   appliedWithin:
                     filters.appliedWithin === window.id ? null : window.id,
+                  from: undefined, to: undefined,
                 })
               }
             />
           ))}
         </FilterGroup>
 
+        <div className="grid grid-cols-2 gap-2 text-xs">
+          {(["from", "to"] as const).map((key) => (
+            <label key={key}>{key === "from" ? "Applied from" : "Applied through"}
+              <input type="date" className="mt-1 block w-full min-w-0 rounded-md border bg-background p-2"
+                value={filters[key] ?? ""}
+                min={key === "to" ? filters.from : undefined} max={key === "from" ? filters.to : undefined}
+                onChange={(e) => onChange({ ...filters, appliedWithin: null, [key]: e.target.value || undefined })} />
+            </label>
+          ))}
+        </div>
         <div className="flex items-center justify-between border-t border-border/60 pt-3">
           <p className="text-[11px] text-muted-foreground">
             {activeCount === 0
@@ -164,7 +175,7 @@ export default function ApplicantFilterPanel({
             variant="ghost"
             size="sm"
             disabled={activeCount === 0}
-            onClick={() => onChange({ ...filters, experience: [], profile: [], appliedWithin: null })}
+            onClick={() => onChange({ experience: [], profile: [], appliedWithin: null })}
             className="h-7 text-xs text-muted-foreground max-md:min-h-9"
           >
             Clear all

@@ -1,5 +1,6 @@
-import { useState, useEffect } from "react";
-import { MessageSquare, Star, Plus, CheckCircle, XCircle, X, Loader2, Flag } from "lucide-react";
+import { useState, useEffect, useId } from "react";
+import { MessageSquare, Plus, CheckCircle, XCircle, Loader2, Flag } from "lucide-react";
+import { RatingPicker, RatingStars } from "@/components/shared/RatingStars";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -7,13 +8,25 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } f
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Checkbox } from "@/components/ui/checkbox";
-import { PublicCompanyProfile, CompanyReview } from "../../types";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { SearchableSelect } from "@/components/ui/searchable-select";
+import { averageRating, employmentLabels, reportReasonOptions, resolveOverallRating, reviewerByline } from "../../reviews";
+import type { PublicCompanyProfile, CompanyReview } from "../../types";
+
+const categories = [
+  { key: "work_life_balance_rating", label: "Work-Life Balance", short: "Work-Life" },
+  { key: "compensation_rating", label: "Compensation & Benefits", short: "Compensation" },
+  { key: "management_rating", label: "Culture & Management", short: "Management" },
+  { key: "career_growth_rating", label: "Career Opportunities", short: "Growth" },
+] as const;
+type Category = typeof categories[number]["key"];
 
 interface ReviewsTabProps {
   company: PublicCompanyProfile;
 }
 
 export function ReviewsTab({ company }: ReviewsTabProps) {
+  const reviewFormId = useId();
   const [reviews, setReviews] = useState<CompanyReview[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isWriteModalOpen, setIsWriteModalOpen] = useState(false);
@@ -25,13 +38,16 @@ export function ReviewsTab({ company }: ReviewsTabProps) {
 
 
   // Form State
-  const [overallRating, setOverallRating] = useState<number>(0);
-  const [workLifeRating, setWorkLifeRating] = useState<number>(0);
-  const [compensationRating, setCompensationRating] = useState<number>(0);
-  const [managementRating, setManagementRating] = useState<number>(0);
-  const [careerGrowthRating, setCareerGrowthRating] = useState<number>(0);
-  
-  const [employmentStatus, setEmploymentStatus] = useState<"CURRENT_EMPLOYEE" | "FORMER_EMPLOYEE">("CURRENT_EMPLOYEE");
+  const [manualRating, setManualRating] = useState<number | null>(null);
+  const [details, setDetails] = useState<Partial<Record<Category, number | null>>>({});
+  const calculated = resolveOverallRating(details);
+  const overallRating = manualRating ?? calculated;
+
+  function rateCategory(key: Category, score: number | null) {
+    setDetails(current => ({ ...current, [key]: score }));
+  }
+
+  const [employmentStatus, setEmploymentStatus] = useState<CompanyReview["employment_status"]>(null);
   const [jobTitle, setJobTitle] = useState("");
   const [reviewTitle, setReviewTitle] = useState("");
   const [pros, setPros] = useState("");
@@ -42,7 +58,7 @@ export function ReviewsTab({ company }: ReviewsTabProps) {
   // Report State
   const [isReportModalOpen, setIsReportModalOpen] = useState(false);
   const [selectedReviewId, setSelectedReviewId] = useState<number | null>(null);
-  const [reasonCode, setReasonCode] = useState<"SPAM" | "FALSE_INFORMATION" | "HARASSMENT" | "HATE_SPEECH" | "PERSONAL_INFORMATION" | "CONFIDENTIAL_INFORMATION" | "OFF_TOPIC" | "DUPLICATE" | "FRAUDULENT_CONTENT" | "OTHER">("SPAM");
+  const [reasonCode, setReasonCode] = useState("");
   const [reportDetails, setReportDetails] = useState("");
   const [reportingSubmitting, setReportingSubmitting] = useState(false);
 
@@ -82,25 +98,7 @@ export function ReviewsTab({ company }: ReviewsTabProps) {
 
   // Aggregate stats
   const totalReviews = reviews.length;
-  const avgOverall = totalReviews
-    ? reviews.reduce((sum, r) => sum + r.overall_rating, 0) / totalReviews
-    : 0;
-  
-  const avgWorkLife = totalReviews
-    ? reviews.reduce((sum, r) => sum + (r.work_life_balance_rating || 0), 0) / reviews.filter(r => r.work_life_balance_rating).length || 0
-    : 0;
-
-  const avgCompensation = totalReviews
-    ? reviews.reduce((sum, r) => sum + (r.compensation_rating || 0), 0) / reviews.filter(r => r.compensation_rating).length || 0
-    : 0;
-
-  const avgManagement = totalReviews
-    ? reviews.reduce((sum, r) => sum + (r.management_rating || 0), 0) / reviews.filter(r => r.management_rating).length || 0
-    : 0;
-
-  const avgCareerGrowth = totalReviews
-    ? reviews.reduce((sum, r) => sum + (r.career_growth_rating || 0), 0) / reviews.filter(r => r.career_growth_rating).length || 0
-    : 0;
+  const avgOverall = averageRating(reviews.map(review => review.overall_rating));
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -116,10 +114,6 @@ export function ReviewsTab({ company }: ReviewsTabProps) {
       toast.error("Please fill in the review narrative");
       return;
     }
-    if (!pros.trim() || !cons.trim()) {
-      toast.error("Pros and Cons details are required");
-      return;
-    }
 
     setSubmitting(true);
     try {
@@ -130,13 +124,10 @@ export function ReviewsTab({ company }: ReviewsTabProps) {
           employment_status: employmentStatus,
           job_title: jobTitle.trim() || null,
           overall_rating: overallRating,
-          work_life_balance_rating: workLifeRating || null,
-          compensation_rating: compensationRating || null,
-          management_rating: managementRating || null,
-          career_growth_rating: careerGrowthRating || null,
+          ...details,
           review_title: reviewTitle.trim(),
-          pros: pros.trim(),
-          cons: cons.trim(),
+          pros: pros.trim() || null,
+          cons: cons.trim() || null,
           review_text: reviewText.trim(),
           is_anonymous: isAnonymous,
         }),
@@ -152,14 +143,12 @@ export function ReviewsTab({ company }: ReviewsTabProps) {
         throw new Error(json.error || "Submission failed");
       }
 
-      toast.success("Review submitted! It will appear once approved by a moderator.");
+      toast.success("Review submitted.");
       
       // Reset form
-      setOverallRating(0);
-      setWorkLifeRating(0);
-      setCompensationRating(0);
-      setManagementRating(0);
-      setCareerGrowthRating(0);
+      setManualRating(null);
+      setDetails({});
+      setEmploymentStatus(null);
       setJobTitle("");
       setReviewTitle("");
       setPros("");
@@ -168,6 +157,7 @@ export function ReviewsTab({ company }: ReviewsTabProps) {
       setIsAnonymous(true);
       
       setIsWriteModalOpen(false);
+      setPage(1);
       refreshReviews();
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : "Failed to submit review";
@@ -179,12 +169,14 @@ export function ReviewsTab({ company }: ReviewsTabProps) {
 
   const handleFlagClick = (reviewId: number) => {
     setSelectedReviewId(reviewId);
+    setReasonCode("");
+    setReportDetails("");
     setIsReportModalOpen(true);
   };
 
   const handleReportSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!selectedReviewId) return;
+    if (!selectedReviewId || !reasonCode || reportingSubmitting) return;
 
     setReportingSubmitting(true);
     try {
@@ -209,51 +201,12 @@ export function ReviewsTab({ company }: ReviewsTabProps) {
 
       toast.success("Thank you. The review has been flagged and is undergoing moderator review.");
       setIsReportModalOpen(false);
-      setReportDetails("");
-      setReasonCode("SPAM");
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : "Failed to submit report";
       toast.error(msg);
     } finally {
       setReportingSubmitting(false);
     }
-  };
-
-  const renderStarsSelector = (val: number, setVal: (v: number) => void) => {
-    return (
-      <div className="flex items-center gap-1.5">
-        {[1, 2, 3, 4, 5].map((star) => (
-          <button
-            type="button"
-            key={star}
-            onClick={() => setVal(star)}
-            aria-label={`Rate ${star} star${star > 1 ? "s" : ""}`}
-            className="focus:outline-none transition-transform hover:scale-110 h-11 w-11 md:h-6 md:w-6 flex items-center justify-center rounded-md focus-visible:ring-2 focus-visible:ring-primary"
-          >
-            <Star
-              className={`w-6 h-6 ${
-                star <= val ? "text-amber-500 fill-amber-500" : "text-zinc-300 dark:text-zinc-700"
-              }`}
-            />
-          </button>
-        ))}
-      </div>
-    );
-  };
-
-  const renderSubStars = (rating: number) => {
-    return (
-      <div className="flex items-center gap-0.5">
-        {[1, 2, 3, 4, 5].map((star) => (
-          <Star
-            key={star}
-            className={`w-3.5 h-3.5 ${
-              star <= rating ? "text-amber-500 fill-amber-500" : "text-zinc-300 dark:text-zinc-700"
-            }`}
-          />
-        ))}
-      </div>
-    );
   };
 
   return (
@@ -268,16 +221,7 @@ export function ReviewsTab({ company }: ReviewsTabProps) {
           <span className="text-5xl font-extrabold text-foreground mt-2">
             {avgOverall ? avgOverall.toFixed(1) : "0.0"}
           </span>
-          <div className="flex items-center gap-1 mt-2 text-amber-500">
-            {[1, 2, 3, 4, 5].map((star) => (
-              <Star
-                key={star}
-                className={`w-5 h-5 ${
-                  star <= Math.round(avgOverall) ? "fill-current text-amber-500" : "text-zinc-300 dark:text-zinc-700"
-                }`}
-              />
-            ))}
-          </div>
+          <RatingStars allowHalf value={avgOverall} className="mt-2 gap-1 text-xl" />
           <span className="text-xs text-muted-foreground mt-3">
             Based on {totalReviews} {totalReviews === 1 ? "review" : "reviews"}
           </span>
@@ -290,49 +234,20 @@ export function ReviewsTab({ company }: ReviewsTabProps) {
           </h4>
           
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-3">
-            {/* Work-Life */}
-            <div className="flex items-center justify-between text-sm">
-              <span className="text-muted-foreground">Work-Life Balance</span>
-              <div className="flex items-center gap-2">
-                {renderSubStars(Math.round(avgWorkLife))}
-                <span className="font-mono text-xs font-bold text-foreground w-6 text-right">
-                  {avgWorkLife ? avgWorkLife.toFixed(1) : "0.0"}
-                </span>
-              </div>
-            </div>
-
-            {/* Compensation */}
-            <div className="flex items-center justify-between text-sm">
-              <span className="text-muted-foreground">Compensation & Benefits</span>
-              <div className="flex items-center gap-2">
-                {renderSubStars(Math.round(avgCompensation))}
-                <span className="font-mono text-xs font-bold text-foreground w-6 text-right">
-                  {avgCompensation ? avgCompensation.toFixed(1) : "0.0"}
-                </span>
-              </div>
-            </div>
-
-            {/* Management */}
-            <div className="flex items-center justify-between text-sm">
-              <span className="text-muted-foreground">Culture & Management</span>
-              <div className="flex items-center gap-2">
-                {renderSubStars(Math.round(avgManagement))}
-                <span className="font-mono text-xs font-bold text-foreground w-6 text-right">
-                  {avgManagement ? avgManagement.toFixed(1) : "0.0"}
-                </span>
-              </div>
-            </div>
-
-            {/* Growth */}
-            <div className="flex items-center justify-between text-sm">
-              <span className="text-muted-foreground">Career Opportunities</span>
-              <div className="flex items-center gap-2">
-                {renderSubStars(Math.round(avgCareerGrowth))}
-                <span className="font-mono text-xs font-bold text-foreground w-6 text-right">
-                  {avgCareerGrowth ? avgCareerGrowth.toFixed(1) : "0.0"}
-                </span>
-              </div>
-            </div>
+            {categories.map(({ key, label }) => {
+              const average = averageRating(reviews.map(review => review[key]));
+              return (
+                <div key={key} className="flex items-center justify-between gap-2 text-sm">
+                  <span className="text-muted-foreground">{label}</span>
+                  <div className="flex items-center gap-2">
+                    <RatingStars value={average} />
+                    <span className="w-6 text-right font-mono text-xs font-bold text-foreground">
+                      {average ? average.toFixed(1) : "—"}
+                    </span>
+                  </div>
+                </div>
+              );
+            })}
           </div>
         </div>
       </div>
@@ -346,7 +261,7 @@ export function ReviewsTab({ company }: ReviewsTabProps) {
               {totalReviews} {totalReviews === 1 ? "Review" : "Reviews"}
             </Badge>
           </div>
-          <p className="text-xs text-muted-foreground mt-0.5">Showing verified employee submissions</p>
+          <p className="text-xs text-muted-foreground mt-0.5">Showing the most recent reviews first</p>
         </div>
         <Button
           onClick={() => setIsWriteModalOpen(true)}
@@ -385,8 +300,6 @@ export function ReviewsTab({ company }: ReviewsTabProps) {
           <>
             <div className="space-y-6">
               {reviews.slice((page - 1) * limit, page * limit).map((rev) => {
-                const reviewerRole = rev.is_anonymous ? "Anonymous Employee" : (rev.job_title || "Employee");
-                const statusLabel = rev.employment_status === "CURRENT_EMPLOYEE" ? "Current Employee" : "Former Employee";
                 return (
                   <div
                     key={rev.review_id}
@@ -395,9 +308,9 @@ export function ReviewsTab({ company }: ReviewsTabProps) {
                     {/* Header info */}
                     <div className="flex items-start justify-between gap-4 flex-wrap border-b border-border/40 pb-4">
                       <div className="space-y-1">
-                        <div className="flex items-center gap-2">
+                        <div className="flex flex-wrap items-center gap-2">
                           <div className="flex items-center gap-1 bg-amber-500/10 text-amber-600 dark:text-amber-400 font-bold px-2 py-0.5 rounded-lg text-xs">
-                            <Star className="w-3.5 h-3.5 fill-current" />
+                            <RatingStars allowHalf value={rev.overall_rating} className="text-xs" />
                             {Number(rev.overall_rating || 0).toFixed(1)}
                           </div>
                           {rev.review_title && (
@@ -405,7 +318,7 @@ export function ReviewsTab({ company }: ReviewsTabProps) {
                           )}
                         </div>
                         <span className="text-xs text-muted-foreground block">
-                          {reviewerRole} &bull; {statusLabel}
+                          {reviewerByline(rev)}
                         </span>
                       </div>
 
@@ -413,43 +326,29 @@ export function ReviewsTab({ company }: ReviewsTabProps) {
                         <span className="text-xs text-muted-foreground font-mono">
                           {new Date(rev.created_at).toLocaleDateString()}
                         </span>
-                        <button
-                          onClick={() => handleFlagClick(rev.review_id)}
-                          className="text-muted-foreground hover:text-rose-500 transition-colors p-1.5 rounded-lg hover:bg-rose-500/10 cursor-pointer"
-                          title="Report Review"
-                        >
-                          <Flag className="w-3.5 h-3.5" />
-                        </button>
+                        {!rev.is_own_review && (
+                          <button
+                            onClick={() => handleFlagClick(rev.review_id)}
+                            className="text-muted-foreground hover:text-rose-500 transition-colors p-1.5 rounded-lg hover:bg-rose-500/10 cursor-pointer"
+                            title="Report Review"
+                          >
+                            <Flag className="w-3.5 h-3.5" />
+                          </button>
+                        )}
                       </div>
                     </div>
 
-                    {/* Sub-ratings details */}
-                    {(rev.work_life_balance_rating || rev.compensation_rating || rev.management_rating || rev.career_growth_rating) && (
-                      <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 bg-muted/20 p-4 rounded-2xl text-xs border border-border/40">
-                        {rev.work_life_balance_rating && (
-                          <div className="space-y-1">
-                            <span className="text-muted-foreground block text-[10px] uppercase font-semibold">Work-Life</span>
-                            {renderSubStars(rev.work_life_balance_rating)}
-                          </div>
-                        )}
-                        {rev.compensation_rating && (
-                          <div className="space-y-1">
-                            <span className="text-muted-foreground block text-[10px] uppercase font-semibold">Compensation</span>
-                            {renderSubStars(rev.compensation_rating)}
-                          </div>
-                        )}
-                        {rev.management_rating && (
-                          <div className="space-y-1">
-                            <span className="text-muted-foreground block text-[10px] uppercase font-semibold">Management</span>
-                            {renderSubStars(rev.management_rating)}
-                          </div>
-                        )}
-                        {rev.career_growth_rating && (
-                          <div className="space-y-1">
-                            <span className="text-muted-foreground block text-[10px] uppercase font-semibold">Growth</span>
-                            {renderSubStars(rev.career_growth_rating)}
-                          </div>
-                        )}
+                    {categories.some(({ key }) => rev[key]) && (
+                      <div className="grid grid-cols-2 gap-4 rounded-2xl border border-border/40 bg-muted/20 p-4 text-xs sm:grid-cols-4">
+                        {categories.map(({ key, short }) => {
+                          const rating = rev[key];
+                          return rating ? (
+                            <div key={key} className="space-y-1">
+                              <span className="block text-[10px] font-semibold uppercase text-muted-foreground">{short}</span>
+                              <RatingStars value={rating} />
+                            </div>
+                          ) : null;
+                        })}
                       </div>
                     )}
 
@@ -461,26 +360,28 @@ export function ReviewsTab({ company }: ReviewsTabProps) {
                         </p>
                       )}
 
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 border-t border-border/40 pt-4 text-xs leading-relaxed">
-                        {rev.pros && (
-                          <div className="flex items-start gap-2 bg-emerald-50/20 dark:bg-emerald-950/10 p-3 rounded-xl border border-emerald-500/10">
-                            <CheckCircle className="w-4 h-4 text-emerald-500 shrink-0 mt-0.5" />
-                            <div>
-                              <span className="font-bold text-foreground">Pros:</span>{" "}
-                              <span className="text-muted-foreground block mt-0.5">{rev.pros}</span>
+                      {(rev.pros || rev.cons) && (
+                        <div className={`grid gap-4 border-t border-border/40 pt-4 text-xs leading-relaxed ${rev.pros && rev.cons ? "sm:grid-cols-2" : ""}`}>
+                          {rev.pros && (
+                            <div className="flex items-start gap-2 bg-emerald-50/20 dark:bg-emerald-950/10 p-3 rounded-xl border border-emerald-500/10">
+                              <CheckCircle className="w-4 h-4 text-emerald-500 shrink-0 mt-0.5" />
+                              <div>
+                                <span className="font-bold text-foreground">Pros:</span>{" "}
+                                <span className="text-muted-foreground block mt-0.5">{rev.pros}</span>
+                              </div>
                             </div>
-                          </div>
-                        )}
-                        {rev.cons && (
-                          <div className="flex items-start gap-2 bg-rose-50/20 dark:bg-rose-950/10 p-3 rounded-xl border border-rose-500/10">
-                            <XCircle className="w-4 h-4 text-rose-500 shrink-0 mt-0.5" />
-                            <div>
-                              <span className="font-bold text-foreground">Cons:</span>{" "}
-                              <span className="text-muted-foreground block mt-0.5">{rev.cons}</span>
+                          )}
+                          {rev.cons && (
+                            <div className="flex items-start gap-2 bg-rose-50/20 dark:bg-rose-950/10 p-3 rounded-xl border border-rose-500/10">
+                              <XCircle className="w-4 h-4 text-rose-500 shrink-0 mt-0.5" />
+                              <div>
+                                <span className="font-bold text-foreground">Cons:</span>{" "}
+                                <span className="text-muted-foreground block mt-0.5">{rev.cons}</span>
+                              </div>
                             </div>
-                          </div>
-                        )}
-                      </div>
+                          )}
+                        </div>
+                      )}
                     </div>
                   </div>
                 );
@@ -520,79 +421,70 @@ export function ReviewsTab({ company }: ReviewsTabProps) {
 
       {/* 4. Write a Review Modal */}
       <Dialog open={isWriteModalOpen} onOpenChange={(open) => !open && setIsWriteModalOpen(false)}>
-        <DialogContent className="sm:max-w-2xl w-[92vw] max-h-[90vh] flex flex-col p-0 overflow-hidden bg-white dark:bg-zinc-900 border shadow-2xl rounded-2xl">
-          <DialogHeader className="px-6 py-4 border-b bg-muted/20 shrink-0 flex flex-row items-center justify-between">
+        <DialogContent className="sm:max-w-2xl w-[92vw] max-h-[90dvh] flex flex-col gap-0 p-0 overflow-hidden bg-white dark:bg-zinc-900 border shadow-2xl rounded-2xl">
+          <DialogHeader className="pl-6 pr-16 py-4 border-b bg-muted/20 shrink-0 text-left">
             <div>
               <DialogTitle className="text-lg font-bold text-foreground">Write a Review</DialogTitle>
               <DialogDescription className="text-xs text-muted-foreground mt-0.5">
                 Share your employee insights for {company.company_name}
               </DialogDescription>
             </div>
-            <button
-              aria-label="Close"
-              onClick={() => setIsWriteModalOpen(false)}
-              className="h-11 w-11 md:h-6 md:w-6 flex items-center justify-center rounded-md hover:bg-muted text-muted-foreground hover:text-foreground transition-colors"
-            >
-              <X className="w-4 h-4" />
-            </button>
           </DialogHeader>
 
           {/* Form Content */}
-          <form onSubmit={handleSubmit} className="flex-1 overflow-y-auto p-6 space-y-6">
-            {/* Overall Star Selection */}
-            <div className="space-y-2">
-              <label className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
+          <form id={reviewFormId} onSubmit={handleSubmit} className="min-h-0 flex-1 space-y-6 overflow-y-auto overscroll-contain p-6">
+            <div className="space-y-1">
+              <h4 className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
                 Overall Rating <span className="text-rose-500">*</span>
-              </label>
-              {renderStarsSelector(overallRating, setOverallRating)}
+              </h4>
+              <RatingPicker allowHalf label="Overall rating" value={overallRating} onChange={setManualRating}
+                onClear={manualRating != null ? () => setManualRating(null) : undefined}
+                clearLabel={calculated ? "Use average" : "Clear"} />
+              <p className="text-xs text-muted-foreground">
+                {manualRating != null
+                  ? calculated ? `Manual rating selected. Workplace average is ${calculated.toFixed(1)} stars.` : "Your overall rating is set manually."
+                  : calculated ? "Calculated from your workplace ratings. Select a star to override it."
+                    : "Choose an overall rating in half stars or let the workplace ratings below set your average."}
+              </p>
             </div>
 
-            {/* Sub-ratings grid */}
-            <div className="p-4 bg-muted/20 rounded-2xl border border-border space-y-4">
+            <div className="space-y-4 rounded-2xl border border-border bg-muted/20 p-4">
               <h4 className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
                 Detailed Workplace Ratings (Optional)
               </h4>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                {/* Work Life */}
-                <div className="space-y-1">
-                  <span className="text-xs text-muted-foreground block">Work-Life Balance</span>
-                  {renderStarsSelector(workLifeRating, setWorkLifeRating)}
-                </div>
-
-                {/* Compensation */}
-                <div className="space-y-1">
-                  <span className="text-xs text-muted-foreground block">Compensation & Benefits</span>
-                  {renderStarsSelector(compensationRating, setCompensationRating)}
-                </div>
-
-                {/* Management */}
-                <div className="space-y-1">
-                  <span className="text-xs text-muted-foreground block">Culture & Management</span>
-                  {renderStarsSelector(managementRating, setManagementRating)}
-                </div>
-
-                {/* Growth */}
-                <div className="space-y-1">
-                  <span className="text-xs text-muted-foreground block">Career Opportunities</span>
-                  {renderStarsSelector(careerGrowthRating, setCareerGrowthRating)}
-                </div>
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                {categories.map(({ key, label }) => (
+                  <div key={key}>
+                    <span className="block text-xs text-muted-foreground">{label}</span>
+                    <RatingPicker label={label} value={details[key] ?? 0}
+                      onChange={score => rateCategory(key, score)} onClear={() => rateCategory(key, null)} />
+                  </div>
+                ))}
               </div>
             </div>
 
             {/* Employment Status */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="space-y-2">
-                <label className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
-                  Employment Status <span className="text-rose-500">*</span>
+                <label htmlFor="review-employment" className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
+                  Employment Status (Optional)
                 </label>
-                <select
-                  value={employmentStatus}
-                  onChange={(e) => setEmploymentStatus(e.target.value as "CURRENT_EMPLOYEE" | "FORMER_EMPLOYEE")}
-                  className="w-full rounded-xl border border-border bg-background p-2.5 text-base md:text-sm font-semibold text-foreground focus:ring-1 focus:ring-primary focus:outline-none"
+                <Select
+                  value={employmentStatus ?? "UNSPECIFIED"}
+                  onValueChange={value => setEmploymentStatus(
+                    value === "CURRENT_EMPLOYEE" || value === "FORMER_EMPLOYEE" ? value : null
+                  )}
                 >
-                  <option value="CURRENT_EMPLOYEE">Current Employee</option>
-                  <option value="FORMER_EMPLOYEE">Former Employee</option>
-                </select>
+                  <SelectTrigger id="review-employment" className="w-full rounded-xl bg-background">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent position="popper">
+                    <SelectItem value="UNSPECIFIED">Prefer not to say</SelectItem>
+                    {Object.entries(employmentLabels).map(([value, label]) => (
+                      <SelectItem key={value} value={value}>{label}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
               </div>
 
               {/* Job Title */}
@@ -627,31 +519,31 @@ export function ReviewsTab({ company }: ReviewsTabProps) {
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               {/* Pros */}
               <div className="space-y-2">
-                <label className="text-xs font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1">
+                <label htmlFor="review-pros" className="text-xs font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1">
                   <CheckCircle className="w-3.5 h-3.5 text-emerald-500" />
-                  Pros <span className="text-rose-500">*</span>
+                  Pros (Optional)
                 </label>
                 <Textarea
+                  id="review-pros"
                   value={pros}
                   onChange={(e) => setPros(e.target.value)}
                   placeholder="What do you like about this company?"
                   className="rounded-xl border border-border bg-background p-2.5 text-base md:text-sm text-foreground min-h-[90px]"
-                  required
                 />
               </div>
 
               {/* Cons */}
               <div className="space-y-2">
-                <label className="text-xs font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1">
+                <label htmlFor="review-cons" className="text-xs font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1">
                   <XCircle className="w-3.5 h-3.5 text-rose-500" />
-                  Cons <span className="text-rose-500">*</span>
+                  Cons (Optional)
                 </label>
                 <Textarea
+                  id="review-cons"
                   value={cons}
                   onChange={(e) => setCons(e.target.value)}
                   placeholder="What could be improved?"
                   className="rounded-xl border border-border bg-background p-2.5 text-base md:text-sm text-foreground min-h-[90px]"
-                  required
                 />
               </div>
             </div>
@@ -685,26 +577,27 @@ export function ReviewsTab({ company }: ReviewsTabProps) {
               </label>
             </div>
 
-            {/* Footer Buttons */}
-            <div className="sticky bottom-0 -mx-6 -mb-6 px-6 py-4 bg-white dark:bg-zinc-900 flex items-center justify-end gap-3 border-t border-border/40">
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => setIsWriteModalOpen(false)}
-                className="rounded-xl font-bold text-xs"
-              >
-                Cancel
-              </Button>
-              <Button
-                type="submit"
-                disabled={submitting}
-                className="rounded-xl font-bold text-xs bg-primary hover:bg-primary/95 text-primary-foreground flex items-center gap-1.5 cursor-pointer shadow-sm"
-              >
-                {submitting && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
-                Submit Review
-              </Button>
-            </div>
           </form>
+
+          <footer className="flex shrink-0 items-center justify-end gap-3 border-t border-border/40 px-4 py-3 sm:px-6 sm:py-4">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setIsWriteModalOpen(false)}
+              className="rounded-xl font-bold text-xs"
+            >
+              Cancel
+            </Button>
+            <Button
+              type="submit"
+              form={reviewFormId}
+              disabled={submitting}
+              className="rounded-xl font-bold text-xs bg-primary hover:bg-primary/95 text-primary-foreground flex items-center gap-1.5 cursor-pointer shadow-sm"
+            >
+              {submitting && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+              Submit Review
+            </Button>
+          </footer>
         </DialogContent>
       </Dialog>
 
@@ -726,22 +619,16 @@ export function ReviewsTab({ company }: ReviewsTabProps) {
               <label className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
                 Reason for reporting <span className="text-rose-500">*</span>
               </label>
-              <select
+              <SearchableSelect
+                ariaLabel="Reason for reporting"
+                placeholder="Select a reason"
+                searchPlaceholder="Search reasons…"
+                options={reportReasonOptions}
                 value={reasonCode}
-                onChange={(e) => setReasonCode(e.target.value as "SPAM" | "FALSE_INFORMATION" | "HARASSMENT" | "HATE_SPEECH" | "PERSONAL_INFORMATION" | "CONFIDENTIAL_INFORMATION" | "OFF_TOPIC" | "DUPLICATE" | "FRAUDULENT_CONTENT" | "OTHER")}
-                className="w-full rounded-xl border border-border bg-background p-2.5 text-base md:text-sm font-semibold text-foreground focus:ring-1 focus:ring-rose-500 focus:outline-none"
-              >
-                <option value="SPAM">Spam</option>
-                <option value="FALSE_INFORMATION">False or misleading information</option>
-                <option value="HARASSMENT">Harassment or bullying</option>
-                <option value="HATE_SPEECH">Hate speech or discrimination</option>
-                <option value="PERSONAL_INFORMATION">Personal identifying details</option>
-                <option value="CONFIDENTIAL_INFORMATION">Confidential or proprietary data</option>
-                <option value="OFF_TOPIC">Off-topic content</option>
-                <option value="DUPLICATE">Duplicate submission</option>
-                <option value="FRAUDULENT_CONTENT">Fake or fraudulent review</option>
-                <option value="OTHER">Other violation</option>
-              </select>
+                onValueChange={setReasonCode}
+                disabled={reportingSubmitting}
+                triggerClassName="h-10 rounded-xl bg-background"
+              />
             </div>
 
             <div className="space-y-1.5">
@@ -768,7 +655,7 @@ export function ReviewsTab({ company }: ReviewsTabProps) {
               </Button>
               <Button
                 type="submit"
-                disabled={reportingSubmitting}
+                disabled={reportingSubmitting || !reasonCode}
                 className="rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-semibold text-sm px-5 cursor-pointer shadow-sm flex items-center gap-1.5"
               >
                 {reportingSubmitting && <Loader2 className="w-3.5 h-3.5 animate-spin" />}

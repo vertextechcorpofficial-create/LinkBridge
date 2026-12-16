@@ -29,28 +29,43 @@ interface ApplicantFiltersProps {
   resultCount?: number;
 }
 
-const CANONICAL_ALL_JOBS_OPTIONS: Array<{
+interface FilterTab {
   key: ApplicantFilterStatus;
   label: string;
   description: string;
   dotColor?: string | null;
-}> = [
+}
+
+const APPLICATION_VIEWS: FilterTab[] = [
   {
     key: "ALL",
     label: "All Candidates",
-    description: "All applicants across all jobs and hiring stages.",
+    description: "All applications across hiring stages.",
     dotColor: null,
   },
   {
     key: "ACTIVE_PIPELINE",
     label: "Active Pipeline",
-    description: "In-progress candidates in non-terminal stages (Applied, Screening, Assessment, Interview, Offer).",
+    description: "In-progress candidates in non-terminal stages.",
     dotColor: null,
   },
   {
+    key: "NEW_APPLICATIONS",
+    label: "New applications",
+    description: "Applications marked Applied, across all pipeline stages.",
+  },
+  {
+    key: "SHORTLISTED",
+    label: "Shortlisted",
+    description: "Applications marked Shortlisted, across all pipeline stages.",
+  },
+];
+
+const CANONICAL_STAGES: FilterTab[] = [
+  {
     key: "APPLIED",
-    label: "Applied",
-    description: "New candidate submissions awaiting initial review.",
+    label: "Applied stage",
+    description: "Candidates in the first stage of a hiring pipeline.",
     dotColor: "bg-sky-500",
   },
   {
@@ -123,40 +138,8 @@ export default function ApplicantFilters({
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
-  const hasDynamicStages = Boolean(pipelineStages && pipelineStages.length > 0);
-
-  const filterTabs = React.useMemo(() => {
-    if (!hasDynamicStages || !pipelineStages) {
-      return CANONICAL_ALL_JOBS_OPTIONS.map((item) => ({
-        key: item.key,
-        label: item.label,
-        description: item.description,
-        dotColor: item.dotColor ?? null,
-      }));
-    }
-
-    const items: Array<{
-      key: ApplicantFilterStatus;
-      label: string;
-      description: string;
-      dotColor?: string | null;
-    }> = [
-      {
-        key: "ALL" as ApplicantFilterStatus,
-        label: "All Candidates",
-        description: "All applicants across all stages for this job.",
-        dotColor: null,
-      },
-      {
-        key: "ACTIVE_PIPELINE" as ApplicantFilterStatus,
-        label: "Active Pipeline",
-        description: "In-progress candidates in non-terminal stages.",
-        dotColor: null,
-      },
-    ];
-
-    for (const stage of pipelineStages) {
-      items.push({
+  const stageTabs = pipelineStages?.length
+    ? pipelineStages.map((stage) => ({
         key: `STAGE_${stage.id}`,
         label: stage.stage_name,
         description:
@@ -165,11 +148,21 @@ export default function ApplicantFilters({
             stage.is_terminal ? " - Terminal stage" : ""
           }`,
         dotColor: STAGE_COLOR_CLASSES[stage.color]?.dot || "bg-primary",
-      });
-    }
+      }))
+    : CANONICAL_STAGES;
+  const filterTabs = [...APPLICATION_VIEWS, ...stageTabs];
 
-    return items;
-  }, [hasDynamicStages, pipelineStages]);
+  // A dashboard link can select a chip outside the phone's visible row.
+  const selectedTab = React.useRef<HTMLButtonElement>(null);
+  const countsReady = counts !== undefined;
+  React.useEffect(() => {
+    const tab = selectedTab.current;
+    const row = tab?.parentElement;
+    if (tab && row && row.scrollWidth > row.clientWidth) {
+      row.scrollLeft += tab.getBoundingClientRect().left - row.getBoundingClientRect().left
+        - (row.clientWidth - tab.offsetWidth) / 2;
+    }
+  }, [status, countsReady]);
 
   return (
     <div className="space-y-3 min-w-0">
@@ -177,7 +170,7 @@ export default function ApplicantFilters({
       <div
         role="group"
         aria-label="Filter candidates by stage"
-        className="flex items-center gap-1.5 overflow-x-auto pb-1 pt-0.5 no-scrollbar scroll-smooth"
+        className="flex items-center gap-1.5 pb-1 pt-0.5 md:flex-wrap max-md:overflow-x-auto max-md:scroll-smooth"
       >
         {filterTabs.map((item) => {
           const isSelected = status === item.key;
@@ -187,6 +180,7 @@ export default function ApplicantFilters({
             <Tooltip key={item.key}>
               <TooltipTrigger asChild>
                 <button
+                  ref={isSelected ? selectedTab : undefined}
                   type="button"
                   onClick={() => onStatusChange(item.key)}
                   aria-pressed={isSelected}

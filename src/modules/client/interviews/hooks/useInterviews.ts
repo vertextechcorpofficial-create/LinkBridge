@@ -18,6 +18,7 @@ import {
 } from "../providers/InterviewsProvider";
 
 import { toast } from "sonner";
+import { isUpcomingInterview, needsFeedback } from "../components/interviewUtils";
 
 export const EMPTY_FORM: InterviewFormData = {
   application_ids: [],
@@ -31,14 +32,15 @@ export const EMPTY_FORM: InterviewFormData = {
   include_buffer: true,
 };
 
-export function useInterviews() {
+export type InterviewFilter = InterviewStatus | "ALL" | "awaiting_outcome" | "upcoming";
+
+export function useInterviews(filterStatus: InterviewFilter = "ALL") {
   const [interviews, setInterviews] = useState<Interview[]>([]);
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [successMessage, setSuccessMessage] = useState("");
 
-  const [filterStatus, setFilterStatus] = useState<InterviewStatus | "ALL">("ALL");
   const [search, setSearch] = useState("");
 
   const abortRead = useRequestAbort();
@@ -159,8 +161,9 @@ export function useInterviews() {
   const filteredInterviews = useMemo(() => {
     const query = search.trim().toLowerCase();
     return interviews.filter((item) => {
-      const matchesStatus =
-        filterStatus === "ALL" || item.interview_status === filterStatus;
+      const matchesStatus = filterStatus === "awaiting_outcome" ? needsFeedback(item)
+        : filterStatus === "upcoming" ? isUpcomingInterview(item)
+        : filterStatus === "ALL" || item.interview_status === filterStatus;
       if (!matchesStatus) return false;
       if (!query) return true;
 
@@ -185,8 +188,6 @@ export function useInterviews() {
     error,
     successMessage,
 
-    filterStatus,
-    setFilterStatus,
     search,
     setSearch,
 

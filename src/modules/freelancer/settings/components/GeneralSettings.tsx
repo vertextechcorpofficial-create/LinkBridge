@@ -5,6 +5,7 @@ import { useTheme } from "next-themes";
 import { useThemeSettings } from "@/components/theme/useThemeSettings";
 import { useThemeCurtain } from "@/components/theme/useThemeCurtain";
 import { ACCENTS, DEFAULT_THEME_SETTINGS, clamp } from "@/components/theme/theme-settings";
+import { SeasonalColorsToggle } from "@/components/theme/SeasonalColorsToggle";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 import { Button } from "@/components/ui/button";
@@ -101,6 +102,7 @@ export default function GeneralSettings() {
                 );
               })}
             </div>
+            <SeasonalColorsToggle id="freelancer-seasonal-colors" />
           </div>
 
           <Separator />

@@ -40,7 +40,6 @@ export function useJobs() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [successMessage, setSuccessMessage] = useState("");
-  const [filterStatus, setFilterStatus] = useState<JobStatus | "ALL">("ALL");
 
   const abortRead = useRequestAbort();
 
@@ -293,8 +292,6 @@ export function useJobs() {
     saving,
     error,
     successMessage,
-    filterStatus,
-    setFilterStatus,
     fetchJobs,
     createJob,
     updateJob,

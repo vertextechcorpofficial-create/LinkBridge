@@ -46,55 +46,99 @@ async function resolveCompany(userId: number): Promise<{
   };
 }
 
-async function attachCompanyToJob<T extends { company_id?: string | number | null }>(job: T) {
-  if (!job || !job.company_id) return job;
+type CompanyRow = {
+  company_id: number;
+  company_name?: string | null;
+  company_logo?: string | null;
+  company_cover?: string | null;
+  company_email?: string | null;
+  company_contact?: string | null;
+  company_address?: string | null;
+  company_city?: string | null;
+  company_province?: string | null;
+  company_facebook?: string | null;
+  company_linkedin?: string | null;
+  company_instagram?: string | null;
+  company_x?: string | null;
+  company_youtube?: string | null;
+};
+
+const COMPANY_ATTACHMENT_FIELDS = [
+  "company_id",
+  "company_name",
+  "company_logo",
+  "company_cover",
+  "company_email",
+  "company_contact",
+  "company_address",
+  "company_city",
+  "company_province",
+  "company_facebook",
+  "company_linkedin",
+  "company_instagram",
+  "company_x",
+  "company_youtube",
+].join(",");
+
+async function fetchCompanyDetails(companyId: string | number): Promise<CompanyRow | null> {
   try {
     const res = await fetch(
-      `${DIRECTUS_BASE}/items/vs_company/${job.company_id}?fields=*`,
+      `${DIRECTUS_BASE}/items/vs_company/${companyId}?fields=${COMPANY_ATTACHMENT_FIELDS}`,
       { headers: getHeaders(), cache: "no-store" }
     );
-    if (!res.ok) return job;
+    if (!res.ok) return null;
     const json = await res.json();
-    const companyData = json.data;
-    if (!companyData) return job;
-
-    return {
-      ...job,
-      company: {
-        company_id: companyData.company_id,
-        company_name: companyData.company_name,
-        company_logo: companyData.company_logo,
-        company_cover: companyData.company_cover,
-        company_email: companyData.company_email,
-        company_contact: companyData.company_contact,
-        company_address: companyData.company_address,
-        company_city: companyData.company_city,
-        company_province: companyData.company_province,
-        company_facebook: companyData.company_facebook,
-        company_linkedin: companyData.company_linkedin,
-        company_instagram: companyData.company_instagram,
-        company_x: companyData.company_x,
-        company_youtube: companyData.company_youtube,
-      },
-      // fallback flat fields
-      company_name: companyData.company_name || null,
-      company_logo: companyData.company_logo || null,
-      company_cover: companyData.company_cover || null,
-      company_email: companyData.company_email || null,
-      company_contact: companyData.company_contact || null,
-      company_address: companyData.company_address || null,
-      company_city: companyData.company_city || null,
-      company_province: companyData.company_province || null,
-      company_facebook: companyData.company_facebook || null,
-      company_linkedin: companyData.company_linkedin || null,
-      company_instagram: companyData.company_instagram || null,
-      company_x: companyData.company_x || null,
-      company_youtube: companyData.company_youtube || null,
-    };
+    return (json.data as CompanyRow) ?? null;
   } catch (err) {
-    console.error("attachCompanyToJob error:", err);
-    return job;
+    console.error("fetchCompanyDetails error:", err);
+    return null;
   }
+}
+
+function mergeCompanyIntoJob<T extends { company_id?: string | number | null }>(
+  job: T,
+  companyData: CompanyRow | null
+) {
+  if (!job || !companyData) return job;
+  return {
+    ...job,
+    company: {
+      company_id: companyData.company_id,
+      company_name: companyData.company_name,
+      company_logo: companyData.company_logo,
+      company_cover: companyData.company_cover,
+      company_email: companyData.company_email,
+      company_contact: companyData.company_contact,
+      company_address: companyData.company_address,
+      company_city: companyData.company_city,
+      company_province: companyData.company_province,
+      company_facebook: companyData.company_facebook,
+      company_linkedin: companyData.company_linkedin,
+      company_instagram: companyData.company_instagram,
+      company_x: companyData.company_x,
+      company_youtube: companyData.company_youtube,
+    },
+    // fallback flat fields
+    company_name: companyData.company_name || null,
+    company_logo: companyData.company_logo || null,
+    company_cover: companyData.company_cover || null,
+    company_email: companyData.company_email || null,
+    company_contact: companyData.company_contact || null,
+    company_address: companyData.company_address || null,
+    company_city: companyData.company_city || null,
+    company_province: companyData.company_province || null,
+    company_facebook: companyData.company_facebook || null,
+    company_linkedin: companyData.company_linkedin || null,
+    company_instagram: companyData.company_instagram || null,
+    company_x: companyData.company_x || null,
+    company_youtube: companyData.company_youtube || null,
+  };
+}
+
+async function attachCompanyToJob<T extends { company_id?: string | number | null }>(job: T) {
+  if (!job || !job.company_id) return job;
+  const companyData = await fetchCompanyDetails(job.company_id);
+  return mergeCompanyIntoJob(job, companyData);
 }
 
 // ─────────────────────────────────────────────
@@ -120,8 +164,11 @@ export async function GET(req: NextRequest) {
     const { searchParams } = new URL(req.url);
     const status = searchParams.get("status");
 
-    const jobs = await jobService.getJobs(companyId, status);
-    const jobsWithCompany = await Promise.all(jobs.map((j) => attachCompanyToJob(j)));
+    const [jobs, companyData] = await Promise.all([
+      jobService.getJobs(companyId, status),
+      fetchCompanyDetails(companyId),
+    ]);
+    const jobsWithCompany = jobs.map((j) => mergeCompanyIntoJob(j, companyData));
 
     return NextResponse.json({ jobs: jobsWithCompany });
   } catch (err: unknown) {

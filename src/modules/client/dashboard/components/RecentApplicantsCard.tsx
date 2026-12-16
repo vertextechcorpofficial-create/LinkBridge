@@ -3,12 +3,14 @@
 
 import React, { useCallback } from "react";
 import { RecentApplicantItem } from "../types";
+import { STATUS_LABELS } from "../../applicants/types";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Users, ArrowRight, CheckCircle2, Clock } from "lucide-react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 import { motion } from "framer-motion";
 
 interface RecentApplicantsCardProps {
@@ -19,11 +21,7 @@ export default function RecentApplicantsCard({ applicants }: RecentApplicantsCar
   const router = useRouter();
 
   const handleNavigateAll = useCallback(() => {
-    router.push("/linkbridge/client/applicants");
-  }, [router]);
-
-  const handleNavigateApplicant = useCallback((appId: number) => {
-    router.push(`/linkbridge/client/applicants?applicantId=${appId}`);
+    router.push("/linkbridge/client/applicants?status=ALL");
   }, [router]);
 
   const getInitials = (name: string) => {
@@ -42,8 +40,7 @@ export default function RecentApplicantsCard({ applicants }: RecentApplicantsCar
     }
   };
 
-  const renderStatusBadge = (status: string) => {
-    const s = (status || "").toUpperCase();
+  const renderStatusBadge = (s: RecentApplicantItem["status"]) => {
     if (s === "SHORTLISTED") {
       return (
         <Badge
@@ -92,7 +89,7 @@ export default function RecentApplicantsCard({ applicants }: RecentApplicantsCar
         variant="secondary"
         className="bg-primary/10 text-primary border-primary/20 text-xs md:text-[10px] font-semibold tracking-wide"
       >
-        New Application
+        {s === "APPLIED" ? "New Application" : s ? STATUS_LABELS[s] : "Status unavailable"}
       </Badge>
     );
   };
@@ -142,17 +139,17 @@ export default function RecentApplicantsCard({ applicants }: RecentApplicantsCar
               </div>
             ) : (
               <div className="divide-y divide-border/60">
-                <div className="grid grid-cols-12 max-md:hidden px-5 max-md:px-4 py-2.5 text-xs md:text-[11px] font-semibold text-muted-foreground uppercase tracking-wider max-md:tracking-normal bg-muted/40">
+                <div className="grid grid-cols-12 gap-3 max-md:hidden px-5 max-md:px-4 py-2.5 text-xs md:text-[11px] font-semibold text-muted-foreground uppercase tracking-wider max-md:tracking-normal bg-muted/40">
                   <span className="col-span-5 min-w-0 truncate">Candidate</span>
                   <span className="col-span-4 min-w-0 truncate">Applied For</span>
                   <span className="col-span-3 text-right min-w-0 truncate">Status</span>
                 </div>
 
                 {applicants.map((candidate) => (
-                  <div
+                  <Link
                     key={candidate.id}
-                    onClick={() => handleNavigateApplicant(candidate.id)}
-                    className="grid grid-cols-12 items-center px-5 py-3.5 hover:bg-muted/40 transition-colors cursor-pointer group text-sm md:text-xs max-md:flex max-md:flex-col max-md:items-start max-md:gap-1 max-md:py-3"
+                    href={`/linkbridge/client/applicants?status=ALL&applicantId=${candidate.id}`}
+                    className="grid grid-cols-12 gap-3 items-center px-5 py-3.5 hover:bg-muted/40 transition-colors cursor-pointer group text-sm md:text-xs max-md:flex max-md:flex-col max-md:items-start max-md:gap-1 max-md:py-3"
                   >
                     <div className="col-span-5 flex items-center gap-3 pr-2 min-w-0 max-md:w-full max-md:pr-0">
                       <Avatar className="h-8 w-8 border border-border/80 shrink-0">
@@ -183,7 +180,7 @@ export default function RecentApplicantsCard({ applicants }: RecentApplicantsCar
                     <div className="col-span-3 text-right max-md:w-full max-md:text-left max-md:pl-11">
                       {renderStatusBadge(candidate.status)}
                     </div>
-                  </div>
+                  </Link>
                 ))}
               </div>
             )}
@@ -191,7 +188,7 @@ export default function RecentApplicantsCard({ applicants }: RecentApplicantsCar
         </div>
 
         <div className="p-4 bg-muted/20 border-t border-border/60 flex items-center justify-between">
-          <span className="text-sm md:text-xs text-muted-foreground">Activity across active postings</span>
+          <span className="text-sm md:text-xs text-muted-foreground">Recent applications across all postings</span>
  
         </div>
       </Card>

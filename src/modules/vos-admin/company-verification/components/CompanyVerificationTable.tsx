@@ -86,31 +86,31 @@ export const CompanyVerificationTable: React.FC<CompanyVerificationTableProps> =
       initial={{ opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.3, delay: 0.2 }}
-      className="rounded-xl border border-border bg-card shadow-xs transition-all w-full flex flex-col"
+      className="rounded-xl border border-border bg-card shadow-xs transition-all w-full min-w-0 overflow-hidden flex flex-col"
     >
-      <div className="h-full overflow-auto w-full relative">
-        <Table className="min-w-[1100px] w-full border-collapse">
+      <div className="h-full overflow-x-auto w-full relative">
+        <Table className="w-full border-collapse">
           <TableHeader className="sticky top-0 z-10 bg-muted/90 backdrop-blur-md shadow-xs">
             <TableRow className="bg-muted/80 hover:bg-muted/80 border-b border-border">
-              <TableHead className="py-3.5 pl-6 pr-4 text-xs font-bold tracking-wider text-muted-foreground uppercase min-w-[240px]">
-                Company Details
+              <TableHead className="py-3 pl-4 pr-2.5 text-xs font-bold tracking-wider text-muted-foreground uppercase">
+                Company
               </TableHead>
-              <TableHead className="py-3.5 px-4 text-xs font-bold tracking-wider text-muted-foreground uppercase min-w-[180px]">
+              <TableHead className="py-3 px-2.5 text-xs font-bold tracking-wider text-muted-foreground uppercase">
                 Tax & Legal ID
               </TableHead>
-              <TableHead className="py-3.5 px-4 text-xs font-bold tracking-wider text-muted-foreground uppercase min-w-[140px]">
-                Submitted Evidence
+              <TableHead className="py-3 px-2.5 text-xs font-bold tracking-wider text-muted-foreground uppercase">
+                Evidence
               </TableHead>
-              <TableHead className="py-3.5 px-4 text-xs font-bold tracking-wider text-muted-foreground uppercase min-w-[150px]">
-                Submission Date
+              <TableHead className="hidden 2xl:table-cell py-3 px-2.5 text-xs font-bold tracking-wider text-muted-foreground uppercase">
+                Submitted
               </TableHead>
-              <TableHead className="py-3.5 px-4 text-xs font-bold tracking-wider text-muted-foreground uppercase min-w-[120px]">
-                Completion
+              <TableHead className="py-3 px-2.5 text-xs font-bold tracking-wider text-muted-foreground uppercase">
+                Progress
               </TableHead>
-              <TableHead className="py-3.5 px-4 text-xs font-bold tracking-wider text-muted-foreground uppercase min-w-[180px]">
-                Verification Status
+              <TableHead className="py-3 px-2.5 text-xs font-bold tracking-wider text-muted-foreground uppercase">
+                Status
               </TableHead>
-              <TableHead className="py-3.5 pr-6 pl-4 text-right text-xs font-bold tracking-wider text-muted-foreground uppercase min-w-[130px]">
+              <TableHead className="py-3 pr-4 pl-2.5 text-right text-xs font-bold tracking-wider text-muted-foreground uppercase">
                 Action
               </TableHead>
             </TableRow>
@@ -155,16 +155,16 @@ export const CompanyVerificationTable: React.FC<CompanyVerificationTableProps> =
                     className="hover:bg-accent/40 transition-colors group border-b border-border/60 last:border-0"
                   >
                     {/* Company Details Column */}
-                    <TableCell className="py-4 pl-6 pr-4 font-medium">
-                      <div className="flex items-center gap-3">
+                    <TableCell className="py-3 pl-4 pr-2.5 font-medium">
+                      <div className="flex items-center gap-2.5">
                         {/* Avatar */}
-                        <div className="h-10 w-10 rounded-xl bg-gradient-to-br from-primary/15 via-primary/10 to-primary/5 text-primary border border-primary/20 flex items-center justify-center font-bold text-xs shrink-0 shadow-2xs group-hover:scale-105 transition-transform overflow-hidden relative">
+                        <div className="h-9 w-9 rounded-xl bg-gradient-to-br from-primary/15 via-primary/10 to-primary/5 text-primary border border-primary/20 flex items-center justify-center font-bold text-xs shrink-0 shadow-2xs group-hover:scale-105 transition-transform overflow-hidden relative">
                           {company.company_logo ? (
                             <Image
                               src={company.company_logo}
                               alt={company.company_name}
-                              width={40}
-                              height={40}
+                              width={36}
+                              height={36}
                               unoptimized
                               className="h-full w-full object-cover rounded-xl"
                             />
@@ -173,27 +173,27 @@ export const CompanyVerificationTable: React.FC<CompanyVerificationTableProps> =
                           )}
                         </div>
 
-                        <div className="space-y-1 min-w-0">
-                          <div className="font-bold text-foreground text-sm flex items-center gap-2">
-                            <span className="truncate max-w-[160px] sm:max-w-[220px]" title={company.company_name}>
+                        <div className="space-y-0.5 min-w-0">
+                          <div className="font-bold text-foreground text-xs sm:text-sm flex items-center gap-1.5">
+                            <span className="truncate max-w-[130px] xl:max-w-[155px]" title={company.company_name}>
                               {company.company_name}
                             </span>
                             {company.is_public === 1 && (
-                              <Badge variant="outline" className="text-[10px] bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20 px-1.5 py-0">
+                              <Badge variant="outline" className="text-[10px] bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20 px-1 py-0">
                                 Public
                               </Badge>
                             )}
                           </div>
-                          <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                          <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
                             {showLegalName && (
                               <>
-                                <span className="truncate max-w-[160px]" title={legalName}>
+                                <span className="truncate max-w-[95px]" title={legalName}>
                                   {legalName}
                                 </span>
                                 <span className="text-muted-foreground/40">•</span>
                               </>
                             )}
-                            <span className="font-mono text-[11px] text-muted-foreground/80 bg-muted/60 px-1.5 py-0.5 rounded">
+                            <span className="font-mono text-[10px] text-muted-foreground/80 bg-muted/60 px-1 py-0.5 rounded">
                               {company.company_code}
                             </span>
                           </div>
@@ -202,49 +202,53 @@ export const CompanyVerificationTable: React.FC<CompanyVerificationTableProps> =
                     </TableCell>
 
                     {/* Tax & Legal ID */}
-                    <TableCell className="py-4 px-4">
-                      <div className="text-xs space-y-1">
-                        <div className="flex items-center gap-1.5 text-muted-foreground">
-                          <CreditCard className="h-3.5 w-3.5 text-primary/70 shrink-0" />
+                    <TableCell className="py-3 px-2.5">
+                      <div className="text-[11px] space-y-0.5">
+                        <div className="flex items-center gap-1 text-muted-foreground">
+                          <CreditCard className="h-3 w-3 text-primary/70 shrink-0" />
                           <span className="font-medium text-foreground">TIN:</span>
-                          <span className="font-mono text-muted-foreground">{company.company_tin || "N/A"}</span>
+                          <span className="font-mono text-muted-foreground truncate max-w-[90px]" title={company.company_tin || "N/A"}>
+                            {company.company_tin || "N/A"}
+                          </span>
                         </div>
-                        <div className="flex items-center gap-1.5 text-muted-foreground">
-                          <FileText className="h-3.5 w-3.5 text-primary/70 shrink-0" />
-                          <span className="font-medium text-foreground">Reg No:</span>
-                          <span className="font-mono text-muted-foreground">{company.registration_no || "N/A"}</span>
+                        <div className="flex items-center gap-1 text-muted-foreground">
+                          <FileText className="h-3 w-3 text-primary/70 shrink-0" />
+                          <span className="font-medium text-foreground">Reg:</span>
+                          <span className="font-mono text-muted-foreground truncate max-w-[90px]" title={company.registration_no || "N/A"}>
+                            {company.registration_no || "N/A"}
+                          </span>
                         </div>
                       </div>
                     </TableCell>
 
                     {/* Documents */}
-                    <TableCell className="py-4 px-4">
-                      <div className="flex items-center gap-2">
+                    <TableCell className="py-3 px-2.5">
+                      <div className="flex items-center">
                         <Badge
                           variant="outline"
-                          className={`text-xs px-2.5 py-1 flex items-center gap-1.5 font-medium ${
+                          className={`text-[11px] px-2 py-0.5 flex items-center gap-1 font-medium ${
                             docCount > 0
                               ? "bg-primary/10 text-primary border-primary/20"
                               : "bg-muted text-muted-foreground border-border"
                           }`}
                         >
-                          <FileCheck className="h-3.5 w-3.5" />
-                          <span>{docCount} File(s)</span>
+                          <FileCheck className="h-3 w-3" />
+                          <span>{docCount}</span>
                         </Badge>
                       </div>
                     </TableCell>
 
                     {/* Submission Date */}
-                    <TableCell className="py-4 px-4 text-xs text-muted-foreground whitespace-nowrap">
-                      <div className="flex items-center gap-1.5">
-                        <Calendar className="h-3.5 w-3.5 text-muted-foreground/70 shrink-0" />
+                    <TableCell className="hidden 2xl:table-cell py-3 px-2.5 text-[11px] text-muted-foreground whitespace-nowrap">
+                      <div className="flex items-center gap-1">
+                        <Calendar className="h-3 w-3 text-muted-foreground/70 shrink-0" />
                         <span>{formatDate(company.submitted_at || company.created_at)}</span>
                       </div>
                     </TableCell>
 
                     {/* Completion % */}
-                    <TableCell className="py-4 px-4">
-                      <div className="space-y-1 w-24">
+                    <TableCell className="py-3 px-2.5">
+                      <div className="space-y-1 w-16">
                         <div className="flex items-center justify-between text-[11px]">
                           <span className="font-mono font-semibold text-foreground">{completionPercent}%</span>
                         </div>
@@ -260,7 +264,7 @@ export const CompanyVerificationTable: React.FC<CompanyVerificationTableProps> =
                     </TableCell>
 
                     {/* Status Badge */}
-                    <TableCell className="py-4 px-4">
+                    <TableCell className="py-3 px-2.5">
                       <VerificationStatusBadge
                         status={company.verification_status}
                         workflowStatus={company.latest_verification?.status}
@@ -268,24 +272,24 @@ export const CompanyVerificationTable: React.FC<CompanyVerificationTableProps> =
                     </TableCell>
 
                     {/* Actions */}
-                    <TableCell className="py-4 pr-6 pl-4 text-right">
+                    <TableCell className="py-3 pr-4 pl-2.5 text-right">
                       <Button
                         variant={needsReview ? "default" : "outline"}
                         size="sm"
                         onClick={() => onSelectCompany(company)}
                         title={
                           needsReview
-                            ? undefined
+                            ? "Review and verify this company"
                             : bucket === "VERIFIED"
                             ? "This company is already verified."
                             : bucket === "REJECTED"
                             ? "This submission was already rejected or suspended."
                             : "This profile has not been submitted for verification yet."
                         }
-                        className="h-8 px-3 gap-1.5 text-xs font-semibold shadow-xs transition-all hover:scale-102 active:scale-98"
+                        className="h-8 px-2.5 gap-1 text-xs font-semibold shadow-xs transition-all hover:scale-102 active:scale-98"
                       >
                         <Eye className="h-3.5 w-3.5" />
-                        {needsReview ? "Review & Verify" : "View Profile"}
+                        {needsReview ? "Review" : "View"}
                       </Button>
                     </TableCell>
                   </motion.tr>
@@ -314,6 +318,7 @@ export const CompanyVerificationTable: React.FC<CompanyVerificationTableProps> =
             size="sm"
             onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
             disabled={validPage <= 1}
+            aria-label="Previous page"
             className="h-7 w-7 p-0 rounded-lg"
           >
             <ChevronLeft className="h-4 w-4" />
@@ -323,6 +328,7 @@ export const CompanyVerificationTable: React.FC<CompanyVerificationTableProps> =
             size="sm"
             onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
             disabled={validPage >= totalPages}
+            aria-label="Next page"
             className="h-7 w-7 p-0 rounded-lg"
           >
             <ChevronRight className="h-4 w-4" />

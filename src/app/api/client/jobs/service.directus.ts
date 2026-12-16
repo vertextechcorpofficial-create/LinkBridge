@@ -1,6 +1,7 @@
 // src/app/api/client/jobs/service.directus.ts
 import { JobPosting, JobType, ExperienceLevel, JobStatus } from "@/modules/client/jobs/types";
 import { directusItemsWhereIn } from "@/lib/server/directus";
+import { diffScreeningQuestions, ExistingScreeningQuestion } from "./screening-questions-diff";
 
 const DIRECTUS_BASE = (process.env.NEXT_PUBLIC_API_BASE_URL || "").replace(/\/$/, "");
 const DIRECTUS_TOKEN = process.env.DIRECTUS_STATIC_TOKEN;
@@ -565,6 +566,111 @@ async function resolveSkillId(skill: {
   return null;
 }
 
+/**
+ * Diff-sync screening questions without cascading deletes into existing
+ * applicant answers (`vs_job_application_answer` has ON DELETE CASCADE on
+ * `question_id`). Unchanged questions keep their IDs; removed questions that
+ * already have applicant answers are preserved with a warning.
+ */
+async function syncScreeningQuestions(
+  jobId: number,
+  questions: string[]
+): Promise<string[]> {
+  try {
+    const listRes = await fetch(
+      `${DIRECTUS_BASE}/items/vs_job_screening_question?filter[job_id][_eq]=${jobId}&fields=question_id,question_text&limit=-1`,
+      { headers: getHeaders(), cache: "no-store" }
+    );
+    if (!listRes.ok) {
+      return ["The job's saved screening questions could not be read, so they were left unchanged."];
+    }
+
+    const existingRaw =
+      ((await listRes.json()) as { data?: { question_id?: number; question_text?: string }[] }).data ?? [];
+    const existing: ExistingScreeningQuestion[] = existingRaw
+      .filter((row): row is { question_id: number; question_text?: string } =>
+        Number.isSafeInteger(Number(row.question_id)) && Number(row.question_id) > 0
+      )
+      .map((row) => ({
+        question_id: Number(row.question_id),
+        question_text: String(row.question_text ?? ""),
+      }));
+
+    // Compute candidate removals first so we only query answers when needed
+    const initialDiff = diffScreeningQuestions(existing, questions, new Set<number>());
+    const answeredIds = new Set<number>();
+
+    if (initialDiff.deleteRows.length > 0) {
+      const candidateDeleteIds = initialDiff.deleteRows.map((r) => r.question_id);
+      const ansRes = await fetch(
+        `${DIRECTUS_BASE}/items/vs_job_application_answer?filter[question_id][_in]=${candidateDeleteIds.join(",")}&fields=question_id&limit=-1`,
+        { headers: getHeaders(), cache: "no-store" }
+      );
+      if (!ansRes.ok) {
+        // Fail closed on answer check: still allow creating new questions, but
+        // do not delete any existing question while answer presence is unknown.
+        const warnings = [
+          "Existing screening questions were preserved because applicant answers could not be verified.",
+        ];
+        for (const text of initialDiff.createTexts) {
+          const post = await fetch(`${DIRECTUS_BASE}/items/vs_job_screening_question`, {
+            method: "POST",
+            headers: getHeaders(),
+            body: JSON.stringify({ question_text: text, job_id: jobId }),
+          });
+          if (!post.ok) {
+            warnings.push("A screening question could not be saved.");
+          }
+        }
+        return warnings;
+      }
+
+      const ansRows = ((await ansRes.json()) as { data?: { question_id?: number }[] }).data ?? [];
+      for (const row of ansRows) {
+        const qId = Number(row.question_id);
+        if (Number.isSafeInteger(qId) && qId > 0) answeredIds.add(qId);
+      }
+    }
+
+    const diff = diffScreeningQuestions(existing, questions, answeredIds);
+    const warnings: string[] = [];
+
+    for (const blocked of diff.blockedDeleteRows) {
+      warnings.push(
+        `Screening question "${blocked.question_text}" already has applicant answers and was kept to preserve candidate responses.`
+      );
+    }
+
+    for (const row of diff.deleteRows) {
+      const del = await fetch(
+        `${DIRECTUS_BASE}/items/vs_job_screening_question/${row.question_id}`,
+        { method: "DELETE", headers: getHeaders() }
+      );
+      if (!del.ok) {
+        warnings.push(`A removed screening question could not be deleted.`);
+      }
+    }
+
+    for (const text of diff.createTexts) {
+      const post = await fetch(`${DIRECTUS_BASE}/items/vs_job_screening_question`, {
+        method: "POST",
+        headers: getHeaders(),
+        body: JSON.stringify({ question_text: text, job_id: jobId }),
+      });
+      if (!post.ok) {
+        const errText = await post.text().catch(() => "");
+        console.error(`[jobs] Failed to save screening question for job #${jobId}:`, post.status, errText);
+        warnings.push("A screening question could not be saved.");
+      }
+    }
+
+    return warnings;
+  } catch (err) {
+    console.error("[jobs] screening question sync failed:", err);
+    return ["The job's screening questions could not be updated."];
+  }
+}
+
 async function syncJobRelations(
   jobId: number,
   skills: { id?: number; skill_name?: string; source?: string; confidence_score?: number | null }[],
@@ -620,15 +726,7 @@ async function syncJobRelations(
   }
 
   if (syncQuestions) {
-    warnings.push(
-      ...(await replaceJobChildren(
-        "vs_job_screening_question",
-        "question_id",
-        "screening question",
-        jobId,
-        questions.filter(Boolean).map((question) => ({ question_text: question }))
-      ))
-    );
+    warnings.push(...(await syncScreeningQuestions(jobId, questions)));
   }
 
   return warnings;

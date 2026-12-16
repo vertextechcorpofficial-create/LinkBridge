@@ -60,8 +60,17 @@ export async function proxyDirectusAsset(
       "X-Content-Type-Options": "nosniff",
       "Cache-Control": access.protected
         ? "private, no-store"
-        : response.headers.get("cache-control") || "public, max-age=31536000",
+        : "public, max-age=86400, s-maxage=604800, stale-while-revalidate=86400",
+      "CDN-Cache-Control": access.protected
+        ? "no-store"
+        : "public, max-age=604800, stale-while-revalidate=86400",
     };
+    if (!access.protected) {
+      const etag = response.headers.get("etag");
+      if (etag) responseHeaders["ETag"] = etag;
+      const lastModified = response.headers.get("last-modified");
+      if (lastModified) responseHeaders["Last-Modified"] = lastModified;
+    }
     if (!isSafeInline) {
       responseHeaders["Content-Disposition"] = "attachment";
     }

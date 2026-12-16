@@ -4,7 +4,7 @@ import React from "react";
 import {
   Briefcase, Globe, Users, TrendingUp,
   HeartHandshake, Shield, ShieldCheck, Zap, Star, Award, Target, Sparkles,
-  ArrowRight, CheckCircle2, UserCheck, Building2, LayoutDashboard
+  ArrowRight, CheckCircle2, UserCheck, Building2, LayoutDashboard, GraduationCap
 } from "lucide-react";
 import Link from "next/link";
 
@@ -15,39 +15,110 @@ import { useAuthSession } from "@/hooks/useAuthSession";
 import { usePrimaryPlatformCompany } from "@/hooks/usePrimaryPlatformCompany";
 import Image from "next/image";
 import { formatAssetUrl } from "@/lib/utils";
+import {
+  DEFAULT_PAGE_SECTIONS,
+  DEFAULT_WHO_WE_SERVE,
+} from "@/modules/public/landing-content/defaults";
+import type {
+  LiveEcosystemStats,
+  PublicPageSectionRecord,
+  WhoWeServePillar,
+} from "@/modules/public/landing-content/types";
+import type { PlatformCompany } from "@/modules/vos-admin/platform-company/types/platformCompany.types";
+
+export interface AboutUsProps {
+  initialCompany?: PlatformCompany | null;
+  liveStats?: LiveEcosystemStats;
+  whoWeServeSection?: PublicPageSectionRecord | null;
+  trustCommitmentsSection?: PublicPageSectionRecord | null;
+  ctaSection?: PublicPageSectionRecord | null;
+}
+
+const ROLE_PILLAR_STYLE = {
+  employee: {
+    icon: UserCheck,
+    accent: "bg-blue-500/10 text-blue-600 dark:text-blue-400 border-blue-500/25",
+  },
+  employer: {
+    icon: Building2,
+    accent: "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/25",
+  },
+  school: {
+    icon: GraduationCap,
+    accent: "bg-purple-500/10 text-purple-600 dark:text-purple-400 border-purple-500/25",
+  },
+} as const;
 
 // ==========================================
 // COMPONENT
 // ==========================================
 
-export default function AboutUs() {
+export default function AboutUs({
+  initialCompany = null,
+  liveStats,
+  whoWeServeSection = null,
+  trustCommitmentsSection = null,
+  ctaSection = null,
+}: AboutUsProps) {
   const session = useAuthSession();
-  const { company, loading } = usePrimaryPlatformCompany();
+  const { company: hookCompany, loading: hookLoading } = usePrimaryPlatformCompany();
+  const company = initialCompany ?? hookCompany;
+  const loading = initialCompany ? false : hookLoading;
 
   const heroTagline = company?.company_tagline;
   const heroDescription =
     company?.company_short_description ||
     company?.company_description ||
-    "LinkBridge was built to bridge the gap between ambitious professionals and the companies building tomorrow. We're not just a job board — we're a career partner.";
+    "LinkBridge bridges job seekers, compliance-verified employers, and accredited schools in one transparent hiring ecosystem.";
 
   const missionStatement =
-    company?.company_mission || "Connecting talent with opportunity at the speed of ambition.";
+    company?.company_mission || "Connecting verified talent, employers, and schools at the speed of ambition.";
   const missionNarrative =
     company?.company_description ||
-    "Traditional hiring is broken — slow processes, opaque requirements, and endless black holes. We built LinkBridge to make hiring transparent, fast, and human again.";
-  const stats =
-    Array.isArray(company?.metadata?.stats) &&
+    "Traditional hiring is slow and opaque. LinkBridge verifies employers and academic records upfront so every application starts from trust.";
+  const stats = (() => {
+    if (
+      Array.isArray(company?.metadata?.stats) &&
       company.metadata.stats.length > 0
-      ? (company.metadata.stats as Array<{
-        value: string;
-        label: string;
-      }>)
-      : [
-        { value: "100%", label: "Verified Employers" },
-        { value: "Real-Time", label: "Direct Communication" },
-        { value: "0%", label: "Application Fees" },
-        { value: "24/7", label: "Platform Availability" },
-      ];
+    ) {
+      return company.metadata.stats as Array<{ value: string; label: string }>;
+    }
+
+    const dynamicItems: Array<{ value: string; label: string }> = [];
+    if (liveStats?.activeJobs && liveStats.activeJobs > 0) {
+      dynamicItems.push({ value: liveStats.activeJobs.toLocaleString(), label: "Active Job Openings" });
+    }
+    if (liveStats?.verifiedCompanies && liveStats.verifiedCompanies > 0) {
+      dynamicItems.push({ value: liveStats.verifiedCompanies.toLocaleString(), label: "Verified Employers" });
+    }
+    if (liveStats?.partnerSchools && liveStats.partnerSchools > 0) {
+      dynamicItems.push({ value: liveStats.partnerSchools.toLocaleString(), label: "Partner Schools" });
+    }
+    if (liveStats?.publishedArticles && liveStats.publishedArticles > 0) {
+      dynamicItems.push({ value: liveStats.publishedArticles.toLocaleString(), label: "Career Guides" });
+    }
+    return dynamicItems.slice(0, 4);
+  })();
+
+  const whoWeServePillars = Array.isArray(whoWeServeSection?.content_json?.pillars)
+    ? (whoWeServeSection.content_json.pillars as WhoWeServePillar[])
+    : DEFAULT_WHO_WE_SERVE;
+
+  const defaultTrustItems =
+    (DEFAULT_PAGE_SECTIONS["about-us"].trust_commitments.content_json.items as Array<{
+      title: string;
+      desc: string;
+    }>) ?? [];
+
+  const trustItems = Array.isArray(trustCommitmentsSection?.content_json?.items)
+    ? (trustCommitmentsSection.content_json.items as Array<{ title: string; desc: string }>)
+    : defaultTrustItems;
+
+  const resolvedCta = ctaSection ?? DEFAULT_PAGE_SECTIONS["about-us"].cta;
+  const ctaContent = {
+    ...(DEFAULT_PAGE_SECTIONS["about-us"].cta.content_json as Record<string, string>),
+    ...(resolvedCta.content_json as Record<string, string>),
+  };
   const teamHighlights = (() => {
     if (
       Array.isArray(company?.metadata?.team_highlights) &&
@@ -110,9 +181,9 @@ export default function AboutUs() {
       ? parsed
       : [
         "Verified employers and authentic job listings",
-        "AI-assisted talent matching tailored to your skills",
-        "Transparent salary ranges on every listing",
-        "Direct communication with hiring managers",
+        "School-verified academic credentials on candidate profiles",
+        "AI-assisted talent matching tailored to real skills",
+        "Direct communication and structured hiring workflows",
       ];
   })();
 
@@ -192,9 +263,9 @@ export default function AboutUs() {
   })();
 
   return (
-    <div className="text-foreground font-sans md:pt-16">
+    <div className="text-foreground font-sans">
       {/* HERO */}
-      <section className="relative overflow-hidden pt-20 pb-16 md:pt-28 md:pb-28">
+      <section className="relative overflow-hidden pt-6 pb-12 md:pt-10 md:pb-16">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center relative z-10">
           <StaggerContainer>
             <StaggerChild>
@@ -226,19 +297,31 @@ export default function AboutUs() {
         </div>
       </section>
 
-      {/* STATS */}
-      <section className="border-y border-border/60 py-10 md:py-16">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <StaggerContainer className="grid grid-cols-2 md:grid-cols-4 gap-6 md:gap-8 text-center">
-            {stats.map((stat) => (
-              <StaggerChild key={stat.label}>
-                <p className="text-2xl md:text-5xl font-extrabold text-foreground tracking-tight mb-1">{stat.value}</p>
-                <p className="text-xs md:text-sm font-medium text-muted-foreground">{stat.label}</p>
-              </StaggerChild>
-            ))}
-          </StaggerContainer>
-        </div>
-      </section>
+      {/* STATS — only rendered when live DB stats or admin metadata.stats exist */}
+      {stats.length > 0 && (
+        <section className="border-y border-border/60 py-10 md:py-16">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <StaggerContainer
+              className={`grid gap-6 md:gap-8 text-center ${
+                stats.length === 1
+                  ? "grid-cols-1"
+                  : stats.length === 2
+                  ? "grid-cols-2 max-w-2xl mx-auto"
+                  : stats.length === 3
+                  ? "grid-cols-1 sm:grid-cols-3"
+                  : "grid-cols-2 md:grid-cols-4"
+              }`}
+            >
+              {stats.map((stat) => (
+                <StaggerChild key={stat.label}>
+                  <p className="text-2xl md:text-5xl font-extrabold text-foreground tracking-tight mb-1">{stat.value}</p>
+                  <p className="text-xs md:text-sm font-medium text-muted-foreground">{stat.label}</p>
+                </StaggerChild>
+              ))}
+            </StaggerContainer>
+          </div>
+        </section>
+      )}
 
       {/* MISSION & VISION */}
       <section className="py-16 md:py-24">
@@ -362,19 +445,116 @@ export default function AboutUs() {
       ) : null}
 
 
-      {/* DYNAMIC CTA STRIP */}
+      {/* WHO WE SERVE — EQUAL 3-ROLE ECOSYSTEM BREAKDOWN */}
+      {whoWeServeSection?.is_visible !== false && (
+        <section className="py-16 md:py-20 border-t border-border/60">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <SlideUp className="text-center max-w-2xl mx-auto mb-10 md:mb-14 wrap-anywhere">
+              <p className="text-xs font-bold uppercase tracking-widest text-primary mb-2">
+                {whoWeServeSection?.badge_text || "Three-Sided Ecosystem"}
+              </p>
+              <h2 className="text-2xl sm:text-3xl md:text-4xl font-bold tracking-tight text-foreground">
+                {whoWeServeSection?.title || "Built for every side of the hiring journey"}
+              </h2>
+              <p className="text-sm sm:text-base text-muted-foreground mt-3 leading-relaxed">
+                {whoWeServeSection?.subtitle ||
+                  "LinkBridge connects job seekers, employers, and schools in one verified loop."}
+              </p>
+            </SlideUp>
+
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
+              {whoWeServePillars.map((pillar) => {
+                const style = ROLE_PILLAR_STYLE[pillar.roleKey] ?? ROLE_PILLAR_STYLE.employee;
+                const Icon = style.icon;
+                return (
+                  <div
+                    key={pillar.roleKey}
+                    className="bg-white/85 dark:bg-card/75 backdrop-blur-xl border border-border/80 rounded-2xl p-6 shadow-[0_4px_20px_rgba(0,0,0,0.05)] dark:shadow-[0_4px_20px_rgba(0,0,0,0.3)] hover:border-primary/40 transition-all duration-300 flex flex-col wrap-anywhere"
+                  >
+                    <div
+                      className={`w-11 h-11 rounded-xl border flex items-center justify-center mb-4 ${style.accent}`}
+                    >
+                      <Icon className="w-5 h-5" />
+                    </div>
+                    <h3 className="text-lg font-bold text-foreground">{pillar.title}</h3>
+                    <p className="text-xs font-semibold text-primary mt-0.5 mb-3">
+                      {pillar.subtitle}
+                    </p>
+                    <p className="text-sm text-muted-foreground leading-relaxed mb-4">
+                      {pillar.description}
+                    </p>
+                    <ul className="space-y-2 mb-6">
+                      {pillar.bullets.map((b, idx) => (
+                        <li key={idx} className="flex items-start gap-2 text-xs sm:text-sm text-foreground/90">
+                          <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0 mt-0.5" />
+                          <span>{b}</span>
+                        </li>
+                      ))}
+                    </ul>
+                    <div className="mt-auto pt-3 border-t border-border/60">
+                      <Link
+                        href={pillar.ctaHref}
+                        className="inline-flex items-center text-xs sm:text-sm font-semibold text-primary hover:underline"
+                      >
+                        {pillar.ctaLabel}
+                        <ArrowRight className="w-3.5 h-3.5 ml-1.5" />
+                      </Link>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </section>
+      )}
+
+      {/* TRUST COMMITMENTS */}
+      {trustCommitmentsSection?.is_visible !== false && trustItems.length > 0 && (
+        <section className="py-12 md:py-16">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <SlideUp className="bg-white/85 dark:bg-card/75 backdrop-blur-xl border border-border/80 rounded-3xl p-6 sm:p-10 shadow-[0_8px_30px_rgba(0,0,0,0.05)] dark:shadow-[0_8px_30px_rgba(0,0,0,0.32)]">
+              <div className="text-center max-w-2xl mx-auto mb-8 wrap-anywhere">
+                <p className="text-xs font-bold uppercase tracking-widest text-primary mb-2">
+                  {trustCommitmentsSection?.badge_text || "Our Standards"}
+                </p>
+                <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground">
+                  {trustCommitmentsSection?.title || "Why organizations and graduates trust LinkBridge"}
+                </h2>
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+                {trustItems.map((item, idx) => (
+                  <div
+                    key={idx}
+                    className="rounded-2xl border border-border/70 bg-background/60 dark:bg-background/40 p-5 wrap-anywhere"
+                  >
+                    <ShieldCheck className="w-5 h-5 text-emerald-500 mb-3" />
+                    <h3 className="text-sm sm:text-base font-bold text-foreground mb-1.5">
+                      {item.title}
+                    </h3>
+                    <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
+                      {item.desc}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            </SlideUp>
+          </div>
+        </section>
+      )}
+
+      {/* DYNAMIC CTA STRIP (DB-editable via about-us/cta) */}
+      {resolvedCta.is_visible && (
       <section className="py-14 md:py-20">
         <SlideUp className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="bg-white/85 dark:bg-card/75 border border-border/80 rounded-3xl px-6 py-10 md:px-16 md:py-14 text-center relative overflow-hidden backdrop-blur-xl shadow-[0_8px_30px_rgba(0,0,0,0.06)] dark:shadow-[0_8px_32px_rgba(0,0,0,0.4)]">
+          <div className="bg-white/85 dark:bg-card/75 border border-border/80 rounded-3xl px-6 py-10 md:px-16 md:py-14 text-center relative overflow-hidden backdrop-blur-xl shadow-[0_8px_30px_rgba(0,0,0,0.06)] dark:shadow-[0_8px_32px_rgba(0,0,0,0.4)] wrap-anywhere">
             <div className="absolute top-0 right-0 w-72 h-72 bg-primary/10 rounded-full blur-3xl -mr-20 -mt-20 pointer-events-none" />
             <div className="absolute bottom-0 left-0 w-72 h-72 bg-sky-500/10 rounded-full blur-3xl -ml-20 -mb-20 pointer-events-none" />
 
             {session.isJobSeeker ? (
-              /* Logged in Job Seeker */
               <div className="relative z-10">
-                <h2 className="text-3xl md:text-4xl font-bold text-foreground tracking-tight mb-4">Join us in building the future of work</h2>
+                <h2 className="text-3xl md:text-4xl font-bold text-foreground tracking-tight mb-4">{resolvedCta.title}</h2>
                 <p className="text-muted-foreground mb-8 max-w-xl mx-auto text-lg">
-                  Browse verified opportunities and connect directly with top companies.
+                  {ctaContent.jobSeekerSubtitle}
                 </p>
                 <div className="flex flex-col sm:flex-row gap-4 justify-center">
                   <Button asChild size="lg" className="bg-gradient-to-r from-primary to-sky-600 hover:brightness-110 text-white rounded-full px-8 cursor-pointer shadow-sm hover:shadow-md transition-all h-11 md:h-10">
@@ -389,11 +569,10 @@ export default function AboutUs() {
                 </div>
               </div>
             ) : session.isEmployer ? (
-              /* Logged in Employer */
               <div className="relative z-10">
-                <h2 className="text-3xl md:text-4xl font-bold text-foreground tracking-tight mb-4">Join us in building the future of work</h2>
+                <h2 className="text-3xl md:text-4xl font-bold text-foreground tracking-tight mb-4">{resolvedCta.title}</h2>
                 <p className="text-muted-foreground mb-8 max-w-xl mx-auto text-lg">
-                  Scale your team with verified professionals and seamless hiring workflows.
+                  {ctaContent.employerSubtitle}
                 </p>
                 <div className="flex flex-col sm:flex-row gap-4 justify-center">
                   <Button asChild size="lg" className="bg-gradient-to-r from-primary to-sky-600 hover:brightness-110 text-white rounded-full px-8 cursor-pointer shadow-sm hover:shadow-md transition-all h-11 md:h-10">
@@ -408,11 +587,10 @@ export default function AboutUs() {
                 </div>
               </div>
             ) : session.isAdmin || session.isSchool ? (
-              /* Logged in School / Admin */
               <div className="relative z-10">
-                <h2 className="text-3xl md:text-4xl font-bold text-foreground tracking-tight mb-4">Join us in building the future of work</h2>
+                <h2 className="text-3xl md:text-4xl font-bold text-foreground tracking-tight mb-4">{resolvedCta.title}</h2>
                 <p className="text-muted-foreground mb-8 max-w-xl mx-auto text-lg">
-                  Access your management tools, student records, and platform controls.
+                  {ctaContent.orgSubtitle}
                 </p>
                 <div className="flex flex-col sm:flex-row gap-4 justify-center">
                   <Button asChild size="lg" className="bg-gradient-to-r from-primary to-sky-600 hover:brightness-110 text-white rounded-full px-8 cursor-pointer shadow-sm hover:shadow-md transition-all h-11 md:h-10">
@@ -427,18 +605,22 @@ export default function AboutUs() {
                 </div>
               </div>
             ) : (
-              /* Guest / Unauthenticated */
               <div className="relative z-10">
-                <h2 className="text-3xl md:text-4xl font-bold text-foreground tracking-tight mb-4">Join us in building the future of work</h2>
-                <p className="text-muted-foreground mb-8 max-w-xl mx-auto text-lg">
-                  Whether you&apos;re hiring or being hired — LinkBridge is built for you.
+                <h2 className="text-2xl sm:text-3xl md:text-4xl font-bold text-foreground tracking-tight mb-4">
+                  {resolvedCta.title}
+                </h2>
+                <p className="text-muted-foreground mb-8 max-w-2xl mx-auto text-sm sm:text-base md:text-lg">
+                  {resolvedCta.subtitle}
                 </p>
-                <div className="flex flex-col sm:flex-row gap-4 justify-center">
-                  <Button asChild size="lg" className="bg-gradient-to-r from-primary to-sky-600 hover:brightness-110 text-white rounded-full px-8 cursor-pointer shadow-sm hover:shadow-md transition-all h-11 md:h-10">
-                    <Link href="/signup">Get Started Free</Link>
+                <div className="flex flex-col sm:flex-row flex-wrap gap-3 justify-center">
+                  <Button asChild size="lg" className="bg-gradient-to-r from-primary to-sky-600 hover:brightness-110 text-white rounded-full px-7 cursor-pointer shadow-sm hover:shadow-md transition-all h-11 md:h-10">
+                    <Link href="/signup?role=employee">{ctaContent.employeeLabel}</Link>
                   </Button>
-                  <Button asChild size="lg" variant="outline" className="border-border/80 bg-background/80 hover:bg-muted text-foreground rounded-full px-8 cursor-pointer h-11 md:h-10">
-                    <Link href="/contact-us">Contact Us <ArrowRight className="ml-2 w-4 h-4" /></Link>
+                  <Button asChild size="lg" variant="outline" className="border-border/80 bg-background/80 hover:bg-muted text-foreground rounded-full px-7 cursor-pointer h-11 md:h-10">
+                    <Link href="/signup?role=employer">{ctaContent.employerLabel}</Link>
+                  </Button>
+                  <Button asChild size="lg" variant="outline" className="border-border/80 bg-background/80 hover:bg-muted text-foreground rounded-full px-7 cursor-pointer h-11 md:h-10">
+                    <Link href="/school-register">{ctaContent.schoolLabel}</Link>
                   </Button>
                 </div>
               </div>
@@ -446,6 +628,7 @@ export default function AboutUs() {
           </div>
         </SlideUp>
       </section>
+      )}
     </div>
   );
 }

@@ -152,25 +152,27 @@ export default function CompanyDocuments({
   }, [companyId]);
 
   useEffect(() => {
-    let ignore = false;
+    if (!companyId) return;
+    const controller = new AbortController();
     async function load() {
-      if (!companyId) return;
       try {
         const res = await fetch(
-          `/api/client/company-profile/documents?companyId=${companyId}`
+          `/api/client/company-profile/documents?companyId=${companyId}`,
+          { signal: controller.signal }
         );
         if (!res.ok) throw new Error("Failed to load documents.");
         const data: UploadedDoc[] = await res.json();
-        if (!ignore) {
+        if (!controller.signal.aborted) {
           setDocs(data);
         }
       } catch (err) {
+        if (controller.signal.aborted) return;
         console.error("Error loading verification documents:", err);
       }
     }
     void load();
     return () => {
-      ignore = true;
+      controller.abort();
     };
   }, [companyId]);
 

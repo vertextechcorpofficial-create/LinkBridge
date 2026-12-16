@@ -148,7 +148,20 @@ function ReorderableStageItem({
               disabled={isMoveDownDisabled}
               onClick={onMoveDown}
               className="p-1 rounded text-muted-foreground hover:text-foreground hover:bg-muted disabled:opacity-30 disabled:pointer-events-none transition-colors"
-              title={isMoveDownDisabled ? "Initial application stage cannot be moved down" : "Move Down"}
+              title={
+                isMoveDownDisabled
+                  ? stage.stage_type === "APPLIED"
+                    ? "Initial application stage cannot be moved down"
+                    : "Last stage cannot be moved down"
+                  : "Move Down"
+              }
+              aria-label={
+                isMoveDownDisabled
+                  ? stage.stage_type === "APPLIED"
+                    ? "Initial application stage cannot be moved down"
+                    : "Last stage cannot be moved down"
+                  : "Move Down"
+              }
             >
               <ArrowDown className="h-3 w-3" />
             </button>

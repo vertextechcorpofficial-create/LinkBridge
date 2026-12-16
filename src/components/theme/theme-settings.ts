@@ -14,6 +14,7 @@ export type ThemeSettings = {
     accent: AccentKey;
     radiusRem: number; // e.g. 0.75
     density: DensityMode;
+    seasonalColors: boolean;
 };
 
 export const THEME_SETTINGS_STORAGE_KEY = "vos_theme_settings_v1";
@@ -25,6 +26,7 @@ export const DEFAULT_THEME_SETTINGS: ThemeSettings = {
     accent: "blue",
     radiusRem: 0.75,
     density: "comfortable",
+    seasonalColors: true,
 };
 
 /**
@@ -77,6 +79,10 @@ export function safeParseSettings(raw: string | null): ThemeSettings | null {
         const accent = (obj.accent ?? DEFAULT_THEME_SETTINGS.accent) as AccentKey;
         const radiusRem = typeof obj.radiusRem === "number" ? obj.radiusRem : DEFAULT_THEME_SETTINGS.radiusRem;
         const density = (obj.density ?? DEFAULT_THEME_SETTINGS.density) as DensityMode;
+        const seasonalColors =
+            typeof obj.seasonalColors === "boolean"
+                ? obj.seasonalColors
+                : DEFAULT_THEME_SETTINGS.seasonalColors;
 
         const okAccent = ACCENTS.some((a) => a.key === accent);
         const okDensity = density === "comfortable" || density === "compact";
@@ -87,6 +93,7 @@ export function safeParseSettings(raw: string | null): ThemeSettings | null {
             accent,
             radiusRem: clamp(radiusRem, 0.4, 1.25),
             density,
+            seasonalColors,
         };
     } catch {
         return null;

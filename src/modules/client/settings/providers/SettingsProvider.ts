@@ -4,8 +4,11 @@ import { UserProfile, SecurityPayload, TeamMember } from "../types";
 
 const SETTINGS_API_BASE = "/api/client/settings";
 
-export async function fetchUserProfile(signal?: AbortSignal): Promise<UserProfile> {
-  const res = await fetch(SETTINGS_API_BASE, { cache: "no-store", signal });
+export async function fetchUserProfile(
+  signal?: AbortSignal,
+  apiBase: string = SETTINGS_API_BASE
+): Promise<UserProfile> {
+  const res = await fetch(apiBase, { cache: "no-store", signal });
   const json = await res.json();
   if (!res.ok) {
     throw new Error(json.error || "Failed to fetch user profile.");
@@ -13,8 +16,11 @@ export async function fetchUserProfile(signal?: AbortSignal): Promise<UserProfil
   return json.user;
 }
 
-export async function updateUserProfile(data: Partial<UserProfile>): Promise<UserProfile> {
-  const res = await fetch(SETTINGS_API_BASE, {
+export async function updateUserProfile(
+  data: Partial<UserProfile>,
+  apiBase: string = SETTINGS_API_BASE
+): Promise<UserProfile> {
+  const res = await fetch(apiBase, {
     method: "PATCH",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ type: "PROFILE", payload: data }),
@@ -26,8 +32,11 @@ export async function updateUserProfile(data: Partial<UserProfile>): Promise<Use
   return json.user;
 }
 
-export async function updateUserPassword(payload: SecurityPayload): Promise<void> {
-  const res = await fetch(SETTINGS_API_BASE, {
+export async function updateUserPassword(
+  payload: SecurityPayload,
+  apiBase: string = SETTINGS_API_BASE
+): Promise<void> {
+  const res = await fetch(apiBase, {
     method: "PATCH",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ type: "PASSWORD", payload }),

@@ -5,13 +5,14 @@ import { callGeminiMonitored } from "@/lib/gemini/geminiMonitoring";
 import { evaluateTaxonomyProposal } from "@/modules/vos-admin/role-matching/services/taxonomy/taxonomyGovernanceService";
 import { authenticateRequest, isClientSession } from "@/lib/authenticated-session";
 import {
+  bestMatchRequestSchema,
+  buildBestMatchPrompt,
+} from "@/modules/client/applicants/services/bestMatchPrompt";
+import {
   getClientIp,
   rateLimitRetryAfterMs,
   tooManyRequestsResponse,
 } from "@/lib/rate-limit";
-
-// The client builds this prompt from at most 20 ranked candidates.
-const MAX_PROMPT_CHARS = 30_000;
 
 export async function POST(req: NextRequest) {
   try {
@@ -34,22 +35,16 @@ export async function POST(req: NextRequest) {
     const blockedForMs = userRetryAfterMs || ipRetryAfterMs;
     if (blockedForMs) return tooManyRequestsResponse(blockedForMs);
 
-    const body = await req.json();
-    const { prompt } = body;
-
-    if (!prompt || typeof prompt !== "string") {
+    const rawBody = await req.json().catch(() => null);
+    const parsedRequest = bestMatchRequestSchema.safeParse(rawBody);
+    if (!parsedRequest.success) {
       return NextResponse.json(
-        { success: false, error: "Prompt is required." },
+        { success: false, error: "Invalid best-match request payload." },
         { status: 400 }
       );
     }
 
-    if (prompt.length > MAX_PROMPT_CHARS) {
-      return NextResponse.json(
-        { success: false, error: "Prompt exceeds the allowed length." },
-        { status: 413 }
-      );
-    }
+    const prompt = buildBestMatchPrompt(parsedRequest.data);
 
     const rawGemini = await callGeminiMonitored({
       prompt,

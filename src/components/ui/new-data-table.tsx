@@ -1,4 +1,3 @@
-/* eslint-disable react-hooks/set-state-in-effect */
 "use client";
 
 import * as React from "react";
@@ -68,11 +67,13 @@ function SearchInput({
   isLoading = false,
 }: SearchInputProps) {
   const [value, setValue] = React.useState(initialValue);
+  const [prevInitialValue, setPrevInitialValue] = React.useState(initialValue);
 
-  // Update local state if initialValue changes (e.g. from table reset)
-  React.useEffect(() => {
+  // Sync local state during render if initialValue changes (e.g. from table reset)
+  if (initialValue !== prevInitialValue) {
+    setPrevInitialValue(initialValue);
     setValue(initialValue);
-  }, [initialValue]);
+  }
 
   const isFirstRender = React.useRef(true);
 
@@ -129,6 +130,7 @@ interface DataTableProps<TData, TValue> {
   emptyDescription?: string;
   onSelectionChange?: (selectedRows: TData[]) => void;
   actionComponent?: React.ReactNode;
+  showViewOptions?: boolean;
 }
 
 export function DataTable<TData, TValue>({
@@ -148,6 +150,7 @@ export function DataTable<TData, TValue>({
   emptyDescription,
   onSelectionChange,
   actionComponent,
+  showViewOptions = true,
 }: DataTableProps<TData, TValue>) {
   "use no memo"
   const [internalSorting, setInternalSorting] = React.useState<SortingState>(
@@ -243,9 +246,13 @@ export function DataTable<TData, TValue>({
     [table, searchKey, onSearch],
   );
 
+  const hasRowSelection =
+    Boolean(onSelectionChange) ||
+    columns.some((col) => col.id === "select");
+
   return (
-    <div className="space-y-4">
-      <div className="flex items-center gap-4">
+    <div className="space-y-4 w-full min-w-0">
+      <div className="flex flex-wrap items-center gap-4">
         {searchKey && (
           <div className="max-w-sm w-full">
             <SearchInput
@@ -261,37 +268,39 @@ export function DataTable<TData, TValue>({
 
         <div className="flex items-center gap-2 ml-auto">
           {actionComponent}
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button variant="outline" className="gap-2">
-                <Settings2 className="h-4 w-4" />
-                View
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-[150px]">
-              {table
-                .getAllColumns()
-                .filter((column) => column.getCanHide())
-                .map((column) => {
-                  return (
-                    <DropdownMenuCheckboxItem
-                      key={column.id}
-                      className="capitalize rounded-lg"
-                      checked={column.getIsVisible()}
-                      onCheckedChange={(value) =>
-                        column.toggleVisibility(!!value)
-                      }
-                    >
-                      {(column.columnDef.meta as { label?: string })?.label ||
-                        column.id.replace(/_/g, " ")}
-                    </DropdownMenuCheckboxItem>
-                  );
-                })}
-            </DropdownMenuContent>
-          </DropdownMenu>
+          {showViewOptions && (
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="outline" className="gap-2">
+                  <Settings2 className="h-4 w-4" />
+                  View
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-[150px]">
+                {table
+                  .getAllColumns()
+                  .filter((column) => column.getCanHide())
+                  .map((column) => {
+                    return (
+                      <DropdownMenuCheckboxItem
+                        key={column.id}
+                        className="capitalize rounded-lg"
+                        checked={column.getIsVisible()}
+                        onCheckedChange={(value) =>
+                          column.toggleVisibility(!!value)
+                        }
+                      >
+                        {(column.columnDef.meta as { label?: string })?.label ||
+                          column.id.replace(/_/g, " ")}
+                      </DropdownMenuCheckboxItem>
+                    );
+                  })}
+              </DropdownMenuContent>
+            </DropdownMenu>
+          )}
         </div>
       </div>
-      <div className="rounded-xl border bg-card shadow-sm overflow-hidden">
+      <div className="rounded-xl border bg-card shadow-sm overflow-hidden w-full min-w-0">
         <Table>
           <TableHeader>
             {table.getHeaderGroups().map((headerGroup: HeaderGroup<TData>) => (
@@ -366,12 +375,21 @@ export function DataTable<TData, TValue>({
       </div>
 
       {/* Pagination Controls */}
-      <div className="flex items-center justify-between px-2">
+      <div className="flex flex-wrap items-center justify-between gap-3 px-2">
         <div className="flex-1 text-sm text-muted-foreground font-medium">
-          {table.getFilteredSelectedRowModel().rows.length} of{" "}
-          {table.getFilteredRowModel().rows.length} row(s) selected.
+          {hasRowSelection ? (
+            <>
+              {table.getFilteredSelectedRowModel().rows.length} of{" "}
+              {table.getFilteredRowModel().rows.length} row(s) selected.
+            </>
+          ) : (
+            <>
+              Showing {table.getRowModel().rows.length}{" "}
+              {table.getRowModel().rows.length === 1 ? "record" : "records"}
+            </>
+          )}
         </div>
-        <div className="flex items-center space-x-6 lg:space-x-8">
+        <div className="flex flex-wrap items-center gap-4 lg:gap-6">
           <div className="flex items-center space-x-2">
             <p className="text-sm font-bold">Rows per page</p>
             <Select
@@ -396,7 +414,7 @@ export function DataTable<TData, TValue>({
           </div>
           <div className="flex w-[100px] items-center justify-center text-sm font-bold">
             Page {table.getState().pagination.pageIndex + 1} of{" "}
-            {table.getPageCount()}
+            {Math.max(1, table.getPageCount())}
           </div>
           <div className="flex items-center space-x-2">
             <Button

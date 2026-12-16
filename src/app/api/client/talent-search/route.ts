@@ -1,6 +1,7 @@
 // src/app/api/client/talent-search/route.ts
 
 import { NextRequest, NextResponse } from "next/server";
+import { createHmac } from "node:crypto";
 import { authenticateRequest, isClientSession } from "@/lib/authenticated-session";
 import { checkCompanyVerificationStatus } from "@/lib/status-validator";
 import { analyzeQuery, retrieveCandidatePool, getOrLoadTaxonomy, type NormalizedProfile } from "@/modules/matching-engine";
@@ -135,6 +136,15 @@ export async function GET(req: NextRequest) {
     const experienceLevels = getListParam(searchParams, "experience_level");
     const workSetupFilters = getListParam(searchParams, "work_setup");
     const page = getIntParam(searchParams, "page", 1);
+    // Compare the entire ranking, including profiles beyond page one. Never
+    // expose the cached list of raw profile IDs to a saved search.
+    function snapshot(ids: readonly number[]) {
+      if (page !== 1 || searchParams.get("snapshot") !== "1") return undefined;
+      const secret = process.env.DIRECTUS_STATIC_TOKEN;
+      if (!secret) return undefined;
+      const key = createHmac("sha256", secret).update(`talent:${companyId}:${userId}`).digest();
+      return ids.map((id) => createHmac("sha256", key).update(String(id)).digest("base64url").slice(0, 16));
+    }
     const limit = Math.min(50, Math.max(1, getIntParam(searchParams, "limit", 20)));
     // An unknown value falls back to the engine's own policy rather than 400ing,
     // because the order is a display choice and a stale bookmark must still work.
@@ -386,6 +396,7 @@ export async function GET(req: NextRequest) {
         search_mode: ranked.mode,
         search_context: ranked.mode === "search" ? ranked.taxonomy : null,
         talents: warmTalents,
+        match_keys: snapshot(ranked.ids),
         total: ranked.total,
         page,
         limit,
@@ -498,6 +509,7 @@ export async function GET(req: NextRequest) {
       return NextResponse.json({
         search_mode: searchMode,
         search_context: searchMode === "search" ? basePool.taxonomy : null,
+        match_keys: snapshot(filtered.map((t) => t.user_id)),
         talents: paginated,
         total,
         page,
@@ -588,6 +600,7 @@ export async function GET(req: NextRequest) {
       layerLog("RESPONSE", "❗ the corpus scan returned no visible profile at all — empty list, nothing cached", { ms: Date.now() - startedAt });
       return NextResponse.json({
         search_mode: "browse",
+        match_keys: snapshot([]),
         search_context: taxonomy,
         talents: [],
         total: 0,
@@ -818,6 +831,7 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({
       search_mode: searchMode,
       search_context: searchMode === "search" ? taxonomy : null,
+      match_keys: snapshot(filtered.map((t) => t.user_id)),
       talents: paginated,
       total,
       page,

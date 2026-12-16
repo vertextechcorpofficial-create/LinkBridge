@@ -120,15 +120,28 @@ export function Footer() {
       { label: "Dashboard", href: "/linkbridge/client/dashboard" },
     ]
     : [
-      { label: "Post a Job", href: "/signup?role=employer" },
-      { label: "Hiring Solutions", href: "/how-it-works?role=employer" },
-      { label: "Employer Sign In", href: "/login" },
+      { label: "Register Company", href: "/signup?role=employer" },
+      { label: "Employer Guide", href: "/how-it-works?role=employer" },
+      { label: "Verified Directory", href: "/companies" },
+    ];
+
+  const schoolLinks = session.isSchool
+    ? [
+      { label: "School Dashboard", href: "/linkbridge/school-admin" },
+      { label: "My Courses", href: "/linkbridge/school-admin/courses" },
+      { label: "Student Roster", href: "/linkbridge/school-admin/students" },
+      { label: "Verification Requests", href: "/linkbridge/school-admin/requests" },
+    ]
+    : [
+      { label: "Register School", href: "/school-register" },
+      { label: "School Guide", href: "/how-it-works?role=school" },
+      { label: "Student Registration", href: "/student-register" },
     ];
 
   return (
     <footer className="relative z-10 bg-background/50 backdrop-blur-md border-t border-border/40 pt-16 pb-8">
       <SlideUp className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-5 gap-8 mb-12">
+        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-8 mb-12">
           <div className="col-span-2 lg:col-span-2">
             <div className="flex items-center gap-2 mb-4">
               <div
@@ -170,7 +183,7 @@ export function Footer() {
           </div>
 
           <div>
-            <h4 className="font-semibold text-foreground mb-4">Candidates</h4>
+            <h4 className="font-semibold text-foreground mb-4">Job Seekers</h4>
             <ul className="space-y-3 text-sm text-muted-foreground">
               {candidateLinks.map((item) => (
                 <li key={item.label}>
@@ -186,6 +199,19 @@ export function Footer() {
             <h4 className="font-semibold text-foreground mb-4">Employers</h4>
             <ul className="space-y-3 text-sm text-muted-foreground">
               {employerLinks.map((item) => (
+                <li key={item.label}>
+                  <Link href={item.href} className="hover:text-foreground transition-colors">
+                    {item.label}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          <div>
+            <h4 className="font-semibold text-foreground mb-4">Schools</h4>
+            <ul className="space-y-3 text-sm text-muted-foreground">
+              {schoolLinks.map((item) => (
                 <li key={item.label}>
                   <Link href={item.href} className="hover:text-foreground transition-colors">
                     {item.label}

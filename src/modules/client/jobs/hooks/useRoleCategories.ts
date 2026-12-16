@@ -1,4 +1,3 @@
-/* eslint-disable react-hooks/set-state-in-effect */
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
@@ -16,11 +15,17 @@ export const CANONICAL_ROLE_CATEGORIES: RoleCategory[] = [
   { category_id: 9, category_code: "design", category_name: "UI/UX & Product Design", description: "Figma, UX research, interface design" },
 ];
 
+const CLIENT_CATEGORIES_TTL_MS = 5 * 60 * 1000;
 let cachedCategories: RoleCategory[] | null = null;
+let cachedCategoriesExpiresAt = 0;
 let activeFetchPromise: Promise<RoleCategory[]> | null = null;
 
 async function fetchCategories(): Promise<RoleCategory[]> {
-  if (cachedCategories && cachedCategories.length > 0) {
+  if (
+    cachedCategories &&
+    cachedCategories.length > 0 &&
+    Date.now() < cachedCategoriesExpiresAt
+  ) {
     return cachedCategories;
   }
   if (activeFetchPromise) {
@@ -31,18 +36,20 @@ async function fetchCategories(): Promise<RoleCategory[]> {
     try {
       const res = await fetch("/api/client/jobs/categories", {
         headers: { Accept: "application/json" },
-        cache: "no-store",
       });
       if (!res.ok) {
         throw new Error("Failed to fetch role categories");
       }
       const json = await res.json();
       const list: RoleCategory[] = json.categories ?? [];
-      cachedCategories = list.length > 0 ? list : CANONICAL_ROLE_CATEGORIES;
-      return cachedCategories;
-    } catch {
-      cachedCategories = CANONICAL_ROLE_CATEGORIES;
+      if (list.length > 0) {
+        cachedCategories = list;
+        cachedCategoriesExpiresAt = Date.now() + CLIENT_CATEGORIES_TTL_MS;
+        return list;
+      }
       return CANONICAL_ROLE_CATEGORIES;
+    } catch {
+      return cachedCategories ?? CANONICAL_ROLE_CATEGORIES;
     } finally {
       activeFetchPromise = null;
     }
@@ -55,12 +62,15 @@ export function useRoleCategories() {
   const [categories, setCategories] = useState<RoleCategory[]>(
     cachedCategories || CANONICAL_ROLE_CATEGORIES
   );
-  const [loading, setLoading] = useState(!cachedCategories);
+  const [loading, setLoading] = useState(
+    () => !cachedCategories || Date.now() >= cachedCategoriesExpiresAt
+  );
   const [error, setError] = useState<string | null>(null);
 
   const load = useCallback(async (forceRefresh = false) => {
     if (forceRefresh) {
       cachedCategories = null;
+      cachedCategoriesExpiresAt = 0;
     }
     setLoading(true);
     setError(null);
@@ -76,7 +86,15 @@ export function useRoleCategories() {
   }, []);
 
   useEffect(() => {
-    load();
+    let cancelled = false;
+    queueMicrotask(() => {
+      if (!cancelled) {
+        void load();
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
   }, [load]);
 
   const findCategoryById = useCallback(

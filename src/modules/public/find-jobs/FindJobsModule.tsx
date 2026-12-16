@@ -2,6 +2,7 @@
 "use client";
 
 import React, { useState, useEffect, useRef } from "react";
+import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
   JobHeroBanner,
@@ -13,18 +14,21 @@ import {
 } from "./components";
 
 import { PublicJobPosting, PopularPreset } from "./types";
-import { Briefcase, AlertCircle, ArrowLeft, ArrowRight, ChevronDown, Filter } from "lucide-react";
+import { Briefcase, Building2, AlertCircle, ArrowLeft, ArrowRight, ChevronDown, Filter } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { useAuthSession } from "@/hooks/useAuthSession";
 import { motion, AnimatePresence } from "framer-motion";
+import type { PublicPageSectionRecord } from "@/modules/public/landing-content/types";
 
 interface FindJobsModuleProps {
   initialJobs?: PublicJobPosting[];
   initialTotal?: number;
   initialTotalPages?: number;
   initialPopularPresets?: PopularPreset[];
+  heroSection?: PublicPageSectionRecord | null;
+  employerCtaSection?: PublicPageSectionRecord | null;
 }
 
 export default function FindJobsModule({
@@ -32,6 +36,8 @@ export default function FindJobsModule({
   initialTotal = 0,
   initialTotalPages = 1,
   initialPopularPresets = [],
+  heroSection = null,
+  employerCtaSection = null,
 }: FindJobsModuleProps = {}) {
 
   const router = useRouter();
@@ -312,14 +318,18 @@ export default function FindJobsModule({
         onQuickPresetClick={handleQuickPresetClick}
         onQuickCategoryClick={handleQuickCategoryClick}
         isLoading={loading}
+        showHeroHeader={heroSection?.is_visible !== false}
+        badgeText={heroSection?.badge_text}
+        title={heroSection?.title}
+        subtitle={heroSection?.subtitle}
       />
 
 
       {/* 2. Main Content Layout */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-10">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
-          {/* Left Column: Filter Sidebar (4 cols on lg) */}
-          <div className="hidden md:block lg:col-span-3">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+          {/* Left Column: Filter Sidebar (3 cols on lg) */}
+          <div className="hidden lg:block lg:col-span-3 lg:sticky lg:top-24">
             <JobFilterSidebar
               selectedJobType={selectedJobType}
               selectedWorkSetup={selectedWorkSetup}
@@ -342,8 +352,8 @@ export default function FindJobsModule({
 
           {/* Right Column: Job Listings Grid (9 cols on lg) */}
           <div className="lg:col-span-9 space-y-6">
-            {/* Mobile filter trigger (below md only; the inline sidebar stays at >=768) */}
-            <div className="md:hidden">
+            {/* Mobile & tablet filter trigger (below lg only; inline sidebar stays at >=1024px) */}
+            <div className="lg:hidden">
               <Button
                 onClick={() => setIsFilterSheetOpen(true)}
                 aria-haspopup="dialog"
@@ -506,6 +516,49 @@ export default function FindJobsModule({
           </div>
         </div>
       </div>
+
+      {/* Lightweight Employer CTA below job listings */}
+      {employerCtaSection?.is_visible !== false && !session.isJobSeeker && (
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-14">
+          <div className="bg-white/85 dark:bg-card/75 backdrop-blur-xl border border-border/80 rounded-3xl p-6 sm:p-8 flex flex-col md:flex-row items-start md:items-center justify-between gap-6 shadow-[0_8px_30px_rgba(0,0,0,0.05)] dark:shadow-[0_8px_30px_rgba(0,0,0,0.3)] wrap-anywhere">
+            <div className="flex items-start gap-4">
+              <div className="w-11 h-11 rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 flex items-center justify-center shrink-0">
+                <Building2 className="w-5 h-5" />
+              </div>
+              <div>
+                <p className="text-xs font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
+                  {employerCtaSection?.badge_text || "Hiring Talent?"}
+                </p>
+                <h2 className="text-lg sm:text-xl font-bold text-foreground mt-0.5">
+                  {employerCtaSection?.title || "Publish your open roles to verified candidates"}
+                </h2>
+                <p className="text-xs sm:text-sm text-muted-foreground mt-1 max-w-xl">
+                  {employerCtaSection?.subtitle ||
+                    "Create a verified employer profile on LinkBridge to post jobs, run assessments, and manage applicants."}
+                </p>
+              </div>
+            </div>
+            <div className="flex flex-wrap gap-2.5 shrink-0">
+              <Button asChild className="rounded-full px-5 cursor-pointer">
+                <Link
+                  href={
+                    session.isEmployer
+                      ? "/linkbridge/client/jobs"
+                      : typeof employerCtaSection?.content_json?.primaryHref === "string"
+                      ? employerCtaSection.content_json.primaryHref
+                      : "/signup?role=employer"
+                  }
+                >
+                  {typeof employerCtaSection?.content_json?.primaryLabel === "string"
+                    ? employerCtaSection.content_json.primaryLabel
+                    : "Post a Job"}
+                  <ArrowRight className="w-4 h-4 ml-1.5" />
+                </Link>
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* 3b. Mobile Filter Sheet (below md only; desktop keeps the inline sidebar) */}
       <Sheet open={isFilterSheetOpen} onOpenChange={setIsFilterSheetOpen}>

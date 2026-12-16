@@ -29,6 +29,7 @@ export default function MessagingModule({
   const [activeConversation, setActiveConversation] = useState<Conversation | null>(null);
   const [unreadAtOpen, setUnreadAtOpen] = useState(0);
   const [searchQuery, setSearchQuery] = useState("");
+  const [jump, setJump] = useState<{ id: number; query: string } | null>(null);
   const [showArchived, setShowArchived] = useState(false);
   const [mobileShowChat, setMobileShowChat] = useState(false);
 
@@ -92,6 +93,7 @@ export default function MessagingModule({
 
   const openConversation = useCallback(
     (conv: Conversation) => {
+      setJump(null);
       setUnreadAtOpen(conv.unread_count ?? 0);
       clearUnreadCount(conv.conversation_id);
       clearMessages();
@@ -141,6 +143,7 @@ export default function MessagingModule({
   }, [activeConversation, refreshMessages]);
 
   const handleCloseConversation = useCallback(() => {
+    setJump(null);
     setActiveConversation(null);
     clearMessages();
     setMobileShowChat(false);
@@ -267,7 +270,7 @@ export default function MessagingModule({
 
   return (
     <CompanyVerificationGuard moduleName="Candidate Messages">
-      <div className="client-page-transition h-full space-y-4 max-md:flex max-md:min-h-full max-md:flex-col md:space-y-6">
+      <div className="client-page-transition h-full">
         <style>{`
           @keyframes page-entry {
             from { opacity: 0; transform: translateY(8px); }
@@ -282,13 +285,13 @@ export default function MessagingModule({
         `}</style>
 
         {/* Main chat layout */}
-        <div className="relative h-[calc(100dvh-96px)] overflow-hidden rounded-2xl border border-zinc-200 bg-white shadow-sm sm:h-[calc(100dvh-104px)] max-md:flex max-md:min-h-0 max-md:flex-1 max-md:flex-col dark:border-zinc-800 dark:bg-zinc-900">
-          <div className="flex h-full w-full min-w-0 overflow-hidden">
+        <div className="relative h-full overflow-hidden rounded-2xl border border-zinc-200 bg-white shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
+          <div className="@container/inbox flex h-full w-full min-w-0 overflow-hidden">
             {/* Conversation list: hidden on mobile while a chat is open */}
             <div
               className={cn(
-                "flex w-full shrink-0 flex-col sm:w-80 lg:w-96",
-                mobileShowChat ? "hidden sm:flex" : "flex"
+                "h-full min-h-0 w-full shrink-0 flex-col overflow-hidden @min-[44rem]/inbox:w-80 @min-[54rem]/inbox:w-96",
+                mobileShowChat ? "hidden @min-[44rem]/inbox:flex" : "flex"
               )}
             >
               <ConversationList
@@ -300,6 +303,10 @@ export default function MessagingModule({
                 showArchived={showArchived}
                 searchInputRef={searchInputRef}
                 onSelect={handleSelectConversation}
+                onOpenMessage={(thread, id) => {
+                  handleSelectConversation(thread);
+                  setJump({ id, query: searchQuery.trim() });
+                }}
                 onArchive={handleArchive}
                 onSearch={setSearchQuery}
                 onRefresh={handleRefreshConversations}
@@ -311,7 +318,7 @@ export default function MessagingModule({
             <div
               className={cn(
                 "h-full min-w-0 flex-1 flex-col overflow-hidden",
-                mobileShowChat ? "flex" : "hidden sm:flex"
+                mobileShowChat ? "flex" : "hidden @min-[44rem]/inbox:flex"
               )}
             >
               {activeConversation ? (
@@ -319,6 +326,7 @@ export default function MessagingModule({
                   <ChatPanel
                     key={activeConversation.conversation_id}
                     conversation={activeConversation}
+                    jump={jump}
                     messages={messages}
                     currentUserId={currentUserId}
                     loading={msgsLoading}

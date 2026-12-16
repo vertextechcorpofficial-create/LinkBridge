@@ -48,7 +48,7 @@ export function ClientNotificationBell() {
         <span
           aria-hidden
           className={cn(
-            "pointer-events-none absolute right-1 top-1 flex h-4 min-w-4 origin-center items-center justify-center rounded-full bg-rose-500 px-1 text-[9px] font-bold text-white shadow-xs transition-all duration-300 ease-out",
+            "pointer-events-none absolute -right-0.5 -top-0.5 flex h-4 min-w-4 origin-center items-center justify-center rounded-full bg-rose-500 px-1 text-[9px] font-bold text-white ring-2 ring-background shadow-xs transition-all duration-300 ease-out",
             unreadCount > 0 ? "scale-100 opacity-100" : "scale-0 opacity-0"
           )}
         >

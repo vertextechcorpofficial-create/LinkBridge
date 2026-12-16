@@ -131,12 +131,40 @@ interface DirectusEnvelope<T> {
   data?: T;
 }
 
+// The inbox, sidebar and applicant joins run separate pools in parallel.
+// Share list-read slots across route bundles in this process. Writes and
+// single-record lookups do not wait behind large list requests.
+const processReads = globalThis as typeof globalThis & {
+  __linkbridgeListReads?: { active: number; waiting: Array<() => void> };
+};
+const listReads = processReads.__linkbridgeListReads ??= {
+  active: 0, waiting: [] as Array<() => void>,
+};
+const LIST_READ_LIMIT = 4;
+
+async function withListSlot<T>(read: () => Promise<T>): Promise<T> {
+  if (listReads.active < LIST_READ_LIMIT) {
+    listReads.active++;
+  } else {
+    await new Promise<void>((resolve) => listReads.waiting.push(resolve));
+  }
+  try {
+    return await read();
+  } finally {
+    // Hand the slot directly to the oldest waiter, including on parse errors.
+    const next = listReads.waiting.shift();
+    if (next) next();
+    else listReads.active--;
+  }
+}
+
 /** `GET /items/<collection>` as an array; empty rather than null when no rows. */
 export async function directusItems<T = Record<string, unknown>>(
   collection: string,
   init: DirectusRequestInit = {}
 ): Promise<T[]> {
-  const envelope = await directusRequest<DirectusEnvelope<T[]>>(`/items/${collection}`, init);
+  const read = () => directusRequest<DirectusEnvelope<T[]>>(`/items/${collection}`, init);
+  const envelope = !init.method || init.method === "GET" ? await withListSlot(read) : await read();
   return Array.isArray(envelope?.data) ? envelope.data : [];
 }
 

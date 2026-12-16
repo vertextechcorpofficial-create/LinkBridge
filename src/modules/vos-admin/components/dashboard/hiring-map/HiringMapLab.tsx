@@ -12,6 +12,7 @@ import { HIRING_DESIGNS, type HiringDesign } from '../../../types/hiring-map.typ
 import { createDemoSource, type DemoSource } from '../../../lib/hiring-map/hiring-demo';
 import { createLiveSource } from '../../../lib/hiring-map/hiring-live';
 import { HIRING_SSE_URL, HiringMapScreen, type HiringMapDebug } from './HiringMapScreen';
+import { useRealtime } from '@/modules/shared/providers/RealtimeProvider';
 
 type Mode = 'demo' | 'live';
 
@@ -76,11 +77,12 @@ export function HiringMapLab({ livePageHref = '/linkbridge/admin/hiring-map' }: 
   const [nonce, setNonce] = useState(0); // bump = fresh source = reset
   const [debug, setDebug] = useState<HiringMapDebug | null>(null);
   const [log, setLog] = useState<string[]>([]);
+  const { subscribe } = useRealtime();
 
   const source = useMemo(
-    () => (mode === 'demo' ? createDemoSource({ auto: false }) : createLiveSource({ streamUrl: HIRING_SSE_URL })),
+    () => (mode === 'demo' ? createDemoSource({ auto: false }) : createLiveSource({ streamUrl: HIRING_SSE_URL, subscribeRealtime: subscribe })),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [mode, nonce],
+    [mode, nonce, subscribe],
   );
   const demo: DemoSource | null = mode === 'demo' ? (source as DemoSource) : null;
 

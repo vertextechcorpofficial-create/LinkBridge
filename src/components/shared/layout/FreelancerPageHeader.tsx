@@ -22,7 +22,6 @@ import {
 } from "@/components/ui/tooltip";
 import { NotificationBell } from "@/modules/freelancer/freelancer-notifications/components/NotificationBellWrapper";
 import { UserSearchBar } from "@/modules/shared/search/components/UserSearchBar";
-import { NavUser } from "@/app/(linkbridge)/linkbridge/_components/nav-user";
 
 type FreelancerPageHeaderUser = {
     name: string;
@@ -33,20 +32,19 @@ type FreelancerPageHeaderUser = {
 interface FreelancerPageHeaderProps {
     /** Breadcrumb page title, e.g. "Dashboard", "Applications". */
     label: string;
-    /** Fallback user for NavUser; the shared UserProfileProvider wins when it has a name. */
-    user: FreelancerPageHeaderUser;
+    /** Kept optional for caller compatibility; profile menu lives in the sidebar footer. */
+    user?: FreelancerPageHeaderUser;
     /** Show the red "new" ping dot on the Help button. */
     showNewBadge?: boolean;
 }
 
 /**
  * Shared shell header for every freelancer portal page.
- * Mirrors the dashboard header exactly: SidebarTrigger + breadcrumb on the left,
- * and search (md+), notification bell, Help link and NavUser on the right.
+ * Mirrors the dashboard header: SidebarTrigger + breadcrumb on the left,
+ * and search (md+), notification bell, and Help link on the right.
  */
 export function FreelancerPageHeader({
     label,
-    user,
     showNewBadge = false,
 }: FreelancerPageHeaderProps) {
     return (
@@ -75,7 +73,7 @@ export function FreelancerPageHeader({
                 </div>
             </div>
 
-            {/* Right: search (md+), notifications, help, user */}
+            {/* Right: search (md+), notifications, help */}
             <div className="flex h-full items-center px-2 sm:px-4 shrink-0 max-w-[48vw] sm:max-w-none gap-2">
                 <div className="hidden lg:block mr-2">
                     <UserSearchBar />
@@ -106,9 +104,6 @@ export function FreelancerPageHeader({
                         </TooltipContent>
                     </Tooltip>
                 </TooltipProvider>
-                <div className="w-auto max-w-[240px] min-w-0">
-          <NavUser user={user} compact />
-        </div>
             </div>
         </header>
     );

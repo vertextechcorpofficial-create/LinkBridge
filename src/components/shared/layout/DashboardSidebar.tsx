@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { useReportsPending } from "@/modules/vos-admin/reports/hooks/useReportsPending";
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
@@ -16,6 +17,12 @@ import {
 import { motion } from "framer-motion";
 import { useTheme } from "next-themes";
 import { useThemeCurtain } from "@/components/theme/useThemeCurtain";
+import { useThemeSettings } from "@/components/theme/useThemeSettings";
+import {
+    SeasonalBrandTrim,
+    SeasonalLogoAccessory,
+    SeasonalSidebarAmbient,
+} from "@/components/seasonal/SeasonalBrandDecor";
 import { toast } from "sonner";
 
 import { cn } from "@/lib/utils";
@@ -46,6 +53,7 @@ import { Separator } from "@/components/ui/separator";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Button } from "@/components/ui/button";
 import { useUserProfile } from "@/components/shared/providers/UserProfileProvider";
+import { useRealtime } from "@/modules/shared/providers/RealtimeProvider";
 
 export type NavItem = {
     label: string;
@@ -57,6 +65,11 @@ export type NavItem = {
      * section needs it. Omit it everywhere for a flat list.
      */
     group?: string;
+    /**
+     * Additional route prefixes that should highlight this nav item when visited
+     * (e.g. a sibling configuration sub-page reached from inside this section).
+     */
+    matchPaths?: string[];
 };
 
 export type SidebarConfig = {
@@ -103,15 +116,23 @@ function normalizePath(p: string) {
  */
 function findActiveHref(pathname: string, items: NavItem[]): string | null {
     const cur = normalizePath(pathname);
-    let best: string | null = null;
-    for (const { href } of items) {
+    let bestHref: string | null = null;
+    let bestMatchLen = -1;
+    for (const { href, matchPaths } of items) {
         if (!href || href === "#") continue;
         const target = normalizePath(href);
-        if ((cur === target || cur.startsWith(`${target}/`)) && (!best || target.length > best.length)) {
-            best = target;
+        const candidates = [target, ...(matchPaths ?? []).map(normalizePath)];
+        for (const candidate of candidates) {
+            if (
+                (cur === candidate || cur.startsWith(`${candidate}/`)) &&
+                candidate.length > bestMatchLen
+            ) {
+                bestHref = target;
+                bestMatchLen = candidate.length;
+            }
         }
     }
-    return best;
+    return bestHref;
 }
 
 const AVATAR_TONES = [
@@ -166,13 +187,15 @@ export function DashboardSidebar({
     ...props
 }: DashboardSidebarProps) {
     const pathname = usePathname();
-    const { state } = useSidebar();
+    const { state, isMobile } = useSidebar();
     const user = useUserProfile();
+    const { subscribe } = useRealtime();
     const { theme, systemTheme } = useTheme();
     const { switchTheme } = useThemeCurtain();
     const [unreadMessages, setUnreadMessages] = React.useState(0);
     const [unreadNotifications, setUnreadNotifications] = React.useState(0);
     const [unreadContactMessages, setUnreadContactMessages] = React.useState(0);
+    const reports = useReportsPending(config.navItems.some(item => item.href === "/linkbridge/admin/reports"));
     const [pendingRequests, setPendingRequests] = React.useState(0);
     const loggingOut = React.useRef(false);
 
@@ -208,114 +231,171 @@ export function DashboardSidebar({
         const hasContactMessagesItem = config.navItems.some((item) => item.label === "Contact Messages");
         const hasRequestsItem = config.navItems.some((item) => item.label === "Requests");
 
+        const isFreelancer = pathname?.startsWith("/linkbridge/freelancer") || pathname?.startsWith("/freelancer");
+        const isClient = pathname?.startsWith("/linkbridge/client") || pathname?.startsWith("/client");
+        const notificationEndpoint = isFreelancer
+            ? "/api/freelancer/notifications?unread_only=true"
+            : isClient
+            ? "/api/client/notifications?unread_only=true&limit=100"
+            : null;
+        const notificationCollection = isFreelancer
+            ? "vs_freelancer_notification"
+            : isClient
+            ? "vs_employer_notification"
+            : null;
+
         let isCircuitBroken = false;
-        let controller: AbortController | null = null;
-        let inFlight = false;
+        let disposed = false;
 
-        const fetchCounts = async () => {
-            // Upstream reads can take many seconds; without this a slow tick
-            // would stack a second full poll on top of it every 30s.
-            if (inFlight) return;
-            inFlight = true;
+        const controllers: Record<string, AbortController | null> = {};
+        const inFlight: Record<string, boolean> = {};
+        const debounceTimers: Record<string, ReturnType<typeof setTimeout> | null> = {};
 
-            controller?.abort();
-            controller = new AbortController();
-            const signal = controller.signal;
-
+        const runGuarded = async (key: string, task: (signal: AbortSignal) => Promise<void>) => {
+            if (disposed || inFlight[key]) return;
+            inFlight[key] = true;
+            controllers[key]?.abort();
+            const controller = new AbortController();
+            controllers[key] = controller;
             try {
-                if (hasMessagesItem) {
-                    try {
-                        const res = await fetch("/api/shared/messaging/unread-count", { signal });
-                        if (res.ok) {
-                            const data = await res.json();
-                            setUnreadMessages(data.unreadCount || 0);
-                        }
-                    } catch {
-                        if (signal.aborted) return;
-                        if (typeof navigator !== "undefined" && !navigator.onLine) return;
-                        toast.error("Something went wrong", {
-                            id: "sidebar-fetch-error",
-                            duration: 3000,
-                        });
-                    }
-                }
-
-                if (hasContactMessagesItem) {
-                    try {
-                        const res = await fetch("/api/vos-admin/contact-messages/unread-count", { signal });
-                        if (res.ok) {
-                            const data = await res.json();
-                            setUnreadContactMessages(data.unreadCount || 0);
-                        }
-                    } catch {
-                        if (signal.aborted) return;
-                        if (typeof navigator !== "undefined" && !navigator.onLine) return;
-                        toast.error("Something went wrong", {
-                            id: "sidebar-fetch-error",
-                            duration: 3000,
-                        });
-                    }
-                }
-
-                if (hasRequestsItem) {
-                    try {
-                        const res = await fetch("/api/school-admin/requests/summary", { signal });
-                        if (res.ok) {
-                            const data = await res.json();
-                            const school = typeof data?.school === "number" ? data.school : 0;
-                            const course = typeof data?.course === "number" ? data.course : 0;
-                            setPendingRequests(school + course);
-                        }
-                    } catch {
-                        if (signal.aborted) return;
-                    }
-                }
-
-                if (hasNotificationsItem && !isCircuitBroken) {
-                    const isFreelancer = pathname?.startsWith("/linkbridge/freelancer") || pathname?.startsWith("/freelancer");
-                    const isClient = pathname?.startsWith("/linkbridge/client") || pathname?.startsWith("/client");
-
-                    const endpoint = isFreelancer
-                        ? "/api/freelancer/notifications?unread_only=true"
-                        : isClient
-                        ? "/api/client/notifications?unread_only=true&limit=100"
-                        : null;
-
-                    if (endpoint) {
-                        try {
-                            const res = await fetch(endpoint, { signal });
-                            if (res.status === 401 || res.status === 403) {
-                                // Trip circuit breaker to avoid infinite 403 / 401 polling flood
-                                isCircuitBroken = true;
-                                return;
-                            }
-                            if (res.ok) {
-                                const data = await res.json();
-                                setUnreadNotifications(data.unreadCount ?? data.notifications?.length ?? 0);
-                            }
-                        } catch {
-                            if (signal.aborted) return;
-                            if (typeof navigator !== "undefined" && !navigator.onLine) return;
-                            toast.error("Something went wrong", {
-                                id: "sidebar-fetch-error",
-                                duration: 3000,
-                            });
-                        }
-                    }
-                }
+                await task(controller.signal);
             } finally {
-                inFlight = false;
+                inFlight[key] = false;
             }
         };
 
-        fetchCounts();
-
-        const interval = setInterval(fetchCounts, 30000);
-        return () => {
-            clearInterval(interval);
-            controller?.abort();
+        const scheduleDebounced = (key: string, fn: () => Promise<void>, delayMs = 300) => {
+            if (document.hidden) return;
+            const existing = debounceTimers[key];
+            if (existing) clearTimeout(existing);
+            debounceTimers[key] = setTimeout(() => {
+                debounceTimers[key] = null;
+                if (!disposed && !document.hidden) void fn();
+            }, delayMs);
         };
-    }, [config.navItems, pathname]);
+
+        const fetchUnreadCounter = (
+            key: string,
+            url: string,
+            onCount: (count: number) => void
+        ) =>
+            runGuarded(key, async (signal) => {
+                try {
+                    const res = await fetch(url, { signal });
+                    if (res.ok && !disposed) {
+                        const data = await res.json();
+                        onCount(data.unreadCount || 0);
+                    }
+                } catch {
+                    if (signal.aborted || disposed) return;
+                    if (typeof navigator !== "undefined" && !navigator.onLine) return;
+                    toast.error("Something went wrong", {
+                        id: "sidebar-fetch-error",
+                        duration: 3000,
+                    });
+                }
+            });
+
+        const fetchMessagesCount = () =>
+            fetchUnreadCounter("messages", "/api/shared/messaging/unread-count", setUnreadMessages);
+
+        const fetchContactMessagesCount = () =>
+            fetchUnreadCounter(
+                "contact",
+                "/api/vos-admin/contact-messages/unread-count",
+                setUnreadContactMessages
+            );
+
+        const fetchRequestsCount = () =>
+            runGuarded("requests", async (signal) => {
+                try {
+                    const res = await fetch("/api/school-admin/requests/summary", { signal });
+                    if (res.ok && !disposed) {
+                        const data = await res.json();
+                        const school = typeof data?.school === "number" ? data.school : 0;
+                        const course = typeof data?.course === "number" ? data.course : 0;
+                        setPendingRequests(school + course);
+                    }
+                } catch {
+                    if (signal.aborted || disposed) return;
+                }
+            });
+
+        const fetchNotificationsCount = () =>
+            runGuarded("notifications", async (signal) => {
+                if (!notificationEndpoint || isCircuitBroken) return;
+                try {
+                    const res = await fetch(notificationEndpoint, { signal });
+                    if (res.status === 401 || res.status === 403) {
+                        // Trip circuit breaker to avoid infinite 403 / 401 flood
+                        isCircuitBroken = true;
+                        return;
+                    }
+                    if (res.ok && !disposed) {
+                        const data = await res.json();
+                        setUnreadNotifications(data.unreadCount ?? data.notifications?.length ?? 0);
+                    }
+                } catch {
+                    if (signal.aborted || disposed) return;
+                    if (typeof navigator !== "undefined" && !navigator.onLine) return;
+                    toast.error("Something went wrong", {
+                        id: "sidebar-fetch-error",
+                        duration: 3000,
+                    });
+                }
+            });
+
+        const refreshVisibleCounts = () => {
+            if (document.hidden) return;
+            if (hasMessagesItem) void fetchMessagesCount();
+            if (hasContactMessagesItem) void fetchContactMessagesCount();
+            if (hasRequestsItem) void fetchRequestsCount();
+            if (hasNotificationsItem && notificationEndpoint) void fetchNotificationsCount();
+        };
+        refreshVisibleCounts();
+        document.addEventListener("visibilitychange", refreshVisibleCounts);
+
+        const unsubscribers: Array<() => void> = [];
+        if (hasMessagesItem) {
+            unsubscribers.push(
+                subscribe("vs_messages", () => scheduleDebounced("messages", fetchMessagesCount))
+            );
+        }
+        if (hasContactMessagesItem) {
+            unsubscribers.push(
+                subscribe("vs_contact_messages", () =>
+                    scheduleDebounced("contact", fetchContactMessagesCount)
+                )
+            );
+        }
+        if (hasRequestsItem) {
+            unsubscribers.push(
+                subscribe("vs_school_request", () =>
+                    scheduleDebounced("requests", fetchRequestsCount)
+                ),
+                subscribe("vs_course_request", () =>
+                    scheduleDebounced("requests", fetchRequestsCount)
+                )
+            );
+        }
+        if (hasNotificationsItem && notificationCollection) {
+            unsubscribers.push(
+                subscribe(notificationCollection, () =>
+                    scheduleDebounced("notifications", fetchNotificationsCount)
+                )
+            );
+        }
+
+        return () => {
+            disposed = true;
+            document.removeEventListener("visibilitychange", refreshVisibleCounts);
+            unsubscribers.forEach((unsub) => unsub());
+            Object.values(debounceTimers).forEach((timer) => {
+                if (timer) clearTimeout(timer);
+            });
+            Object.values(controllers).forEach((controller) => controller?.abort());
+        };
+    }, [config.navItems, pathname, subscribe]);
 
     const handleFooterClick = async (e: React.MouseEvent<HTMLAnchorElement | HTMLDivElement>, href: string) => {
         if (href !== "/logout") return;
@@ -335,6 +415,15 @@ export function DashboardSidebar({
     };
 
     const showUserCard = !!user?.name && user.email !== "guest@example.com";
+    const { activeSeasonMotif, activeMotifConfig, showSeasonalDecor } = useThemeSettings();
+    const seasonalPalette = showSeasonalDecor ? activeSeasonMotif : null;
+    const seasonalConfig = showSeasonalDecor ? activeMotifConfig : null;
+    const hasSeasonalHeaderDecor = Boolean(
+        seasonalConfig
+            ? (seasonalConfig.logo.enabled && seasonalConfig.logo.accessory !== "none") ||
+              (seasonalConfig.sidebar.enabled && seasonalConfig.sidebar.trim !== "none")
+            : seasonalPalette
+    );
 
     const verificationInfo = React.useMemo(() => {
         const rawStatus = (user.verification_status || user.status || "UNVERIFIED").toUpperCase();
@@ -402,23 +491,34 @@ export function DashboardSidebar({
             {/* Fixed h-16 (same as PortalPageHeader) so the logo row and the page header
                 share one baseline in both expanded and collapsed states. The bottom border
                 replaces the old <Separator /> and sits inside the 64px, like the header's border. */}
-            <SidebarHeader className="h-16 justify-center border-b border-border/60 px-2 py-0">
+            {(seasonalConfig || seasonalPalette) && (
+                <SeasonalSidebarAmbient config={seasonalConfig} palette={seasonalPalette} />
+            )}
+            <SidebarHeader className="relative z-10 h-16 justify-center border-b border-border/60 px-2 py-0 overflow-visible">
                 <SidebarMenu>
                     <SidebarMenuItem>
-                        <SidebarMenuButton size="lg" asChild tooltip={config.title}>
+                        <SidebarMenuButton
+                            size="lg"
+                            asChild
+                            tooltip={config.title}
+                            className={cn(hasSeasonalHeaderDecor && "!h-auto py-1 overflow-visible")}
+                        >
                             <Link
                                 href={config.homeUrl || "/main-dashboard"}
                                 prefetch={true}
                                 className={cn(
-                                    "transition-[gap]",
+                                    "transition-[gap] overflow-visible",
                                     SIDEBAR_EASE,
                                     "group-data-[collapsible=icon]:!gap-0"
                                 )}
                             >
                                 <div
-                                    className="flex aspect-square items-center justify-center overflow-hidden shrink-0"
+                                    className="relative flex aspect-square items-center justify-center overflow-visible shrink-0"
                                     style={{ width: 32, height: 32, minWidth: 32, minHeight: 32 }}
                                 >
+                                    {(seasonalConfig || seasonalPalette) && (
+                                        <SeasonalLogoAccessory config={seasonalConfig} palette={seasonalPalette} />
+                                    )}
                                     <Image
                                         src="/Link-Bridge-logo.png"
                                         alt="LinkBridge Logo"
@@ -432,10 +532,16 @@ export function DashboardSidebar({
                                 </div>
 
                                 <div className={cn("grid flex-1 text-left text-sm leading-tight", LABEL_FADE)}>
-                                    <span className="truncate font-bold text-base text-primary">{config.title}</span>
-                                    <span className="mt-1 inline-flex w-fit items-center rounded-full bg-primary/10 px-2 py-0.5 text-[9px] font-semibold uppercase tracking-[0.12em] text-primary/70 ring-1 ring-inset ring-primary/15">
+                                    {(seasonalConfig || seasonalPalette) && (
+                                        <SeasonalBrandTrim config={seasonalConfig} palette={seasonalPalette} position="top" />
+                                    )}
+                                    <span className="truncate font-bold text-base leading-tight text-primary">{config.title}</span>
+                                    <span className="mt-0.5 inline-flex w-fit items-center rounded-full bg-primary/10 px-2 py-0.5 text-[9px] font-semibold uppercase tracking-[0.12em] text-primary/70 ring-1 ring-inset ring-primary/15">
                                         {config.subtitle}
                                     </span>
+                                    {(seasonalConfig || seasonalPalette) && (
+                                        <SeasonalBrandTrim config={seasonalConfig} palette={seasonalPalette} position="bottom" />
+                                    )}
                                 </div>
                             </Link>
                         </SidebarMenuButton>
@@ -487,6 +593,7 @@ export function DashboardSidebar({
                                         const isNotifications = item.label === "Notifications";
                                         const isContactMessages = item.label === "Contact Messages";
                                         const isRequests = item.label === "Requests";
+                                        const isReports = item.href === "/linkbridge/admin/reports";
                                         const badgeCount = isMessages
                                             ? unreadMessages
                                             : isNotifications
@@ -495,6 +602,8 @@ export function DashboardSidebar({
                                             ? unreadContactMessages
                                             : isRequests
                                             ? pendingRequests
+                                            : isReports
+                                            ? reports?.totalPending ?? 0
                                             : 0;
 
                                         return (
@@ -550,7 +659,9 @@ export function DashboardSidebar({
                                                                     {badgeCount > 9 ? "9+" : badgeCount}
                                                                 </span>
                                                                 <span className="sr-only">
-                                                                    {isRequests
+                                                                    {isReports
+                                                                        ? `${badgeCount} pending reports`
+                                                                        : isRequests
                                                                         ? `${badgeCount} pending request${badgeCount === 1 ? "" : "s"}`
                                                                         : `${badgeCount} unread ${item.label.toLowerCase()}`}
                                                                 </span>
@@ -644,16 +755,16 @@ export function DashboardSidebar({
                                 </TooltipContent>
                             </Tooltip>
                             <DropdownMenuContent
-                                side="top"
-                                align="start"
-                                sideOffset={8}
-                                className="w-56 rounded-xl p-1.5 shadow-lg border-border/80 bg-card/95 backdrop-blur-xl z-50"
+                                side={state === "collapsed" && !isMobile ? "right" : "top"}
+                                align={state === "collapsed" && !isMobile ? "end" : "center"}
+                                sideOffset={state === "collapsed" && !isMobile ? 12 : 8}
+                                className="w-(--radix-dropdown-menu-trigger-width) min-w-56 rounded-xl p-1.5 shadow-lg border-border/80 bg-card/95 backdrop-blur-xl z-50"
                             >
                                 <DropdownMenuGroup>
                                     <DropdownMenuItem asChild>
                                         <Link href={profileUrl} className="flex items-center gap-2 cursor-pointer text-xs py-2 rounded-lg">
                                             <UserIcon className="size-4 text-primary" />
-                                            <span>Profile</span>
+                                            <span>My Profile</span>
                                         </Link>
                                     </DropdownMenuItem>
                                     <DropdownMenuItem asChild>

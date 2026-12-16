@@ -29,10 +29,10 @@ export function FadeIn({ children, delay = 0, className = "" }: MotionProps) {
 export function SlideUp({ children, delay = 0, className = "" }: MotionProps) {
   return (
     <motion.div
-      initial={{ opacity: 0, y: 20 }}
+      initial={{ opacity: 0, y: 16 }}
       whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, margin: "-100px" }}
-      transition={{ duration: 0.6, delay, ease: "easeOut" }}
+      viewport={{ once: true, amount: "some", margin: "0px 0px -20px 0px" }}
+      transition={{ duration: 0.42, delay, ease: "easeOut" }}
       className={className}
     >
       {children}
@@ -53,17 +53,21 @@ export function HoverScale({ children, className = "" }: Omit<MotionProps, "dela
   );
 }
 
-export function StaggerContainer({ children, className = "" }: Omit<MotionProps, "delay">) {
+export function StaggerContainer({
+  children,
+  className = "",
+  immediate = false,
+}: Omit<MotionProps, "delay"> & { immediate?: boolean }) {
   return (
     <motion.div
-      initial="hidden"
+      initial={immediate ? false : "hidden"}
       whileInView="show"
-      viewport={{ once: true, margin: "-50px" }}
+      viewport={{ once: true, amount: "some", margin: "0px 0px -16px 0px" }}
       variants={{
         hidden: {},
         show: {
           transition: {
-            staggerChildren: 0.08,
+            staggerChildren: 0.06,
           },
         },
       }}

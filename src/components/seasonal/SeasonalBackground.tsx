@@ -494,48 +494,38 @@ export function SeasonalBackground({
   const density: ParticleDensity = bg?.density ?? "normal";
   const useSeasonColors = bg?.useSeasonColors ?? true;
   const emojiKey = (bg?.emojis ?? []).join("|");
+  const themeReady = resolvedTheme !== undefined;
 
   React.useEffect(() => {
     const canvas = canvasRef.current;
-    if (!canvas) return;
+    if (!canvas || !themeReady) return;
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
 
     if (shape === "none") {
       ctx.clearRect(0, 0, canvas.width, canvas.height);
+      canvas.style.opacity = "0";
       return;
     }
 
-    const emojis = emojiKey ? emojiKey.split("|") : [];
-    const emojiPool = emojis.length > 0 ? emojis : ["✨", "🎉", "⭐"];
-    const emojiSprites = shape === "emoji" ? buildEmojiSprites(emojiPool) : null;
-    const reduceMotion =
-      typeof window !== "undefined" &&
-      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    let cancelled = false;
+    let raf = 0;
+    let resizeTimer = 0;
+    let cleanupListeners: (() => void) | null = null;
 
-    let width = window.innerWidth;
-    let height = window.innerHeight;
-    let particles = makeParticles({
-      shape,
-      motion,
-      density,
-      emojis,
-      useSeasonColors,
-      w: width,
-      h: height,
-      isDark,
-    });
+    const startTimer = window.setTimeout(() => {
+      if (cancelled) return;
 
-    const resize = () => {
-      // Cap DPR to 1 for soft ambient decor — cuts fill cost 4x on HiDPI displays.
-      width = window.innerWidth;
-      height = window.innerHeight;
-      canvas.width = Math.floor(width);
-      canvas.height = Math.floor(height);
-      canvas.style.width = `${width}px`;
-      canvas.style.height = `${height}px`;
-      ctx.setTransform(1, 0, 0, 1, 0, 0);
-      particles = makeParticles({
+      const emojis = emojiKey ? emojiKey.split("|") : [];
+      const emojiPool = emojis.length > 0 ? emojis : ["✨", "🎉", "⭐"];
+      const emojiSprites = shape === "emoji" ? buildEmojiSprites(emojiPool) : null;
+      const reduceMotion =
+        typeof window !== "undefined" &&
+        window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+      let width = window.innerWidth;
+      let height = window.innerHeight;
+      let particles = makeParticles({
         shape,
         motion,
         density,
@@ -545,182 +535,208 @@ export function SeasonalBackground({
         h: height,
         isDark,
       });
-    };
 
-    resize();
+      const resize = () => {
+        // Cap DPR to 1 for soft ambient decor — cuts fill cost 4x on HiDPI displays.
+        width = window.innerWidth;
+        height = window.innerHeight;
+        canvas.width = Math.floor(width);
+        canvas.height = Math.floor(height);
+        canvas.style.width = `${width}px`;
+        canvas.style.height = `${height}px`;
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+        particles = makeParticles({
+          shape,
+          motion,
+          density,
+          emojis,
+          useSeasonColors,
+          w: width,
+          h: height,
+          isDark,
+        });
+      };
 
-    let raf = 0;
-    let resizeTimer = 0;
-    let t = 0;
-    let lastDraw = 0;
-    let lastScrollY = typeof window !== "undefined" ? window.scrollY : 0;
-    let scrollDelta = 0;
+      resize();
 
-    const drawFrame = (now: number, force = false) => {
-      if (!force && lastDraw !== 0 && now - lastDraw < FRAME_INTERVAL_MS) {
+      let t = 0;
+      let lastDraw = 0;
+      let lastScrollY = typeof window !== "undefined" ? window.scrollY : 0;
+      let scrollDelta = 0;
+
+      const drawFrame = (now: number, force = false) => {
+        if (!force && lastDraw !== 0 && now - lastDraw < FRAME_INTERVAL_MS) {
+          if (!reduceMotion && !document.hidden) {
+            raf = window.requestAnimationFrame((ts) => drawFrame(ts));
+          }
+          return;
+        }
+        const dt = lastDraw === 0 ? 1 : Math.min((now - lastDraw) / 16.67, 2.5);
+        lastDraw = now;
+
+        // Mirror NetworkBackground: smooth vertical scroll parallax with wrap-around
+        const rawShift = scrollDelta * 0.55;
+        const scrollShift = Math.max(-20, Math.min(20, rawShift));
+        scrollDelta = 0;
+
+        ctx.clearRect(0, 0, width, height);
+        t += 0.016 * dt;
+
+        for (const p of particles) {
+          const pad = p.size * 2 + 16;
+          const spanX = width + 2 * pad;
+          const spanY = height + 2 * pad;
+
+          if (!reduceMotion) {
+            p.x += (p.vx + Math.sin(t + p.phase) * 0.22) * dt;
+            p.y += p.vy * dt - scrollShift;
+            p.rot += p.vrot * dt;
+          } else if (scrollShift !== 0) {
+            p.y -= scrollShift;
+          }
+
+          if (spanX > 0 && (p.x < -pad || p.x > width + pad)) {
+            p.x = ((((p.x + pad) % spanX) + spanX) % spanX) - pad;
+          }
+          if (spanY > 0 && (p.y < -pad || p.y > height + pad)) {
+            p.y = ((((p.y + pad) % spanY) + spanY) % spanY) - pad;
+          }
+
+          ctx.save();
+          ctx.translate(p.x, p.y);
+          if (p.rot !== 0) ctx.rotate(p.rot);
+          ctx.globalAlpha = p.alpha;
+
+          if (shape === "emoji" && p.emoji) {
+            const sprite = emojiSprites?.get(p.emoji);
+            if (sprite) {
+              const drawSize = p.size * 1.45;
+              ctx.drawImage(sprite, -drawSize / 2, -drawSize / 2, drawSize, drawSize);
+            }
+          } else {
+            ctx.fillStyle = p.color;
+            ctx.strokeStyle = p.color;
+            if (shape === "snow") {
+              if (p.kind === 1) {
+                ctx.lineWidth = 1.1;
+                drawSnowflake(ctx, p.size);
+              } else {
+                ctx.beginPath();
+                ctx.arc(0, 0, p.size, 0, TAU);
+                ctx.fill();
+              }
+            } else if (shape === "confetti") {
+              if (p.kind === 1) {
+                drawMortarboard(ctx, p.size);
+              } else {
+                ctx.fillRect(-p.size * 0.5, -p.size * 0.25, p.size, p.size * 0.5);
+              }
+            } else if (shape === "sparks") {
+              if (p.kind === 1) {
+                ctx.lineWidth = 1.5;
+                drawGear(ctx, p.size);
+              } else {
+                ctx.beginPath();
+                ctx.arc(0, 0, p.size, 0, TAU);
+                ctx.fill();
+              }
+            } else if (shape === "stars") {
+              if (p.kind === 0) {
+                drawStar(ctx, p.size, 5);
+              } else {
+                ctx.fillRect(-p.size * 0.65, -1.5, p.size * 1.3, 3);
+              }
+            } else if (shape === "wisps") {
+              if (p.kind === 1) {
+                drawBat(ctx, p.size, t * 5 + p.phase);
+              } else {
+                ctx.beginPath();
+                ctx.arc(0, 0, p.size, 0, TAU);
+                ctx.fill();
+              }
+            } else if (shape === "hearts") {
+              drawHeart(ctx, p.size);
+            } else if (shape === "petals") {
+              drawPetal(ctx, p.size);
+            } else if (shape === "lanterns") {
+              drawLantern(ctx, p.size);
+            } else if (shape === "bubbles") {
+              ctx.lineWidth = 1.2;
+              ctx.beginPath();
+              ctx.arc(0, 0, p.size, 0, TAU);
+              ctx.stroke();
+              ctx.beginPath();
+              ctx.arc(-p.size * 0.3, -p.size * 0.3, p.size * 0.2, 0, TAU);
+              ctx.fill();
+            }
+          }
+
+          ctx.restore();
+        }
+
         if (!reduceMotion && !document.hidden) {
           raf = window.requestAnimationFrame((ts) => drawFrame(ts));
         }
-        return;
-      }
-      const dt = lastDraw === 0 ? 1 : Math.min((now - lastDraw) / 16.67, 2.5);
-      lastDraw = now;
+      };
 
-      // Mirror NetworkBackground: smooth vertical scroll parallax with wrap-around
-      const rawShift = scrollDelta * 0.55;
-      const scrollShift = Math.max(-20, Math.min(20, rawShift));
-      scrollDelta = 0;
+      drawFrame(performance.now(), true);
+      canvas.style.opacity = "1";
 
-      ctx.clearRect(0, 0, width, height);
-      t += 0.016 * dt;
-
-      for (const p of particles) {
-        const pad = p.size * 2 + 16;
-        const spanX = width + 2 * pad;
-        const spanY = height + 2 * pad;
-
-        if (!reduceMotion) {
-          p.x += (p.vx + Math.sin(t + p.phase) * 0.22) * dt;
-          p.y += p.vy * dt - scrollShift;
-          p.rot += p.vrot * dt;
-        } else if (scrollShift !== 0) {
-          p.y -= scrollShift;
-        }
-
-        if (spanX > 0 && (p.x < -pad || p.x > width + pad)) {
-          p.x = ((((p.x + pad) % spanX) + spanX) % spanX) - pad;
-        }
-        if (spanY > 0 && (p.y < -pad || p.y > height + pad)) {
-          p.y = ((((p.y + pad) % spanY) + spanY) % spanY) - pad;
-        }
-
-        ctx.save();
-        ctx.translate(p.x, p.y);
-        if (p.rot !== 0) ctx.rotate(p.rot);
-        ctx.globalAlpha = p.alpha;
-
-        if (shape === "emoji" && p.emoji) {
-          const sprite = emojiSprites?.get(p.emoji);
-          if (sprite) {
-            const drawSize = p.size * 1.45;
-            ctx.drawImage(sprite, -drawSize / 2, -drawSize / 2, drawSize, drawSize);
-          }
-        } else {
-          ctx.fillStyle = p.color;
-          ctx.strokeStyle = p.color;
-          if (shape === "snow") {
-            if (p.kind === 1) {
-              ctx.lineWidth = 1.1;
-              drawSnowflake(ctx, p.size);
-            } else {
-              ctx.beginPath();
-              ctx.arc(0, 0, p.size, 0, TAU);
-              ctx.fill();
-            }
-          } else if (shape === "confetti") {
-            if (p.kind === 1) {
-              drawMortarboard(ctx, p.size);
-            } else {
-              ctx.fillRect(-p.size * 0.5, -p.size * 0.25, p.size, p.size * 0.5);
-            }
-          } else if (shape === "sparks") {
-            if (p.kind === 1) {
-              ctx.lineWidth = 1.5;
-              drawGear(ctx, p.size);
-            } else {
-              ctx.beginPath();
-              ctx.arc(0, 0, p.size, 0, TAU);
-              ctx.fill();
-            }
-          } else if (shape === "stars") {
-            if (p.kind === 0) {
-              drawStar(ctx, p.size, 5);
-            } else {
-              ctx.fillRect(-p.size * 0.65, -1.5, p.size * 1.3, 3);
-            }
-          } else if (shape === "wisps") {
-            if (p.kind === 1) {
-              drawBat(ctx, p.size, t * 5 + p.phase);
-            } else {
-              ctx.beginPath();
-              ctx.arc(0, 0, p.size, 0, TAU);
-              ctx.fill();
-            }
-          } else if (shape === "hearts") {
-            drawHeart(ctx, p.size);
-          } else if (shape === "petals") {
-            drawPetal(ctx, p.size);
-          } else if (shape === "lanterns") {
-            drawLantern(ctx, p.size);
-          } else if (shape === "bubbles") {
-            ctx.lineWidth = 1.2;
-            ctx.beginPath();
-            ctx.arc(0, 0, p.size, 0, TAU);
-            ctx.stroke();
-            ctx.beginPath();
-            ctx.arc(-p.size * 0.3, -p.size * 0.3, p.size * 0.2, 0, TAU);
-            ctx.fill();
-          }
-        }
-
-        ctx.restore();
-      }
-
-      if (!reduceMotion && !document.hidden) {
-        raf = window.requestAnimationFrame((ts) => drawFrame(ts));
-      }
-    };
-
-    drawFrame(performance.now(), true);
-
-    resetScrollRef.current = () => {
-      lastScrollY = typeof window !== "undefined" ? window.scrollY : 0;
-      scrollDelta = 0;
-    };
-
-    const onScroll = () => {
-      const currentScrollY = window.scrollY;
-      const diff = currentScrollY - lastScrollY;
-      lastScrollY = currentScrollY;
-      if (Math.abs(diff) < 150) {
-        scrollDelta += diff;
-      } else {
+      resetScrollRef.current = () => {
+        lastScrollY = typeof window !== "undefined" ? window.scrollY : 0;
         scrollDelta = 0;
-      }
-      if (reduceMotion) {
-        drawFrame(performance.now(), true);
-      }
-    };
+      };
 
-    const onResize = () => {
-      window.clearTimeout(resizeTimer);
-      resizeTimer = window.setTimeout(() => {
-        resize();
-        if (reduceMotion) drawFrame(performance.now(), true);
-      }, 150);
-    };
+      const onScroll = () => {
+        const currentScrollY = window.scrollY;
+        const diff = currentScrollY - lastScrollY;
+        lastScrollY = currentScrollY;
+        if (Math.abs(diff) < 150) {
+          scrollDelta += diff;
+        } else {
+          scrollDelta = 0;
+        }
+        if (reduceMotion) {
+          drawFrame(performance.now(), true);
+        }
+      };
 
-    const onVisibility = () => {
-      if (!document.hidden && !reduceMotion) {
-        lastDraw = 0;
-        window.cancelAnimationFrame(raf);
-        raf = window.requestAnimationFrame((ts) => drawFrame(ts));
-      }
-    };
+      const onResize = () => {
+        window.clearTimeout(resizeTimer);
+        resizeTimer = window.setTimeout(() => {
+          resize();
+          if (reduceMotion) drawFrame(performance.now(), true);
+        }, 150);
+      };
 
-    window.addEventListener("resize", onResize);
-    window.addEventListener("scroll", onScroll, { passive: true });
-    document.addEventListener("visibilitychange", onVisibility);
+      const onVisibility = () => {
+        if (!document.hidden && !reduceMotion) {
+          lastDraw = 0;
+          window.cancelAnimationFrame(raf);
+          raf = window.requestAnimationFrame((ts) => drawFrame(ts));
+        }
+      };
+
+      window.addEventListener("resize", onResize);
+      window.addEventListener("scroll", onScroll, { passive: true });
+      document.addEventListener("visibilitychange", onVisibility);
+
+      cleanupListeners = () => {
+        window.removeEventListener("resize", onResize);
+        window.removeEventListener("scroll", onScroll);
+        document.removeEventListener("visibilitychange", onVisibility);
+      };
+    }, 150);
 
     return () => {
+      cancelled = true;
+      window.clearTimeout(startTimer);
       window.cancelAnimationFrame(raf);
       window.clearTimeout(resizeTimer);
       resetScrollRef.current = null;
-      window.removeEventListener("resize", onResize);
-      window.removeEventListener("scroll", onScroll);
-      document.removeEventListener("visibilitychange", onVisibility);
+      cleanupListeners?.();
     };
-  }, [shape, motion, density, emojiKey, useSeasonColors, isDark]);
+  }, [themeReady, shape, motion, density, emojiKey, useSeasonColors, isDark]);
 
   if (!bg?.enabled) return null;
 
@@ -738,7 +754,11 @@ export function SeasonalBackground({
         useClassicBackdrop && presetHint ? BACKDROP_CLASS[presetHint] : "bg-background"
       }`}
     >
-      <canvas ref={canvasRef} className="block h-full w-full" />
+      <canvas
+        ref={canvasRef}
+        style={{ opacity: 0 }}
+        className="block h-full w-full transition-opacity duration-300"
+      />
     </div>
   );
 }

@@ -1,7 +1,6 @@
 'use client';
 
 import React, { useState } from 'react';
-import * as XLSX from 'xlsx';
 import { CreateStudentInput, createStudentSchema } from '../types/student-roster.schema';
 import { Button } from '@/components/ui/button';
 import { SearchableSelect } from '@/components/ui/searchable-select';
@@ -50,7 +49,7 @@ export const BulkUploadModal: React.FC<BulkUploadModalProps> = ({
 
   if (!isOpen) return null;
 
-  const downloadTemplate = (format: 'csv' | 'xlsx') => {
+  const downloadTemplate = async (format: 'csv' | 'xlsx') => {
     if (format === 'csv') {
       const csvString = TEMPLATE_HEADERS.join(',') + '\n';
       const blob = new Blob([csvString], { type: 'text/csv;charset=utf-8;' });
@@ -63,10 +62,22 @@ export const BulkUploadModal: React.FC<BulkUploadModalProps> = ({
       document.body.removeChild(a);
       URL.revokeObjectURL(url);
     } else {
-      const ws = XLSX.utils.aoa_to_sheet([TEMPLATE_HEADERS]);
-      const wb = XLSX.utils.book_new();
-      XLSX.utils.book_append_sheet(wb, ws, 'Student Roster');
-      XLSX.writeFile(wb, 'student_roster_template.xlsx');
+      const ExcelJS = (await import('exceljs')).default;
+      const wb = new ExcelJS.Workbook();
+      const ws = wb.addWorksheet('Student Roster');
+      ws.addRow(TEMPLATE_HEADERS);
+      const buffer = await wb.xlsx.writeBuffer();
+      const blob = new Blob([buffer], {
+        type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'student_roster_template.xlsx';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
     }
   };
 
@@ -183,26 +194,124 @@ export const BulkUploadModal: React.FC<BulkUploadModalProps> = ({
     setUploadError(null);
     setIsParsing(true);
 
-    const reader = new FileReader();
-    reader.onload = (evt) => {
-      try {
-        const buffer = evt.target?.result as ArrayBuffer;
-        const workbook = XLSX.read(buffer, { type: 'array' });
-        const firstSheetName = workbook.SheetNames[0];
-        if (!firstSheetName) {
-          setUploadError('Unable to read sheets in uploaded file.');
-          return;
+    const parseCsv = (text: string): string[][] => {
+      const rows: string[][] = [];
+      let row: string[] = [];
+      let field = '';
+      let inQuotes = false;
+
+      for (let i = 0; i < text.length; i++) {
+        const ch = text[i];
+        const next = text[i + 1];
+
+        if (inQuotes) {
+          if (ch === '"' && next === '"') {
+            field += '"';
+            i++;
+          } else if (ch === '"') {
+            inQuotes = false;
+          } else {
+            field += ch;
+          }
+        } else {
+          if (ch === '"') {
+            inQuotes = true;
+          } else if (ch === ',') {
+            row.push(field);
+            field = '';
+          } else if (ch === '\r' && next === '\n') {
+            row.push(field);
+            rows.push(row);
+            row = [];
+            field = '';
+            i++;
+          } else if (ch === '\n' || ch === '\r') {
+            row.push(field);
+            rows.push(row);
+            row = [];
+            field = '';
+          } else {
+            field += ch;
+          }
         }
-        const worksheet = workbook.Sheets[firstSheetName];
-        const rawJson = XLSX.utils.sheet_to_json<Record<string, unknown>>(worksheet, { defval: '' });
+      }
+
+      if (field.length > 0 || row.length > 0) {
+        row.push(field);
+        rows.push(row);
+      }
+
+      return rows.filter((r) => r.some((cell) => cell.trim() !== ''));
+    };
+
+    const extractCellValue = (val: unknown): unknown => {
+      if (val === null || val === undefined) return '';
+      if (typeof val === 'object') {
+        if (val instanceof Date) return val.toISOString();
+        const obj = val as Record<string, unknown>;
+        if ('result' in obj && obj.result !== undefined) return obj.result;
+        if ('text' in obj && typeof obj.text === 'string') return obj.text;
+        if ('richText' in obj && Array.isArray(obj.richText)) {
+          return obj.richText.map((part: { text?: string }) => part.text ?? '').join('');
+        }
+      }
+      return val;
+    };
+
+    (async () => {
+      try {
+        let rawJson: Record<string, unknown>[] = [];
+
+        if (selectedFile.name.toLowerCase().endsWith('.csv')) {
+          const text = await selectedFile.text();
+          const rows = parseCsv(text);
+          if (rows.length < 2) {
+            setUploadError('File appears to be empty or has no data rows.');
+            return;
+          }
+          const headers = rows[0].map((h) => h.trim());
+          rawJson = rows.slice(1).map((cells) => {
+            const obj: Record<string, unknown> = {};
+            headers.forEach((header, idx) => {
+              if (header) obj[header] = cells[idx] ?? '';
+            });
+            return obj;
+          });
+        } else {
+          const buffer = await selectedFile.arrayBuffer();
+          const ExcelJS = (await import('exceljs')).default;
+          const workbook = new ExcelJS.Workbook();
+          await workbook.xlsx.load(buffer);
+          const worksheet = workbook.worksheets[0];
+          if (!worksheet) {
+            setUploadError('Unable to read sheets in uploaded file.');
+            return;
+          }
+          const headers: string[] = [];
+          worksheet.getRow(1).eachCell({ includeEmpty: true }, (cell, colNumber) => {
+            headers[colNumber] = String(extractCellValue(cell.value)).trim();
+          });
+          for (let rowNumber = 2; rowNumber <= worksheet.rowCount; rowNumber++) {
+            const row = worksheet.getRow(rowNumber);
+            const obj: Record<string, unknown> = {};
+            let hasValue = false;
+            headers.forEach((header, colNumber) => {
+              if (!header) return;
+              const val = extractCellValue(row.getCell(colNumber).value);
+              if (String(val).trim() !== '') hasValue = true;
+              obj[header] = val;
+            });
+            if (hasValue) rawJson.push(obj);
+          }
+        }
+
         processDataRows(rawJson);
       } catch {
-        setUploadError('Failed to parse file. Please ensure it is a valid CSV or Excel (.xlsx/.xls) file.');
+        setUploadError('Failed to parse file. Please ensure it is a valid CSV or Excel (.xlsx) file.');
       } finally {
         setIsParsing(false);
       }
-    };
-    reader.readAsArrayBuffer(selectedFile);
+    })();
   };
 
   const handleUploadSubmit = async () => {
@@ -277,7 +386,7 @@ export const BulkUploadModal: React.FC<BulkUploadModalProps> = ({
           <div className="border-2 border-dashed border-border hover:border-primary rounded-xl p-6 text-center transition-colors bg-muted/10 hover:bg-muted/20">
             <input
               type="file"
-              accept=".csv, .xlsx, .xls"
+              accept=".csv, .xlsx"
               onChange={handleFileChange}
               className="hidden"
               id="csv-upload-input"
@@ -287,7 +396,7 @@ export const BulkUploadModal: React.FC<BulkUploadModalProps> = ({
                 {file ? file.name : 'Click to select CSV or Excel file'}
               </div>
               <p className="text-xs text-muted-foreground">
-                Supported file types: .csv, .xlsx, .xls
+                Supported file types: .csv, .xlsx
               </p>
             </label>
           </div>

@@ -18,7 +18,7 @@ export function MetricsFiltersBar() {
   const { data, filter, updateFilter, refresh, isLoading } = useSuccessMetricsContext();
 
   const schoolYears = data?.availableSchoolYears || [];
-  const courses = data?.courseStats || [];
+  const courses = data?.availableCourses || [];
 
   return (
     <div className="flex flex-col gap-3 rounded-lg border bg-card p-4 shadow-xs sm:flex-row sm:items-center sm:justify-between">

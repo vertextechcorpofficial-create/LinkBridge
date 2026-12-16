@@ -364,8 +364,8 @@ export default function SchoolDocuments({ schoolId, onDocsChange }: SchoolDocume
 
       {/* Other Supporting Documents Section */}
       <div className="p-3.5 rounded-xl border border-border bg-card/60 space-y-3">
-        <div className="flex items-center justify-between">
-          <div>
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+          <div className="min-w-0">
             <p className="text-xs font-bold text-foreground">
               Other Supporting Documents
             </p>
@@ -414,7 +414,7 @@ export default function SchoolDocuments({ schoolId, onDocsChange }: SchoolDocume
             {otherDocs.map((d) => (
               <div
                 key={d.id}
-                className="flex items-center justify-between p-2 rounded-lg bg-muted/40 border border-border text-xs"
+                className="flex flex-wrap items-center justify-between gap-2 p-2 rounded-lg bg-muted/40 border border-border text-xs"
               >
                 <div className="flex items-center gap-2 min-w-0 flex-1 mr-2">
                   <FileText className="h-3.5 w-3.5 text-primary shrink-0" />

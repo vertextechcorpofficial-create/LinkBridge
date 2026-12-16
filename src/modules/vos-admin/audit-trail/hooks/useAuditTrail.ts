@@ -4,7 +4,6 @@
 import { useState, useCallback } from 'react';
 import { toast } from 'sonner';
 import { useRequestAbort } from '@/hooks/useRequestAbort';
-import * as XLSX from 'xlsx';
 import { AuditRecord, AuditFilters, AuditKPIData, AuditCategoryConfig, DEFAULT_AUDIT_CONFIG } from '../types/audit.types';
 
 export function useAuditTrail() {
@@ -147,33 +146,98 @@ export function useAuditTrail() {
       const blob = await res.blob();
       const csvText = await blob.text();
 
-      // 2. Parse the CSV text into a SheetJS Workbook
-      const workbook = XLSX.read(csvText, { type: 'string', raw: true });
-      const worksheetName = workbook.SheetNames[0];
-      const worksheet = workbook.Sheets[worksheetName];
+      // 2. Parse CSV text into rows
+      const parseCsv = (text: string): string[][] => {
+        const rows: string[][] = [];
+        let row: string[] = [];
+        let field = '';
+        let inQuotes = false;
 
-      // 3. Define auto-fitted column widths based on your screenshot
-      worksheet['!cols'] = [
-        { wch: 10 },  // A: Audit ID
-        { wch: 22 },  // B: Timestamp
-        { wch: 20 },  // C: Category
-        { wch: 25 },  // D: Event Type
-        { wch: 15 },  // E: Action
-        { wch: 15 },  // F: Status
-        { wch: 15 },  // G: Actor Type
-        { wch: 15 },  // H: Actor User ID
-        { wch: 25 },  // I: Actor Name
-        { wch: 20 },  // J: Resource (Type)
-        { wch: 15 },  // K: Resource ID
-        { wch: 25 },  // L: Organization
-        { wch: 70 },  // M: Reason (Made extra wide for log descriptions)
-        { wch: 20 },  // N: IP Address
-        { wch: 40 },  // O: Correlation ID
+        for (let i = 0; i < text.length; i++) {
+          const ch = text[i];
+          const next = text[i + 1];
+
+          if (inQuotes) {
+            if (ch === '"' && next === '"') {
+              field += '"';
+              i++;
+            } else if (ch === '"') {
+              inQuotes = false;
+            } else {
+              field += ch;
+            }
+          } else {
+            if (ch === '"') {
+              inQuotes = true;
+            } else if (ch === ',') {
+              row.push(field);
+              field = '';
+            } else if (ch === '\r' && next === '\n') {
+              row.push(field);
+              rows.push(row);
+              row = [];
+              field = '';
+              i++;
+            } else if (ch === '\n' || ch === '\r') {
+              row.push(field);
+              rows.push(row);
+              row = [];
+              field = '';
+            } else {
+              field += ch;
+            }
+          }
+        }
+
+        if (field.length > 0 || row.length > 0) {
+          row.push(field);
+          rows.push(row);
+        }
+
+        return rows;
+      };
+
+      // 3. Build ExcelJS Workbook with auto-fitted column widths
+      const ExcelJS = (await import('exceljs')).default;
+      const workbook = new ExcelJS.Workbook();
+      const worksheet = workbook.addWorksheet('Audit Trail');
+
+      const columnWidths = [
+        10, // A: Audit ID
+        22, // B: Timestamp
+        20, // C: Category
+        25, // D: Event Type
+        15, // E: Action
+        15, // F: Status
+        15, // G: Actor Type
+        15, // H: Actor User ID
+        25, // I: Actor Name
+        20, // J: Resource (Type)
+        15, // K: Resource ID
+        25, // L: Organization
+        70, // M: Reason (Made extra wide for log descriptions)
+        20, // N: IP Address
+        40, // O: Correlation ID
       ];
+      worksheet.columns = columnWidths.map((width) => ({ width }));
+
+      for (const row of parseCsv(csvText)) {
+        worksheet.addRow(row);
+      }
 
       // 4. Generate and download the .xlsx file
-      const fileName = `audit_trail_${new Date().toISOString().split('T')[0]}.xlsx`;
-      XLSX.writeFile(workbook, fileName);
+      const buffer = await workbook.xlsx.writeBuffer();
+      const xlsxBlob = new Blob([buffer], {
+        type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      });
+      const url = URL.createObjectURL(xlsxBlob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `audit_trail_${new Date().toISOString().split('T')[0]}.xlsx`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
 
     } catch (err: unknown) {
       toast.error(

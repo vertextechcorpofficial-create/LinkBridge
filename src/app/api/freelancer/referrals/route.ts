@@ -4,7 +4,7 @@ import { sendMail } from "@/lib/mail";
 import { createNotification } from "@/lib/notifications";
 import { authenticateRequest, isFreelancerSession } from "@/lib/authenticated-session";
 import { safeErrorMessage } from "@/lib/api-error";
-import { getReferralBaseUrl } from "@/lib/mail/templates/base-url";
+import { resolveBaseUrl } from "@/lib/mail/templates/base-url";
 
 const DIRECTUS_BASE = (process.env.NEXT_PUBLIC_API_BASE_URL || "").replace(/\/$/, "");
 const DIRECTUS_TOKEN = process.env.DIRECTUS_STATIC_TOKEN;
@@ -49,7 +49,8 @@ export async function POST(req: NextRequest) {
     );
 
     const canonicalToken = result.token_hash || result.referral?.token_hash || result.token;
-    const inviteUrl = `${getReferralBaseUrl()}/referral/${canonicalToken}`;
+    const baseUrl = await resolveBaseUrl();
+    const inviteUrl = `${baseUrl}/referral/${canonicalToken}`;
 
     // If an email is supplied for closed referral, send the invite via SMTP
     if (type === "CLOSED" && recipient_email) {
@@ -119,7 +120,7 @@ export async function POST(req: NextRequest) {
       }
     }
 
-    const referralUrl = `${getReferralBaseUrl()}/referral/${canonicalToken}`;
+    const referralUrl = `${baseUrl}/referral/${canonicalToken}`;
 
     return NextResponse.json({
       success: true,
@@ -203,6 +204,7 @@ export async function GET(req: NextRequest) {
       console.error("Error fetching application counts for referral table:", appErr);
     }
 
+    const baseUrl = await resolveBaseUrl();
     const enriched = referrals.map((r) => {
       const rId = r.referral_id as number;
       const isPublicOpen = r.display_hint === "Public share link" || !r.recipient_email_hash;
@@ -210,7 +212,7 @@ export async function GET(req: NextRequest) {
       return {
         ...r,
         referral_type: referralType,
-        referral_url: `${getReferralBaseUrl()}/referral/${r.token_hash}`,
+        referral_url: `${baseUrl}/referral/${r.token_hash}`,
         application_count: appCountsMap[rId] ?? 0,
         claimant_name: claimsMap[rId] ?? null,
       };

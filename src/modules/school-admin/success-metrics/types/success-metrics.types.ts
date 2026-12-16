@@ -35,6 +35,11 @@ export interface CoursePlacementStat {
   activePipelineCount: number;
 }
 
+export interface AvailableCourse {
+  courseId: number;
+  courseName: string;
+}
+
 export interface FunnelStageStat {
   stage: 'APPLIED' | 'UNDER_REVIEW' | 'SHORTLISTED' | 'INTERVIEWING' | 'HIRED';
   label: string;
@@ -68,6 +73,7 @@ export interface SuccessMetricsResponse {
   topCompanies: TopHiringCompanyStat[];
   salaryDistribution: SalaryDistributionTier[];
   availableSchoolYears: string[];
+  availableCourses: AvailableCourse[];
 }
 
 export interface AiMetricsInsightRequest {

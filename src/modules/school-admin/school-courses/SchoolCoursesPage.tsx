@@ -80,7 +80,7 @@ export function SchoolCoursesPage({
     () => [
       {
         accessorKey: "course_code",
-        header: "Course Code",
+        header: "Program Code",
         cell: ({ row }) => (
           <span className="font-mono text-sm font-semibold">
             {formatCourseCode(row.original.course_code)}
@@ -89,7 +89,7 @@ export function SchoolCoursesPage({
       },
       {
         accessorKey: "course_name",
-        header: "Course Name",
+        header: "Program Name",
         cell: ({ row }) => (
           <span className="font-medium">{row.original.course_name}</span>
         ),
@@ -180,15 +180,15 @@ export function SchoolCoursesPage({
   return (
     <div className="w-[90%] max-w-[2000px] mx-auto space-y-6">
       <SchoolAdminModuleHeader
-        title="Course Management"
-        description="Manage your institution's course directory, degree levels, status availability, and offerings."
+        title="Program Management"
+        description="Manage your institution's program directory, degree levels, status availability, and offerings."
         icon={BookOpen}
       />
 
       <CoursesDataTable
         columns={columns}
         data={filteredData}
-        searchPlaceholder="Search course name or code..."
+        searchPlaceholder="Search program name or code..."
         onSearchChange={setSearchQuery}
         statusFilter={statusFilter}
         onStatusFilterChange={setStatusFilter}
@@ -199,7 +199,7 @@ export function SchoolCoursesPage({
         toolbarActions={
           <Button onClick={() => setIsAddOpen(true)}>
             <Plus className="mr-2 h-4 w-4" />
-            Add Course
+            Add Program
           </Button>
         }
       />

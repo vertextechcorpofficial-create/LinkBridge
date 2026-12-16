@@ -3,6 +3,24 @@ import { SchoolWithStats, VsSchoolCourse, VsSchool } from '../types/school-admin
 import { readJsonResponse, responseErrorMessage } from '@/lib/read-json-response';
 import { toast } from 'sonner';
 
+export type SchoolProfileFieldIssue = { path: string; message: string };
+export type SchoolProfileUpdateResult = { ok: boolean; issues: SchoolProfileFieldIssue[] };
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function parseFieldIssues(value: unknown): SchoolProfileFieldIssue[] {
+  if (!Array.isArray(value)) return [];
+  const issues: SchoolProfileFieldIssue[] = [];
+  for (const item of value) {
+    if (isRecord(item) && typeof item.path === 'string' && typeof item.message === 'string') {
+      issues.push({ path: item.path, message: item.message });
+    }
+  }
+  return issues;
+}
+
 export function useSchoolAdmin() {
   const [school, setSchool] = useState<SchoolWithStats | null>(null);
   const [courses, setCourses] = useState<VsSchoolCourse[]>([]);
@@ -44,7 +62,7 @@ export function useSchoolAdmin() {
     }
   }, []);
 
-  const updateSchool = async (data: Partial<VsSchool>) => {
+  const updateSchool = async (data: Partial<VsSchool>): Promise<SchoolProfileUpdateResult> => {
     try {
       const res = await fetch('/api/school-admin/school', {
         method: 'PATCH',
@@ -52,14 +70,24 @@ export function useSchoolAdmin() {
         body: JSON.stringify(data),
       });
       const json = await readJsonResponse(res);
-      if (!res.ok) throw new Error(responseErrorMessage(json, `Failed to update school (${res.status}).`));
+      if (!res.ok) {
+        const message = responseErrorMessage(json, `Failed to update school (${res.status}).`);
+        const issues = parseFieldIssues(json.issues);
+        setError(message);
+        if (issues.length > 0) {
+          toast.error(issues[0].message);
+          return { ok: false, issues };
+        }
+        toast.error(message);
+        return { ok: false, issues: [] };
+      }
       setSchool(prev => prev ? { ...prev, ...(json.school as Partial<SchoolWithStats>) } : null);
-      return true;
+      return { ok: true, issues: [] };
     } catch (err: unknown) {
       const error = err as Error;
       setError(error.message || 'Failed to update school.');
       toast.error(error.message || 'Failed to update school.');
-      return false;
+      return { ok: false, issues: [] };
     }
   };
 

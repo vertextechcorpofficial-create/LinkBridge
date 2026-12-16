@@ -51,7 +51,11 @@ export async function PATCH(req: NextRequest) {
 
     const parsed = strictUpdateSchoolBodySchema.safeParse(await req.json().catch(() => null));
     if (!parsed.success) {
-      return NextResponse.json({ error: "Invalid school profile payload." }, { status: 400 });
+      const issues = parsed.error.issues.map((issue) => ({
+        path: issue.path.join("."),
+        message: issue.message,
+      }));
+      return NextResponse.json({ error: "Invalid school profile payload.", issues }, { status: 400 });
     }
 
     const updated = await updateMySchool(school.school_id, parsed.data, userId);

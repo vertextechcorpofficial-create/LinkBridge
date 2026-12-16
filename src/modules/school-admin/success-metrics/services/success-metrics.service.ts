@@ -16,21 +16,53 @@ import {
   calculateKpis,
 } from './success-metrics.helpers';
 
+// Mirrors the previous repo-side filtering so the dropdowns can use the unfiltered roster.
+function filterStudents(
+  students: Record<string, unknown>[],
+  filter: SuccessMetricsFilter
+): Record<string, unknown>[] {
+  return students.filter((s) => {
+    if (filter.school_year && filter.school_year !== 'ALL') {
+      if (String(s.school_year ?? '').trim() !== filter.school_year) return false;
+    }
+    if (filter.school_course_id !== undefined && (filter.school_course_id as unknown) !== 'ALL') {
+      if (Number(s.school_course_id) !== Number(filter.school_course_id)) return false;
+    }
+    if (filter.is_alumni !== undefined && (filter.is_alumni as unknown) !== 'ALL') {
+      const want = filter.is_alumni === true || filter.is_alumni === 'true';
+      const has = s.is_alumni === true || s.is_alumni === 1 || s.is_alumni === '1';
+      if (has !== want) return false;
+    }
+    return true;
+  });
+}
+
 export async function getSchoolSuccessMetrics(filter: SuccessMetricsFilter): Promise<SuccessMetricsResponse> {
-  // 1. Fetch school courses & students in parallel
-  const [rawCourses, rawStudents] = await Promise.all([
+  // 1. Fetch school courses & all students in parallel (students stay unfiltered for stable dropdowns)
+  const [rawCourses, allStudents] = await Promise.all([
     fetchSchoolCoursesRepo(filter.school_id),
-    fetchSchoolStudentsRepo(filter),
+    fetchSchoolStudentsRepo({ school_id: filter.school_id }),
   ]);
 
-  // Extract unique school years for filter dropdowns
+  const rawStudents = filterStudents(allStudents, filter);
+
+  // Extract unique school years from the unfiltered roster
   const availableYearsSet = new Set<string>();
-  rawStudents.forEach((s) => {
+  allStudents.forEach((s) => {
     if (s.school_year && typeof s.school_year === 'string' && s.school_year.trim()) {
       availableYearsSet.add(s.school_year.trim());
     }
   });
   const availableSchoolYears = Array.from(availableYearsSet).sort().reverse();
+
+  // Full course list for the dropdown; courseStats omits courses without students
+  const availableCourses = rawCourses
+    .map((c) => ({
+      courseId: Number(c.school_course_id),
+      courseName: String(c.course_name || 'Unnamed Course'),
+    }))
+    .filter((c) => Number.isFinite(c.courseId) && c.courseId > 0)
+    .sort((a, b) => a.courseName.localeCompare(b.courseName));
 
   // 2. Fetch applications with joined job & company details in single trip
   const registeredUserIds = rawStudents
@@ -53,5 +85,6 @@ export async function getSchoolSuccessMetrics(filter: SuccessMetricsFilter): Pro
     topCompanies,
     salaryDistribution,
     availableSchoolYears,
+    availableCourses,
   };
 }

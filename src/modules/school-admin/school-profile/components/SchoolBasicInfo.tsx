@@ -38,12 +38,14 @@ interface SchoolBasicInfoProps {
   data: Partial<EditableSchoolFields>;
   onChange: (field: keyof EditableSchoolFields, value: string | boolean | number) => void;
   readOnly?: boolean;
+  errors?: Record<string, string>;
 }
 
 export default function SchoolBasicInfo({
   data,
   onChange,
   readOnly = false,
+  errors,
 }: SchoolBasicInfoProps) {
   const logoInputRef = useRef<HTMLInputElement>(null);
   const coverInputRef = useRef<HTMLInputElement>(null);
@@ -110,6 +112,7 @@ export default function SchoolBasicInfo({
     contactError !== null && contactValue.trim() !== "" && !isValidSchoolContactNo(contactValue)
       ? contactError
       : null;
+  const displayedContactError = errors?.school_contact_no || visibleContactError;
 
   const handleContactChange = (rawValue: string) => {
     onChange("school_contact_no", sanitizeSchoolContactInput(rawValue));
@@ -225,7 +228,7 @@ export default function SchoolBasicInfo({
           </div>
           {/* Contact & Links Grid */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6 pt-2">
-            <div className="space-y-1">
+            <div className="min-w-0 space-y-1">
               <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider block">
                 Official Email
               </span>
@@ -235,7 +238,7 @@ export default function SchoolBasicInfo({
               </p>
             </div>
 
-            <div className="space-y-1">
+            <div className="min-w-0 space-y-1">
               <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider block">
                 Contact Number
               </span>
@@ -247,7 +250,7 @@ export default function SchoolBasicInfo({
               </p>
             </div>
 
-            <div className="space-y-1">
+            <div className="min-w-0 space-y-1">
               <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider block">
                 Official Website
               </span>
@@ -267,7 +270,7 @@ export default function SchoolBasicInfo({
               )}
             </div>
 
-            <div className="space-y-1">
+            <div className="min-w-0 space-y-1">
               <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider block">
                 Social Media
               </span>
@@ -338,7 +341,7 @@ export default function SchoolBasicInfo({
         /* Edit Mode Form */
         <div className="space-y-6 pt-2">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div className="space-y-2 md:col-span-2">
+            <div className="min-w-0 space-y-2 md:col-span-2">
               <Label htmlFor="school_name" className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
                 School Name <span className="text-rose-500">*</span>
               </Label>
@@ -348,11 +351,16 @@ export default function SchoolBasicInfo({
                 onChange={(e) => onChange("school_name", e.target.value)}
                 placeholder="e.g. University of the Philippines"
                 className="h-10 text-sm rounded-xl"
+                maxLength={255}
+                aria-invalid={Boolean(errors?.school_name)}
                 required
               />
+              {errors?.school_name ? (
+                <p className="text-xs font-medium text-rose-500">{errors.school_name}</p>
+              ) : null}
             </div>
 
-            <div className="space-y-2">
+            <div className="min-w-0 space-y-2">
               <Label htmlFor="school_type" className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
                 Institution Type <span className="text-rose-500">*</span>
               </Label>
@@ -369,7 +377,7 @@ export default function SchoolBasicInfo({
               </select>
             </div>
 
-            <div className="space-y-2">
+            <div className="min-w-0 space-y-2">
               <Label htmlFor="school_email" className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
                 Official Email
               </Label>
@@ -380,10 +388,15 @@ export default function SchoolBasicInfo({
                 onChange={(e) => onChange("school_email", e.target.value)}
                 placeholder="registrar@school.edu.ph"
                 className="h-10 text-sm rounded-xl"
+                maxLength={255}
+                aria-invalid={Boolean(errors?.school_email)}
               />
+              {errors?.school_email ? (
+                <p className="text-xs font-medium text-rose-500">{errors.school_email}</p>
+              ) : null}
             </div>
 
-            <div className="space-y-2">
+            <div className="min-w-0 space-y-2">
               <Label htmlFor="school_contact_no" className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
                 Contact Number
               </Label>
@@ -397,15 +410,15 @@ export default function SchoolBasicInfo({
                 onChange={(e) => handleContactChange(e.target.value)}
                 onBlur={handleContactBlur}
                 placeholder="+63 2 8123 4567"
-                aria-invalid={visibleContactError !== null}
+                aria-invalid={Boolean(errors?.school_contact_no) || visibleContactError !== null}
                 className="h-10 text-sm rounded-xl"
               />
-              {visibleContactError !== null ? (
-                <p className="text-xs font-medium text-rose-500">{visibleContactError}</p>
+              {displayedContactError !== null ? (
+                <p className="text-xs font-medium text-rose-500">{displayedContactError}</p>
               ) : null}
             </div>
 
-            <div className="space-y-2">
+            <div className="min-w-0 space-y-2">
               <Label htmlFor="school_website" className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
                 Official Website
               </Label>
@@ -415,10 +428,15 @@ export default function SchoolBasicInfo({
                 onChange={(e) => onChange("school_website", e.target.value)}
                 placeholder="https://www.school.edu.ph"
                 className="h-10 text-sm rounded-xl"
+                maxLength={500}
+                aria-invalid={Boolean(errors?.school_website)}
               />
+              {errors?.school_website ? (
+                <p className="text-xs font-medium text-rose-500">{errors.school_website}</p>
+              ) : null}
             </div>
 
-            <div className="space-y-2">
+            <div className="min-w-0 space-y-2">
               <Label htmlFor="school_facebook" className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
                 Facebook Page URL
               </Label>
@@ -430,11 +448,16 @@ export default function SchoolBasicInfo({
                   onChange={(e) => onChange("school_facebook", e.target.value)}
                   placeholder="https://facebook.com/schoolpage"
                   className="h-10 text-sm pl-9 rounded-xl"
+                  maxLength={255}
+                  aria-invalid={Boolean(errors?.school_facebook)}
                 />
               </div>
+              {errors?.school_facebook ? (
+                <p className="text-xs font-medium text-rose-500">{errors.school_facebook}</p>
+              ) : null}
             </div>
 
-            <div className="space-y-2">
+            <div className="min-w-0 space-y-2">
               <Label htmlFor="school_linkedin" className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
                 LinkedIn URL
               </Label>
@@ -446,8 +469,13 @@ export default function SchoolBasicInfo({
                   onChange={(e) => onChange("school_linkedin", e.target.value)}
                   placeholder="https://linkedin.com/school/schoolpage"
                   className="h-10 text-sm pl-9 rounded-xl"
+                  maxLength={500}
+                  aria-invalid={Boolean(errors?.school_linkedin)}
                 />
               </div>
+              {errors?.school_linkedin ? (
+                <p className="text-xs font-medium text-rose-500">{errors.school_linkedin}</p>
+              ) : null}
             </div>
           </div>
 
@@ -462,11 +490,16 @@ export default function SchoolBasicInfo({
               onChange={(e) => onChange("school_description", e.target.value)}
               placeholder="Provide a comprehensive summary of your institution's background, programs, and academic excellence..."
               className="text-sm rounded-xl resize-none"
+              maxLength={65535}
+              aria-invalid={Boolean(errors?.school_description)}
             />
+            {errors?.school_description ? (
+              <p className="text-xs font-medium text-rose-500">{errors.school_description}</p>
+            ) : null}
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2">
-            <div className="space-y-2">
+            <div className="min-w-0 space-y-2">
               <Label htmlFor="school_mission" className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
                 Institutional Mission
               </Label>
@@ -477,10 +510,15 @@ export default function SchoolBasicInfo({
                 onChange={(e) => onChange("school_mission", e.target.value)}
                 placeholder="Our mission is to foster transformative education..."
                 className="text-sm rounded-xl resize-none"
+                maxLength={65535}
+                aria-invalid={Boolean(errors?.school_mission)}
               />
+              {errors?.school_mission ? (
+                <p className="text-xs font-medium text-rose-500">{errors.school_mission}</p>
+              ) : null}
             </div>
 
-            <div className="space-y-2">
+            <div className="min-w-0 space-y-2">
               <Label htmlFor="school_values" className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
                 Core Values & Philosophy
               </Label>
@@ -491,7 +529,12 @@ export default function SchoolBasicInfo({
                 onChange={(e) => onChange("school_values", e.target.value)}
                 placeholder="Integrity, Academic Excellence, Innovation, Community Service..."
                 className="text-sm rounded-xl resize-none"
+                maxLength={65535}
+                aria-invalid={Boolean(errors?.school_values)}
               />
+              {errors?.school_values ? (
+                <p className="text-xs font-medium text-rose-500">{errors.school_values}</p>
+              ) : null}
             </div>
           </div>
         </div>

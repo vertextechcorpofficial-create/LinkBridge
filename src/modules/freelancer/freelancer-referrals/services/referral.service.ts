@@ -21,50 +21,6 @@ export function generateToken(): { plain: string; hash: string } {
   return { plain, hash };
 }
 
-export async function getReferralPolicy(jobId?: number) {
-  try {
-    let url = `${DIRECTUS_BASE}/items/vs_referral_policy?filter[job_id][_null]=true&limit=1`;
-    if (jobId) {
-      url = `${DIRECTUS_BASE}/items/vs_referral_policy?filter[job_id][_eq]=${jobId}&limit=1`;
-    }
-    const res = await fetch(url, { headers: getHeaders(), cache: "no-store" });
-    if (res.ok) {
-      const json = await res.json();
-      if (json.data && json.data.length > 0) {
-        return json.data[0];
-      }
-    }
-    
-    // Fallback if no specific policy exists
-    if (jobId) {
-      return getReferralPolicy();
-    }
-  } catch (err) {
-    console.error("Error fetching referral policy:", err);
-  }
-  return { enabled: true, expiry_days: 30, limit_per_user: 10 };
-}
-
-export async function checkUserReferralLimit(userId: number, jobId: number): Promise<boolean> {
-  try {
-    const policy = await getReferralPolicy(jobId);
-    if (!policy.enabled) return false;
-
-    const countRes = await fetch(
-      `${DIRECTUS_BASE}/items/vs_job_referral?filter[referrer_user_id][_eq]=${userId}&filter[job_id][_eq]=${jobId}&filter[status][_in]=CREATED,SENT,OPENED,CLAIMED&limit=1&meta=filter_count`,
-      { headers: getHeaders(), cache: "no-store" }
-    );
-    if (countRes.ok) {
-      const json = await countRes.json();
-      const count = json.meta?.filter_count ?? 0;
-      return count < policy.limit_per_user;
-    }
-  } catch (err) {
-    console.error("Error checking user referral limit:", err);
-  }
-  return true;
-}
-
 export async function createReferralRecord(
   userId: number,
   jobId: number,
@@ -74,23 +30,13 @@ export async function createReferralRecord(
   customExpiresAt?: string
 ) {
   const { plain, hash } = generateToken();
-  const policy = await getReferralPolicy(jobId);
-  
-  if (!policy.enabled) {
-    throw new Error("Referrals are not enabled for this vacancy.");
-  }
-
-  const isWithinLimit = await checkUserReferralLimit(userId, jobId);
-  if (!isWithinLimit) {
-    throw new Error("You have reached the limit of active referrals for this job.");
-  }
 
   const now = new Date();
   let expiresAt: Date;
   if (customExpiresAt && !isNaN(Date.parse(customExpiresAt))) {
     expiresAt = new Date(customExpiresAt);
   } else {
-    const days = customExpiryDays && customExpiryDays > 0 ? customExpiryDays : policy.expiry_days;
+    const days = customExpiryDays && customExpiryDays > 0 ? customExpiryDays : 30;
     expiresAt = new Date(now.getTime() + days * 24 * 60 * 60 * 1000);
   }
 

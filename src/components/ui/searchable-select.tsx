@@ -66,11 +66,11 @@ export function SearchableSelect({
                     className={cn("w-full min-w-0 justify-between", !value && "text-muted-foreground", className, triggerClassName)}
                     disabled={disabled}
                 >
-                    <span className="truncate">{selectedLabel || placeholder}</span>
+                    <span className="truncate" title={selectedLabel ?? undefined}>{selectedLabel || placeholder}</span>
                     <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
                 </Button>
             </PopoverTrigger>
-            <PopoverContent className="w-auto min-w-[max(200px,var(--radix-popover-trigger-width))] max-w-[340px] p-0 shadow-lg" align="start">
+            <PopoverContent className="w-auto min-w-[max(200px,var(--radix-popover-trigger-width))] max-w-[min(440px,calc(100vw-2rem))] p-0 shadow-lg" align="start">
                 <Command shouldFilter={!serverFiltered}>
                     <CommandInput
               className="text-base md:text-sm"
@@ -84,6 +84,7 @@ export function SearchableSelect({
                                 <CommandItem
                                     key={opt.value}
                                     value={opt.label} // Use label for searching
+                                    className="items-start"
                                     onSelect={() => {
                                         // We need to map back to the ID/value since CommandItem uses text content or value prop
                                         // Here we used label as value for search, so we find the option by label and call onValueChange with its value
@@ -98,11 +99,11 @@ export function SearchableSelect({
                                 >
                                     <Check
                                         className={cn(
-                                            "mr-2 h-4 w-4",
+                                            "mr-2 mt-0.5 h-4 w-4",
                                             value === opt.value ? "opacity-100" : "opacity-0"
                                         )}
                                     />
-                                    <span className="min-w-0 flex-1 whitespace-nowrap">{opt.label}</span>
+                                    <span className="min-w-0 flex-1 whitespace-normal break-words text-left" title={opt.label}>{opt.label}</span>
                                 </CommandItem>
                             ))}
                         </CommandGroup>

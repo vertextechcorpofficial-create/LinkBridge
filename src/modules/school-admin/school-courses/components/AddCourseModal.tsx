@@ -46,7 +46,7 @@ export function AddCourseModal({
 
     const input = selectionToCourseInput(selection);
     if (input === null) {
-      setError("Choose a degree level and a program, or enter a course name.");
+      setError("Choose a degree level and a program, or enter a program name.");
       return;
     }
 
@@ -73,7 +73,7 @@ export function AddCourseModal({
     <Dialog open={isOpen} onOpenChange={handleOpenChange}>
       <DialogContent className="max-w-md max-h-[90vh] overflow-y-auto" data-testid="add-course-dialog">
         <DialogHeader>
-          <DialogTitle>Add New Course</DialogTitle>
+          <DialogTitle>Add New Program</DialogTitle>
         </DialogHeader>
         <form onSubmit={handleSubmit} className="space-y-4 pt-2">
           {error && (
@@ -100,7 +100,7 @@ export function AddCourseModal({
             </Button>
             <Button type="submit" disabled={saving} data-testid="add-course-submit">
               {saving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-              Add Course
+              Add Program
             </Button>
           </div>
         </form>

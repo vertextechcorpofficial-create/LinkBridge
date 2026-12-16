@@ -30,13 +30,16 @@ export const RosterFilters: React.FC<RosterFiltersProps> = ({
   availableSchoolYears,
 }) => {
   const [localSearch, setLocalSearch] = React.useState(searchQuery);
-  const [prevSearchQuery, setPrevSearchQuery] = React.useState(searchQuery);
+  const lastDispatchedQueryRef = React.useRef(searchQuery);
 
-  // Sync state if parent searchQuery changes externally (e.g. reset/cleared)
-  if (prevSearchQuery !== searchQuery) {
-    setPrevSearchQuery(searchQuery);
-    setLocalSearch(searchQuery);
-  }
+  // Sync state only if parent searchQuery changes externally (e.g. reset/cleared),
+  // never when echoing back a query dispatched by our own debounce/threshold logic.
+  React.useEffect(() => {
+    if (searchQuery !== lastDispatchedQueryRef.current) {
+      lastDispatchedQueryRef.current = searchQuery;
+      setLocalSearch(searchQuery);
+    }
+  }, [searchQuery]);
 
   // Debounce dispatching to parent with 400ms delay & 3-character threshold
   React.useEffect(() => {
@@ -44,16 +47,19 @@ export const RosterFilters: React.FC<RosterFiltersProps> = ({
       const trimmed = localSearch.trim();
       if (trimmed.length === 0) {
         if (searchQuery !== '') {
+          lastDispatchedQueryRef.current = '';
           onSearchChange('');
         }
       } else if (trimmed.length >= 3) {
         if (trimmed !== searchQuery) {
+          lastDispatchedQueryRef.current = trimmed;
           onSearchChange(trimmed);
         }
       } else {
-        // Under threshold (< 3 chars, e.g. after backspacing from >= 3)
-        // Clear active query if one was previously set to prevent stale results
+        // Under threshold (< 3 chars, e.g. after backspacing from >= 3):
+        // Clear active query without erasing the user's typed input.
         if (searchQuery !== '') {
+          lastDispatchedQueryRef.current = '';
           onSearchChange('');
         }
       }

@@ -23,6 +23,7 @@ type CodeRequestResponse = {
     message?: string
     expires_in_seconds?: number
     retry_after_seconds?: number
+    expired?: boolean
 }
 
 const DEFAULT_CODE_EXPIRY_SECONDS = 600
@@ -205,8 +206,9 @@ function ForgotPasswordForm() {
         setSentNotice("")
     }
 
-    const handleOtpSubmit = (e: React.FormEvent) => {
+    const handleOtpSubmit = async (e: React.FormEvent) => {
         e.preventDefault()
+        if (loading) return
         if (expired) {
             toast.error("Code expired", { description: EXPIRED_MESSAGE })
             return
@@ -215,7 +217,29 @@ function ForgotPasswordForm() {
             toast.error("Invalid code", { description: "Please enter the 6-digit code." })
             return
         }
-        setStep("NEW_PASSWORD")
+        setLoading(true)
+        try {
+            const res = await fetch("/api/auth/verify-reset-code", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ email: email.trim(), otp }),
+            })
+            const data: CodeRequestResponse | null = await res.json().catch(() => null)
+            if (res.status === 429) {
+                toast.error("Too many requests", { description: data?.message || "Please try again later." })
+                return
+            }
+            if (!res.ok) {
+                toast.error("Invalid code", { description: data?.message || "The verification code is invalid or expired." })
+                if (data?.expired === true) setServerExpired(true)
+                return
+            }
+            setStep("NEW_PASSWORD")
+        } catch {
+            toast.error("Network error", { description: "Please try again later." })
+        } finally {
+            setLoading(false)
+        }
     }
 
     const handlePasswordSubmit = async (e: React.FormEvent) => {

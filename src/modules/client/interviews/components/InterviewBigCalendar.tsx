@@ -60,6 +60,7 @@ import {
 
 export interface InterviewBigCalendarProps {
   interviews: Interview[];
+  existingInterviews?: Interview[];
   onViewDetails: (interview: Interview) => void;
   onOpenEvaluation: (interview: Interview) => void;
   onReschedule: (interview: Interview) => void;
@@ -81,6 +82,7 @@ export interface InterviewBigCalendarProps {
 
 export default function InterviewBigCalendar({
   interviews,
+  existingInterviews = interviews,
   onViewDetails,
   onOpenEvaluation,
   onReschedule,
@@ -521,6 +523,7 @@ export default function InterviewBigCalendar({
             variant="outline"
             size="sm"
             onClick={handlePrevMonth}
+            aria-label="Previous month"
             className="h-8 w-8 max-md:size-10 p-0 rounded-lg"
           >
             <ChevronLeft className="h-4 w-4" />
@@ -532,6 +535,7 @@ export default function InterviewBigCalendar({
             variant="outline"
             size="sm"
             onClick={handleNextMonth}
+            aria-label="Next month"
             className="h-8 w-8 max-md:size-10 p-0 rounded-lg"
           >
             <ChevronRight className="h-4 w-4" />
@@ -550,7 +554,7 @@ export default function InterviewBigCalendar({
               className="hidden sm:inline-flex items-center gap-1.5 bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-900/50 text-xs font-semibold py-1 px-2.5 rounded-full"
             >
               <AlertCircle className="h-3.5 w-3.5 text-amber-600 dark:text-amber-400" />
-              <span>{awaitingFeedbackCount} awaiting feedback</span>
+              <span>{awaitingFeedbackCount} {awaitingFeedbackCount === 1 ? "interview" : "interviews"} awaiting feedback</span>
             </Badge>
           )}
         </div>
@@ -1117,7 +1121,7 @@ export default function InterviewBigCalendar({
         isFullscreen={isFullscreen}
         fullscreenModal={fullscreenModal}
         selectedInterview={selectedInterview}
-        interviews={interviews}
+        interviews={existingInterviews}
         availableJobs={availableJobs}
         availableApplicants={availableApplicants}
         saving={saving}

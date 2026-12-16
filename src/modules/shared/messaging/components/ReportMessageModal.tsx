@@ -83,15 +83,24 @@ export default function ReportMessageModal({
         }),
       });
 
+      const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        const data = await res.json().catch(() => ({}));
-        throw new Error(data.error || "Failed to submit report.");
+        const errMsg = data.error || "Failed to submit report.";
+        if (res.status === 409) {
+          toast.warning(errMsg, { id: "report-duplicate", duration: 5000 });
+          return;
+        }
+        throw new Error(errMsg);
       }
 
-      toast.success("Report submitted. Our moderation team will review this promptly.", {
-        id: "report-success",
-        duration: 4000,
-      });
+      toast.success(
+        data.message || "Report submitted. Our moderation team will review this promptly.",
+        {
+          id: "report-success",
+          duration: 4000,
+        }
+      );
+      setDetails("");
       onClose();
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : "Something went wrong. Please try again.";

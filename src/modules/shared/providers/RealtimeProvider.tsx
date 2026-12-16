@@ -7,7 +7,7 @@ import { usePathname } from "next/navigation";
 import { toast } from "sonner";
 import { usePushNotifications } from "../hooks/usePushNotifications";
 
-type RouteMode = "auth" | "public" | "protected";
+type RouteMode = "disabled" | "public" | "protected";
 
 const PROTECTED_PREFIXES = [
   "/dashboard",
@@ -36,10 +36,14 @@ function getRouteMode(path: string | null): RouteMode {
     lower === "/school-register" ||
     lower.startsWith("/school-register/") ||
     lower.startsWith("/auth/") ||
+    lower === "/linkbridge/public" ||
+    lower.startsWith("/linkbridge/public/") ||
+    lower === "/linkbridge/suspended" ||
+    lower.startsWith("/linkbridge/suspended/") ||
     lower === "/server-down" ||
     lower.startsWith("/server-down/")
   ) {
-    return "auth";
+    return "disabled";
   }
 
   if (
@@ -114,7 +118,7 @@ export const RealtimeProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   usePushNotifications();
 
   // Derived, not the raw pathname: the stream must survive in-app navigation, so
-  // only crossing between auth, public, and protected route groups re-evaluates it.
+  // only crossing between disabled, public, and protected route groups re-evaluates it.
   const routeMode = getRouteMode(usePathname());
 
   const [isConnected, setIsConnected] = useState(false);
@@ -159,8 +163,8 @@ export const RealtimeProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 
       // If a reaction was updated, notify vs_message subscribers to refresh reaction counts
       if (collection === "vs_message_reaction") {
+        // notifySubscribers already expands vs_message to both aliases.
         notifySubscribers("vs_message", eventType, records);
-        notifySubscribers("vs_messages", eventType, records);
       } else {
         notifySubscribers(collection, eventType, records);
       }
@@ -265,7 +269,7 @@ export const RealtimeProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   useEffect(() => {
     if (typeof window === "undefined") return;
 
-    if (routeMode === "auth") {
+    if (routeMode === "disabled") {
       toast.dismiss(TOAST_ID);
       reconnectRef.current = () => {};
       window.requestAnimationFrame(() => setIsConnected(false));
@@ -659,6 +663,17 @@ export const RealtimeProvider: React.FC<{ children: React.ReactNode }> = ({ chil
           if (change === "up") scheduleResync({ outageMs: takeOutageMs() });
         } catch (e) {
           console.warn("⚠️ [Realtime Stream] Could not parse relay state frame:", e);
+        }
+      });
+
+      source.addEventListener("hiring", (event: MessageEvent) => {
+        if (es !== source) return;
+        resetWatchdog(source);
+        try {
+          const hire = JSON.parse(event.data) as Record<string, unknown>;
+          notifySubscribers("hiring", "create", [hire]);
+        } catch (e) {
+          console.warn("⚠️ [Realtime Stream] Could not parse hiring event frame:", e);
         }
       });
 

@@ -1,6 +1,9 @@
 // src/modules/client/dashboard/services/client-dashboard.service.ts
 
+import { applicationPeriods } from "../applicationPeriods";
 import { CompanyInfo, DashboardData } from "../types";
+import { STATUS_LABELS, type ApplicationStatus } from "../../applicants/types";
+import { isUpcomingInterview, needsFeedback } from "../../interviews/components/interviewUtils";
 import {
   DirectusError,
   directusItems,
@@ -29,6 +32,7 @@ interface DirectusInterviewRecord {
   interview_id: number;
   company_id: number;
   scheduled_at: string;
+  duration_minutes?: number | null;
   interview_format?: string;
   meeting_link?: string | null;
   interview_status: string;
@@ -38,6 +42,7 @@ interface DirectusInterviewRecord {
 interface DirectusInterviewAppRecord {
   interview_id: number;
   application_id: number;
+  attendance_status: string;
 }
 
 interface VsUser {
@@ -71,150 +76,6 @@ function formatAvatarUrl(url?: string | null): string | null {
     return `/api/client/assets/${encodeURIComponent(trimmed)}`;
   }
   return trimmed;
-}
-
-// Helper to generate dynamic time-series bucketing from actual timestamps in PH Local Time
-function generateChartData(
-  applicants: ApplicationRecord[],
-  shortlisted: ApplicationRecord[],
-  interviews: DirectusInterviewRecord[],
-  nowPh: Date
-) {
-  const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-
-  const parseDate = (dStr?: string) => {
-    if (!dStr) return null;
-    const d = new Date(dStr.replace(" ", "T"));
-    return isNaN(d.getTime()) ? null : d;
-  };
-
-  // 1. Last 7 Days (day by day ending today)
-  const last7d = [];
-  for (let i = 6; i >= 0; i--) {
-    const targetDate = new Date(nowPh);
-    targetDate.setDate(targetDate.getDate() - i);
-    const dateKey = targetDate.toDateString();
-    const dayLabel = targetDate.toLocaleDateString("en-US", { weekday: "short" });
-
-    const appsOnDay = applicants.filter((a) => {
-      const d = parseDate(a.applied_at);
-      return d && d.toDateString() === dateKey;
-    }).length;
-
-    const shortlistedOnDay = shortlisted.filter((a) => {
-      const d = parseDate(a.applied_at);
-      return d && d.toDateString() === dateKey;
-    }).length;
-
-    const interviewsOnDay = interviews.filter((iv) => {
-      const d = parseDate(iv.scheduled_at);
-      return d && d.toDateString() === dateKey;
-    }).length;
-
-    last7d.push({
-      label: dayLabel,
-      applications: appsOnDay,
-      shortlisted: shortlistedOnDay,
-      interviews: interviewsOnDay,
-    });
-  }
-
-  // 2. Last 30 Days (4 consecutive 7-day weekly intervals)
-  const last30d = [];
-  for (let w = 3; w >= 0; w--) {
-    const weekStart = new Date(nowPh.getTime() - (w + 1) * 7 * 24 * 60 * 60 * 1000);
-    const weekEnd = new Date(nowPh.getTime() - w * 7 * 24 * 60 * 60 * 1000);
-    const weekLabel = `W${4 - w}`;
-
-    const appsInWeek = applicants.filter((a) => {
-      const d = parseDate(a.applied_at);
-      return d && d >= weekStart && d < weekEnd;
-    }).length;
-
-    const shortlistedInWeek = shortlisted.filter((a) => {
-      const d = parseDate(a.applied_at);
-      return d && d >= weekStart && d < weekEnd;
-    }).length;
-
-    const interviewsInWeek = interviews.filter((iv) => {
-      const d = parseDate(iv.scheduled_at);
-      return d && d >= weekStart && d < weekEnd;
-    }).length;
-
-    last30d.push({
-      label: weekLabel,
-      applications: appsInWeek,
-      shortlisted: shortlistedInWeek,
-      interviews: interviewsInWeek,
-    });
-  }
-
-  // 3. Last 3 Months
-  const last3m = [];
-  for (let m = 2; m >= 0; m--) {
-    const targetMonth = new Date(nowPh.getFullYear(), nowPh.getMonth() - m, 1);
-    const nextMonth = new Date(nowPh.getFullYear(), nowPh.getMonth() - m + 1, 1);
-    const monthLabel = months[targetMonth.getMonth()];
-
-    const appsInMonth = applicants.filter((a) => {
-      const d = parseDate(a.applied_at);
-      return d && d >= targetMonth && d < nextMonth;
-    }).length;
-
-    const shortlistedInMonth = shortlisted.filter((a) => {
-      const d = parseDate(a.applied_at);
-      return d && d >= targetMonth && d < nextMonth;
-    }).length;
-
-    const interviewsInMonth = interviews.filter((iv) => {
-      const d = parseDate(iv.scheduled_at);
-      return d && d >= targetMonth && d < nextMonth;
-    }).length;
-
-    last3m.push({
-      label: monthLabel,
-      applications: appsInMonth,
-      shortlisted: shortlistedInMonth,
-      interviews: interviewsInMonth,
-    });
-  }
-
-  // 4. Last 6 Months
-  const last6m = [];
-  for (let m = 5; m >= 0; m--) {
-    const targetMonth = new Date(nowPh.getFullYear(), nowPh.getMonth() - m, 1);
-    const nextMonth = new Date(nowPh.getFullYear(), nowPh.getMonth() - m + 1, 1);
-    const monthLabel = months[targetMonth.getMonth()];
-
-    const appsInMonth = applicants.filter((a) => {
-      const d = parseDate(a.applied_at);
-      return d && d >= targetMonth && d < nextMonth;
-    }).length;
-
-    const shortlistedInMonth = shortlisted.filter((a) => {
-      const d = parseDate(a.applied_at);
-      return d && d >= targetMonth && d < nextMonth;
-    }).length;
-
-    const interviewsInMonth = interviews.filter((iv) => {
-      const d = parseDate(iv.scheduled_at);
-      return d && d >= targetMonth && d < nextMonth;
-    }).length;
-
-    last6m.push({
-      label: monthLabel,
-      applications: appsInMonth,
-      shortlisted: shortlistedInMonth,
-      interviews: interviewsInMonth,
-    });
-  }
-
-  return {
-    "7d": last7d,
-    "30d": last30d,
-    "3m": last3m,
-    "6m": last6m,
-  };
 }
 
 export async function getClientDashboardData(userId: number): Promise<DashboardData> {
@@ -281,12 +142,12 @@ export async function getClientDashboardData(userId: number): Promise<DashboardD
   const jobIds: number[] = jobsList.map((j) => j.job_id);
 
   // 4. Fetch vs_job_application records
-  let applicantsList = await directusItemsWhereIn<ApplicationRecord>(
+  const applicantsList = await directusItemsWhereIn<ApplicationRecord>(
     "vs_job_application",
     "job_id",
     jobIds,
     "application_id,job_id,user_id,application_status,applied_at",
-    { extra: "sort[]=-applied_at" }
+    { extra: "sort[]=-applied_at&filter[application_status][_neq]=DRAFT" }
   );
 
   // 5. Fetch interviews
@@ -302,24 +163,16 @@ export async function getClientDashboardData(userId: number): Promise<DashboardD
     "vs_interview_application",
     "interview_id",
     interviewIds,
-    "interview_id,application_id"
+    "interview_id,application_id,attendance_status"
   );
+  const awaitingEvaluation = new Set<number>();
   interviewAppRows.forEach((r) => {
-    interviewAppsMap[r.interview_id] = r.application_id;
+    if (r.attendance_status === "PENDING") awaitingEvaluation.add(r.interview_id);
+    if (!interviewAppsMap[r.interview_id] || r.attendance_status === "PENDING") {
+      interviewAppsMap[r.interview_id] = r.application_id;
+    }
     if (r.application_id) allInterviewAppIds.push(r.application_id);
   });
-
-  // Ensure all application records linked to interviews are present in applicantsList
-  const missingAppIds = allInterviewAppIds.filter((appId) => !applicantsList.some((a) => a.application_id === appId));
-  if (missingAppIds.length > 0) {
-    const extraApps = await directusItemsWhereIn<ApplicationRecord>(
-      "vs_job_application",
-      "application_id",
-      missingAppIds,
-      "application_id,job_id,user_id,application_status,applied_at"
-    );
-    applicantsList = [...applicantsList, ...extraApps];
-  }
 
   // Each batch arrives newest-first, so the flattened list is grouped by job
   // rather than ordered by date. The order is what "Recent applicants" shows.
@@ -329,23 +182,14 @@ export async function getClientDashboardData(userId: number): Promise<DashboardD
 
   // Current local time
   const now = new Date();
-  const nowMs = now.getTime();
 
   const parseScheduledDate = (scheduledAt?: string): Date => {
     if (!scheduledAt) return new Date(0);
     return new Date(scheduledAt.replace(" ", "T"));
   };
 
-  const isActiveStatus = (st?: string) => {
-    if (!st) return false;
-    const s = st.toUpperCase();
-    return s === "ACTIVE" || s === "PUBLISHED" || s === "OPEN";
-  };
-
-  const SCHEDULED_STATUSES = new Set(["SCHEDULED", "CONFIRMED", "RESCHEDULED"]);
-
   // 6. Compute Stats & Deltas
-  const activeJobs = jobsList.filter((j) => isActiveStatus(j.status)).length;
+  const activeJobs = jobsList.filter((j) => j.status === "ACTIVE").length;
   const totalJobs = jobsList.length;
   const totalApplicants = applicantsList.length;
   const shortlistedApplicants = applicantsList.filter((a) => a.application_status === "SHORTLISTED");
@@ -353,24 +197,15 @@ export async function getClientDashboardData(userId: number): Promise<DashboardD
   const hiredCount = applicantsList.filter((a) => a.application_status === "HIRED").length;
   const unreviewedApplicants = applicantsList.filter((a) => a.application_status === "APPLIED");
 
-  // Strictly FUTURE interviews: scheduled_at >= nowMs AND status in SCHEDULED/CONFIRMED/RESCHEDULED
   const upcomingInterviews = interviewsList
-    .filter((i) => {
-      if (!SCHEDULED_STATUSES.has((i.interview_status || "").toUpperCase())) return false;
-      const d = parseScheduledDate(i.scheduled_at);
-      return !isNaN(d.getTime()) && d.getTime() >= nowMs;
-    })
+    .filter(isUpcomingInterview)
     .sort((a, b) => parseScheduledDate(a.scheduled_at).getTime() - parseScheduledDate(b.scheduled_at).getTime());
 
   const upcomingInterviewsCount = upcomingInterviews.length;
 
-  // Past unresolved interviews: scheduled_at < nowMs AND status was never marked COMPLETED/CANCELLED/NO_SHOW
+  // An interview in progress does not need feedback until its scheduled end.
   const pastUnresolvedInterviews = interviewsList
-    .filter((i) => {
-      if (!SCHEDULED_STATUSES.has((i.interview_status || "").toUpperCase())) return false;
-      const d = parseScheduledDate(i.scheduled_at);
-      return !isNaN(d.getTime()) && d.getTime() < nowMs;
-    })
+    .filter((item) => awaitingEvaluation.has(item.interview_id) && needsFeedback(item))
     .sort((a, b) => parseScheduledDate(b.scheduled_at).getTime() - parseScheduledDate(a.scheduled_at).getTime());
 
   // Delta calculation for active jobs (e.g. posted this month)
@@ -423,7 +258,7 @@ export async function getClientDashboardData(userId: number): Promise<DashboardD
   // badge on the dashboard for a change that never happened.
 
   // 7. Time-series aggregation for Hiring Overview chart (7d, 30d, 3m, 6m)
-  const chartData = generateChartData(applicantsList, shortlistedApplicants, upcomingInterviews, now);
+  const chartData = applicationPeriods(applicantsList, interviewsList.filter((item) => item.interview_status !== "CANCELLED"), now);
 
   // 8. Job Performance List — Sorted by applicant count, then created_at, limited to top 10
   const appCountByJob: Record<number, number> = {};
@@ -518,8 +353,10 @@ export async function getClientDashboardData(userId: number): Promise<DashboardD
       jobTitle: job?.job_title || "Open Position",
       email: u?.user_email || "",
       experience: headline,
-      status: (a.application_status as "APPLIED" | "SHORTLISTED" | "INTERVIEWING" | "HIRED" | "REJECTED") || "APPLIED",
-      appliedDate: a.applied_at || new Date().toISOString(),
+      status: Object.hasOwn(STATUS_LABELS, a.application_status)
+        ? (a.application_status as ApplicationStatus)
+        : null,
+      appliedDate: a.applied_at,
       avatarUrl: formatAvatarUrl(u?.profile_image_url),
       matchScore,
     };
@@ -626,8 +463,8 @@ export async function getClientDashboardData(userId: number): Promise<DashboardD
     actionsRequired.push({
       id: "unreviewed_apps",
       type: "unreviewed_applicants" as const,
-      title: `${unreviewedApplicants.length} new applicant${unreviewedApplicants.length > 1 ? "s" : ""} need review`,
-      description: topJob?.job_title ? `Highest volume in: ${topJob.job_title}` : "Awaiting initial screening",
+      title: unreviewedApplicants.length === 1 ? "1 new applicant needs review" : `${unreviewedApplicants.length} new applicants need review`,
+      description: topJob?.job_title ? `Most recent application for ${topJob.job_title}` : "Awaiting initial screening",
       count: unreviewedApplicants.length,
       severity: "urgent" as const,
       actionLabel: "Review Applicants",

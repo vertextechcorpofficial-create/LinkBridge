@@ -1,6 +1,8 @@
 "use client";
 
 import { useCallback, useMemo, useRef, useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { replaceListQuery } from "../../listQuery";
 import { toast } from "sonner";
 import { useRequestAbort } from "@/hooks/useRequestAbort";
 import {
@@ -13,7 +15,8 @@ import {
 import { JobPipelineVersion } from "@/modules/client/pipeline/types";
 import {
   ApplicantFiltersState,
-  EMPTY_APPLICANT_FILTERS,
+  applicantFilterFromQuery,
+  advancedFromQuery,
   matchesAdvancedFilters,
   matchesStageFilter,
 } from "../utils/applicantFilters";
@@ -62,13 +65,24 @@ export function useApplicants() {
 
   const [error, setError] = useState("");
 
-  const [filterStatus, setFilterStatus] = useState<ApplicantFilterStatus>("ACTIVE_PIPELINE");
+  const params = useSearchParams();
+  const filterStatus = applicantFilterFromQuery(params, jobPipeline);
+  const setFilterStatus = (value: ApplicantFilterStatus) => {
+    const status = value === "NEW_APPLICATIONS" ? "APPLIED"
+      : value === "SHORTLISTED" || value === "ALL" ? value : null;
+    replaceListQuery({ status, stage: status || value === "ACTIVE_PIPELINE" ? null : value });
+  };
 
   const [search, setSearch] = useState("");
 
-  const [filters, setFilters] = useState<ApplicantFiltersState>(
-    EMPTY_APPLICANT_FILTERS
-  );
+  const filters = useMemo(() => advancedFromQuery(params), [params]);
+  const setFilters = (value: ApplicantFiltersState) => replaceListQuery({
+    experience: value.experience.join(",") || null,
+    profile: value.profile.join(",") || null,
+    within: value.appliedWithin,
+    from: value.from || null,
+    to: value.to || null,
+  });
 
   const [detail, setDetail] =
     useState<CandidateDetail | null>(null);

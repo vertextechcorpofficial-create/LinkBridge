@@ -22,6 +22,7 @@ import {
 import CompanyVerificationGuard from "../components/CompanyVerificationGuard";
 
 import TalentSearchBar from "./components/TalentSearchBar";
+import { SavedSearches } from "./components/SavedSearches";
 import TalentFiltersPanel from "./components/TalentFilters";
 import TalentCardComponent from "./components/TalentCard";
 import TalentProfileDrawer from "./components/TalentProfileDrawer";
@@ -54,6 +55,8 @@ export default function TalentSearchModule({ initialQuery = "" }: { initialQuery
     limit,
     sort,
     hasSearched,
+    snapshot,
+    restoreSearch,
     hasMore,
     filters,
     jobIdForMatch,
@@ -283,13 +286,13 @@ export default function TalentSearchModule({ initialQuery = "" }: { initialQuery
                     loading={loading}
                   />
 
-                  {/* Mobile filter toggle */}
-                  <div className="flex lg:hidden">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <SavedSearches snapshot={snapshot} restore={restoreSearch} />
                     <Button
                       variant="outline"
                       size="sm"
                       onClick={() => setMobileFiltersOpen((v) => !v)}
-                      className="h-8 max-md:min-h-10 text-xs gap-1.5 rounded-lg"
+                      className="h-8 max-md:min-h-10 text-xs gap-1.5 rounded-lg lg:hidden"
                     >
                       <SlidersHorizontal className="h-3.5 w-3.5" />
                       Preferences

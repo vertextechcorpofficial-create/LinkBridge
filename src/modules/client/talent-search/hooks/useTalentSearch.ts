@@ -59,10 +59,11 @@ export function useTalentSearch(initialQuery: string) {
   const [limit, setLimit] = useState(initial.limit);
   const [sort, setSort] = useState<TalentSort>(initial.sort);
   const [hasSearched, setHasSearched] = useState(false);
+  const [snapshot, setSnapshot] = useState<{ query: string; matches?: string[] } | null>(null);
   const [aiReranked, setAiReranked] = useState(false);
 
   const [filters, setFilters] = useState<TalentFilters>(initial.filters);
-  const [jobIdForMatch, setJobIdForMatch] = useState("");
+  const [jobIdForMatch, setJobIdForMatch] = useState(() => new URLSearchParams(initialQuery).get("job_id") ?? "");
   const [searchContext, setSearchContext] = useState<RoleTaxonomyContext | null>(null);
 
   // Pager clicks and filter edits each start a request, and any of them can
@@ -100,6 +101,7 @@ export function useTalentSearch(initialQuery: string) {
           activeSort
         );
 
+        if (activePage === 1) params.set("snapshot", "1");
         const res = await fetch(`/api/client/talent-search?${params.toString()}`);
         const json = await res.json();
 
@@ -109,6 +111,11 @@ export function useTalentSearch(initialQuery: string) {
         }
 
         const newTalents: TalentCard[] = json.talents ?? [];
+        if (!isAppend) {
+          const query = buildTalentSearchParams(activeFilters, 1, activeLimit, activeJobId, activeSort).toString();
+          const matches = Array.isArray(json.match_keys) && !json.warnings?.length ? json.match_keys : undefined;
+          setSnapshot((prev) => activePage > 1 && prev?.query === query ? prev : { query, matches });
+        }
         setTalents((prev) => {
           if (!isAppend) return newTalents;
           const existingIds = new Set(prev.map((t) => t.user_id));
@@ -130,12 +137,14 @@ export function useTalentSearch(initialQuery: string) {
           warnedRef.current = joined;
           warnings.forEach((w) => toast.warning(w));
         }
+        if (!json.warnings?.length && Array.isArray(json.match_keys)) return json.match_keys as string[];
       } catch (err: unknown) {
         if (seq !== searchSeqRef.current) return;
         const msg = err instanceof Error ? err.message : "Failed to load talent.";
         // The previous answer set belongs to a different query, so leaving it
         // on screen would present it as though it answered this one.
         if (!isAppend) {
+          setSnapshot(null);
           setTalents([]);
           setTotal(0);
           setSearchContext(null);
@@ -170,7 +179,7 @@ export function useTalentSearch(initialQuery: string) {
    * StrictMode runs this effect twice and clears the first timer, so a ref that
    * latched "already ran" would cancel the only search that ever got scheduled.
    */
-  const runRef = useRef<(() => Promise<void>) | null>(null);
+  const runRef = useRef<(() => Promise<string[] | undefined>) | null>(null);
   useEffect(() => {
     runRef.current = search;
   });
@@ -221,6 +230,9 @@ export function useTalentSearch(initialQuery: string) {
   );
 
   const resetFilters = useCallback(() => {
+    searchSeqRef.current++;
+    setLoading(false);
+    setSnapshot(null);
     setFilters(EMPTY_FILTERS);
     setPage(1);
     setLimit(DEFAULT_LIMIT);
@@ -238,7 +250,18 @@ export function useTalentSearch(initialQuery: string) {
   }, []);
 
   const totalPages = Math.ceil(total / limit);
-  const hasMore = talents.length < total;
+  const query = buildTalentSearchParams(filters, 1, limit, jobIdForMatch, sort).toString();
+  const hasMore = page < totalPages && snapshot?.query === query;
+
+  const restoreSearch = (query: string) => {
+    const restored = parseTalentSearchQuery(query);
+    const jobId = new URLSearchParams(query).get("job_id") ?? "";
+    setFilters(restored.filters);
+    setSort(restored.sort);
+    setLimit(restored.limit);
+    setJobIdForMatch(jobId);
+    return search({ ...restored, page: 1, jobId });
+  };
 
   const loadMore = useCallback(() => {
     if (loading || loadingMore || !hasMore) return;
@@ -273,6 +296,8 @@ export function useTalentSearch(initialQuery: string) {
     limit,
     sort,
     hasSearched,
+    snapshot: !loading && snapshot?.query === query ? snapshot : null,
+    restoreSearch,
     hasMore,
     filters,
     jobIdForMatch,

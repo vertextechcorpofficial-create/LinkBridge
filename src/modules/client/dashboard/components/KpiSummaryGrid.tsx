@@ -45,7 +45,7 @@ export default function KpiSummaryGrid({ stats }: KpiSummaryGridProps) {
       value: stats.activeJobs ?? 0,
       deltaText: stats.activeJobsDelta || "Active listings",
       icon: Briefcase,
-      route: "/linkbridge/client/jobs",
+      route: "/linkbridge/client/jobs?status=ACTIVE",
       tone: TONES.blue,
     },
     {
@@ -58,7 +58,7 @@ export default function KpiSummaryGrid({ stats }: KpiSummaryGridProps) {
             : `↓ ${Math.abs(stats.applicantsGrowthPercent)}% this month`
           : "Steady intake",
       icon: Users,
-      route: "/linkbridge/client/applicants",
+      route: "/linkbridge/client/applicants?status=ALL",
       tone: TONES.violet,
     },
     {
@@ -74,7 +74,7 @@ export default function KpiSummaryGrid({ stats }: KpiSummaryGridProps) {
       value: stats.upcomingInterviewsCount ?? 0,
       deltaText: stats.nextInterviewSummary || "Scheduled sessions",
       icon: Calendar,
-      route: "/linkbridge/client/interviews",
+      route: "/linkbridge/client/interviews?tab=upcoming",
       tone: TONES.amber,
     },
   ];

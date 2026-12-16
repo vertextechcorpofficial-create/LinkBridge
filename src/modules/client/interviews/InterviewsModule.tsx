@@ -4,9 +4,11 @@
 
 import React, { useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { useInterviews } from "./hooks/useInterviews";
+import { useInterviews, type InterviewFilter } from "./hooks/useInterviews";
+import { replaceListQuery } from "../listQuery";
 import { useRealtime } from "@/modules/shared/providers/RealtimeProvider";
 import InterviewList from "./components/InterviewList";
+import { FeedbackQueue } from "./components/FeedbackQueue";
 import InterviewBigCalendar from "./components/InterviewBigCalendar";
 import InterviewForm, { JobOption, ApplicantOption } from "./components/InterviewForm";
 import InterviewDetailsModal from "./components/InterviewDetailsModal";
@@ -22,27 +24,34 @@ import {
   DialogFooter,
 } from "@/components/ui/dialog";
 import { CalendarDays, Plus, Search, Calendar, List } from "lucide-react";
-import { Interview, InterviewFormData, InterviewStatus } from "./types";
+import { Interview, InterviewFormData } from "./types";
 import { Input } from "@/components/ui/input";
 import { SearchableSelect } from "@/components/ui/searchable-select";
 import CompanyVerificationGuard from "../components/CompanyVerificationGuard";
 
-const STATUS_FILTER_OPTIONS = [
+const STATUS_FILTER_OPTIONS: { value: InterviewFilter; label: string }[] = [
   { value: "ALL", label: "All Statuses" },
+  { value: "upcoming", label: "Upcoming" },
+  { value: "awaiting_outcome", label: "Awaiting feedback" },
   { value: "SCHEDULED", label: "Scheduled" },
+  { value: "CONFIRMED", label: "Confirmed" },
   { value: "RESCHEDULED", label: "Rescheduled" },
   { value: "COMPLETED", label: "Completed" },
   { value: "CANCELLED", label: "Cancelled" },
+  { value: "NO_SHOW", label: "No show" },
 ];
 
 export default function InterviewsModule() {
-  const [viewMode, setViewMode] = useState<"calendar" | "list">("calendar");
+  const searchParams = useSearchParams();
+  const filterStatus = STATUS_FILTER_OPTIONS.find(({ value }) => value === searchParams.get("tab"))?.value ?? "ALL";
+  const defaultView = filterStatus === "awaiting_outcome" || filterStatus === "upcoming" ? "list" : "calendar";
+  const viewMode = searchParams.get("view") ?? defaultView;
+  const setViewMode = (view: "list" | "calendar") => replaceListQuery({ view });
   const {
     interviews,
+    rawInterviews,
     loading,
     saving,
-    filterStatus,
-    setFilterStatus,
     search,
     setSearch,
     loadInterviews,
@@ -51,7 +60,7 @@ export default function InterviewsModule() {
     saveEvaluation,
     clearMessages,
     EMPTY_FORM,
-  } = useInterviews();
+  } = useInterviews(filterStatus);
 
   const { subscribe } = useRealtime();
 
@@ -89,7 +98,6 @@ export default function InterviewsModule() {
   const [cancelModalOpen, setCancelModalOpen] = useState(false);
   const [interviewToCancel, setInterviewToCancel] = useState<Interview | null>(null);
 
-  const searchParams = useSearchParams();
   const targetInterviewId =
     searchParams.get("interviewId") ||
     searchParams.get("interview_id") ||
@@ -100,8 +108,8 @@ export default function InterviewsModule() {
   }, [loadInterviews]);
 
   useEffect(() => {
-    if (targetInterviewId && interviews.length > 0) {
-      const match = interviews.find(
+    if (targetInterviewId && rawInterviews.length > 0) {
+      const match = rawInterviews.find(
         (iv) => iv.interview_id === Number(targetInterviewId)
       );
       if (match) {
@@ -112,7 +120,7 @@ export default function InterviewsModule() {
         return () => clearTimeout(timer);
       }
     }
-  }, [targetInterviewId, interviews]);
+  }, [targetInterviewId, rawInterviews]);
 
   const handleOpenSchedule = () => {
     clearMessages();
@@ -272,6 +280,10 @@ export default function InterviewsModule() {
 
 
 
+        {rawInterviews.length > 0 && (
+          <FeedbackQueue interviews={rawInterviews} onEvaluate={handleOpenEvaluation} />
+        )}
+
         {/* Filter & View Switcher Card */}
         <Card className="shadow-sm border bg-card rounded-xl py-0 gap-0 overflow-hidden">
           <CardHeader className="border-b border-zinc-100 dark:border-zinc-800 p-4 max-md:p-3 bg-zinc-50/50 dark:bg-zinc-900/10 flex flex-col sm:flex-row sm:items-center justify-between gap-4 max-md:gap-2">
@@ -285,6 +297,7 @@ export default function InterviewsModule() {
                 <button
                   type="button"
                   onClick={() => setViewMode("calendar")}
+                  aria-pressed={viewMode === "calendar"}
                   className={`flex items-center gap-1.5 px-3 max-md:px-2.5 py-1 max-md:min-h-10 text-xs font-semibold rounded-md transition-all ${
                     viewMode === "calendar"
                       ? "bg-white dark:bg-zinc-950 text-indigo-600 dark:text-indigo-400 shadow-2xs"
@@ -297,6 +310,7 @@ export default function InterviewsModule() {
                 <button
                   type="button"
                   onClick={() => setViewMode("list")}
+                  aria-pressed={viewMode === "list"}
                   className={`flex items-center gap-1.5 px-3 max-md:px-2.5 py-1 max-md:min-h-10 text-xs font-semibold rounded-md transition-all ${
                     viewMode === "list"
                       ? "bg-white dark:bg-zinc-950 text-indigo-600 dark:text-indigo-400 shadow-2xs"
@@ -325,8 +339,12 @@ export default function InterviewsModule() {
               <div className="flex items-center min-w-[150px]">
                 <SearchableSelect
                   options={STATUS_FILTER_OPTIONS}
+                  ariaLabel="Filter interviews"
                   value={filterStatus}
-                  onValueChange={(val) => setFilterStatus(val as InterviewStatus | "ALL")}
+                  onValueChange={(val) => replaceListQuery({
+                    tab: val === "ALL" ? null : val,
+                    view: val === "upcoming" || val === "awaiting_outcome" ? "list" : viewMode,
+                  })}
                   placeholder="All Statuses"
                   className="h-8 max-md:min-h-10 max-md:text-xs md:text-xs rounded-lg border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-zinc-800 dark:text-zinc-200 px-2.5 shadow-2xs font-semibold"
                 />
@@ -343,6 +361,7 @@ export default function InterviewsModule() {
             ) : viewMode === "calendar" ? (
               <InterviewBigCalendar
                 interviews={interviews}
+                existingInterviews={rawInterviews}
                 onViewDetails={handleViewDetails}
                 onOpenEvaluation={handleOpenEvaluation}
                 onReschedule={handleOpenReschedule}
@@ -382,7 +401,7 @@ export default function InterviewsModule() {
               onChange={handleFieldChange}
               errors={formErrors}
               disableApplicationId={isRescheduling}
-              existingInterviews={interviews}
+              existingInterviews={rawInterviews}
               availableJobs={availableJobs}
               availableApplicants={availableApplicants}
             />

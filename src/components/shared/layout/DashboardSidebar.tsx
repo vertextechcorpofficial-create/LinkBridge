@@ -505,7 +505,7 @@ export function DashboardSidebar({
                         >
                             <Link
                                 href={config.homeUrl || "/main-dashboard"}
-                                prefetch={true}
+                                prefetch={false}
                                 className={cn(
                                     "transition-[gap] overflow-visible",
                                     SIDEBAR_EASE,
@@ -629,7 +629,7 @@ export function DashboardSidebar({
                                                 >
                                                     <Link
                                                         href={item.href}
-                                                        prefetch={true}
+                                                        prefetch={false}
                                                         aria-current={isActive ? "page" : undefined}
                                                         className="flex w-full items-center justify-between"
                                                     >
@@ -687,7 +687,7 @@ export function DashboardSidebar({
                         )}
                     >
                         <Button asChild className="w-full justify-start whitespace-nowrap font-medium bg-[hsl(var(--success))] hover:bg-[hsl(var(--success))]/90 text-white" size="lg">
-                            <Link href={config.ctaButton.href} prefetch={true}>
+                            <Link href={config.ctaButton.href} prefetch={false}>
                                 {config.ctaButton.label}
                             </Link>
                         </Button>
@@ -809,7 +809,7 @@ export function DashboardSidebar({
                                             isLogout && "hover:bg-rose-500/10 hover:text-rose-600 dark:hover:text-rose-400"
                                         )}
                                     >
-                                        <Link href={item.href} prefetch={true} onClick={(e) => handleFooterClick(e, item.href)}>
+                                        <Link href={item.href} prefetch={false} onClick={(e) => handleFooterClick(e, item.href)}>
                                             <item.icon className="size-4 shrink-0" />
                                             <span className={LABEL_FADE}>{item.label}</span>
                                         </Link>

@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { useReportsPending } from "@/modules/vos-admin/reports/hooks/useReportsPending";
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
@@ -194,6 +195,7 @@ export function DashboardSidebar({
     const [unreadMessages, setUnreadMessages] = React.useState(0);
     const [unreadNotifications, setUnreadNotifications] = React.useState(0);
     const [unreadContactMessages, setUnreadContactMessages] = React.useState(0);
+    const reports = useReportsPending(config.navItems.some(item => item.href === "/linkbridge/admin/reports"));
     const [pendingRequests, setPendingRequests] = React.useState(0);
     const loggingOut = React.useRef(false);
 
@@ -591,6 +593,7 @@ export function DashboardSidebar({
                                         const isNotifications = item.label === "Notifications";
                                         const isContactMessages = item.label === "Contact Messages";
                                         const isRequests = item.label === "Requests";
+                                        const isReports = item.href === "/linkbridge/admin/reports";
                                         const badgeCount = isMessages
                                             ? unreadMessages
                                             : isNotifications
@@ -599,6 +602,8 @@ export function DashboardSidebar({
                                             ? unreadContactMessages
                                             : isRequests
                                             ? pendingRequests
+                                            : isReports
+                                            ? reports?.totalPending ?? 0
                                             : 0;
 
                                         return (
@@ -654,7 +659,9 @@ export function DashboardSidebar({
                                                                     {badgeCount > 9 ? "9+" : badgeCount}
                                                                 </span>
                                                                 <span className="sr-only">
-                                                                    {isRequests
+                                                                    {isReports
+                                                                        ? `${badgeCount} pending reports`
+                                                                        : isRequests
                                                                         ? `${badgeCount} pending request${badgeCount === 1 ? "" : "s"}`
                                                                         : `${badgeCount} unread ${item.label.toLowerCase()}`}
                                                                 </span>

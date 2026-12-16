@@ -19,6 +19,7 @@ import { createDemoSource } from '../../../lib/hiring-map/hiring-demo';
 import { createLiveSource } from '../../../lib/hiring-map/hiring-live';
 import { hireTime, rangeStart, startOfLocalDay, type TimeRange } from '../../../lib/hiring-map/hiring-format';
 import { useHiringStream } from '../../../hooks/useHiringStream';
+import { useRealtime } from '@/modules/shared/providers/RealtimeProvider';
 import { useFullscreen } from '../../../hooks/useFullscreen';
 import { useElementSize, useHiringGraph } from '../../../hooks/useHiringGraph';
 import { HiringNetworkGraph, type HiringNetworkGraphHandle } from './HiringNetworkGraph';
@@ -124,10 +125,11 @@ export function HiringMapScreen({
 }: HiringMapScreenProps) {
   const searchParams = useSearchParams();
   const isDemo = sourceProp ? sourceProp.kind === 'demo' : (demo ?? searchParams?.get('demo') === '1');
+  const { subscribe } = useRealtime();
 
   const ownSource = useMemo(
-    () => (isDemo ? createDemoSource() : createLiveSource({ streamUrl: HIRING_SSE_URL })),
-    [isDemo],
+    () => (isDemo ? createDemoSource() : createLiveSource({ streamUrl: HIRING_SSE_URL, subscribeRealtime: subscribe })),
+    [isDemo, subscribe],
   );
   const source = sourceProp ?? ownSource;
   const stream = useHiringStream(source);

@@ -2,6 +2,7 @@
 
 import { useEffect, useState, useCallback, useMemo, memo } from "react";
 import { useRequestAbort } from "@/hooks/useRequestAbort";
+import { useGeminiRealtimeRefresh } from "./hooks/useGeminiRealtimeRefresh";
 import Link from "next/link";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -430,21 +431,10 @@ export default function GeminiMonitoringDashboard() {
     queueMicrotask(() => {
       fetchTelemetry();
     });
-    const interval = setInterval(() => {
-      // The telemetry read aggregates the whole call log; a dashboard left open
-      // in a background tab should not keep paying for it twice a minute.
-      if (document.hidden) return;
-      void fetchTelemetry(true);
-    }, 30000);
-    const onVisibilityChange = () => {
-      if (!document.hidden) void fetchTelemetry(true);
-    };
-    document.addEventListener("visibilitychange", onVisibilityChange);
-    return () => {
-      clearInterval(interval);
-      document.removeEventListener("visibilitychange", onVisibilityChange);
-    };
   }, [fetchTelemetry]);
+
+  const refreshTelemetrySilent = useCallback(() => fetchTelemetry(true), [fetchTelemetry]);
+  useGeminiRealtimeRefresh(refreshTelemetrySilent);
 
   const handleTimeRangeChange = (val: string) => {
     setTimeRange(val);

@@ -1,20 +1,18 @@
 // src/modules/vos-admin/lib/hiring-map/hiring-live.ts
 //
-// Real data: a REST snapshot, then new hires from
-//   • SSE ("hiring" events from /api/realtime/stream) when `streamUrl` is set, and
-//   • a polling safety net that diffs the snapshot, so a dropped connection or a
-//     missed event never leaves the TV stale.
+// Real data: an initial REST snapshot, then new hires pushed over SSE
+// ("hiring" events from /api/realtime/stream) with a single snapshot resync
+// on stream reconnect so dropped connections recover without periodic polling.
 //
 import type { ConnectionStatus, HireEvent, HiringSource, HiringSourceHandlers } from '../../types/hiring-map.types';
+import type { RealtimeCallback } from '@/modules/shared/providers/RealtimeProvider';
 
 export interface LiveSourceOptions {
   snapshotUrl?: string;
-  /** SSE endpoint that emits `event: hiring`. null = polling only. */
+  /** SSE endpoint that emits `event: hiring`. null = snapshot only. */
   streamUrl?: string | null;
-  /** poll interval while SSE is not connected (or when there is no SSE) */
-  pollMs?: number;
-  /** poll interval while SSE is healthy (just a safety net) */
-  pollWhenLiveMs?: number;
+  /** Shared RealtimeProvider `subscribe` to reuse the single tab SSE stream. */
+  subscribeRealtime?: (collection: string, callback: RealtimeCallback) => () => void;
 }
 
 interface SnapshotResponse {
@@ -30,8 +28,7 @@ export function createLiveSource(options: LiveSourceOptions = {}): HiringSource 
   const {
     snapshotUrl = '/api/vos-admin/hiring-map/snapshot',
     streamUrl = '/api/realtime/stream',
-    pollMs = 10_000,
-    pollWhenLiveMs = 60_000,
+    subscribeRealtime,
   } = options;
 
   const seen = new Set<string>();
@@ -54,28 +51,6 @@ export function createLiveSource(options: LiveSourceOptions = {}): HiringSource 
 
     subscribe({ onHire, onStatus }: HiringSourceHandlers) {
       let stopped = false;
-      let sseOk = false;
-      let pollOk = true;
-      let es: EventSource | null = null;
-      let pollTimer: ReturnType<typeof setTimeout> | undefined;
-      let reopenTimer: ReturnType<typeof setTimeout> | undefined;
-      let lastStatus: ConnectionStatus | null = null;
-
-      const setStatus = () => {
-        const status: ConnectionStatus = streamUrl
-          ? sseOk
-            ? 'live'
-            : pollOk
-              ? 'reconnecting'
-              : 'offline'
-          : pollOk
-            ? 'live'
-            : 'offline';
-        if (status !== lastStatus) {
-          lastStatus = status;
-          onStatus(status);
-        }
-      };
 
       const accept = (hire: HireEvent) => {
         if (seen.has(hire.hireId)) return;
@@ -83,25 +58,70 @@ export function createLiveSource(options: LiveSourceOptions = {}): HiringSource 
         onHire(hire);
       };
 
-      const poll = async () => {
-        try {
-          const hires = await fetchSnapshot();
-          pollOk = true;
-          // oldest first so a burst plays in order
-          hires.sort((a, b) => Date.parse(a.hiredAt) - Date.parse(b.hiredAt)).forEach(accept);
-        } catch {
-          pollOk = false;
+      const resyncSnapshot = async (signal?: AbortSignal) => {
+        const hires = await fetchSnapshot(signal);
+        if (stopped) return;
+        // oldest first so a burst plays in order
+        hires.sort((a, b) => Date.parse(a.hiredAt) - Date.parse(b.hiredAt)).forEach(accept);
+      };
+
+      if (!streamUrl) {
+        onStatus('live');
+        return () => {
+          stopped = true;
+        };
+      }
+
+      if (subscribeRealtime) {
+        let controller: AbortController | null = null;
+        const unsubscribe = subscribeRealtime('hiring', ({ event, data }) => {
+          if (stopped) return;
+          if (event === 'init') {
+            controller?.abort();
+            controller = new AbortController();
+            void resyncSnapshot(controller.signal).catch(() => {});
+            return;
+          }
+          for (const item of data) {
+            if (isHireEvent(item)) accept(item);
+          }
+        });
+
+        return () => {
+          stopped = true;
+          controller?.abort();
+          unsubscribe();
+        };
+      }
+
+      let sseOk = false;
+      let hasOpenedOnce = false;
+      let es: EventSource | null = null;
+      let reopenTimer: ReturnType<typeof setTimeout> | undefined;
+      let lastStatus: ConnectionStatus | null = null;
+      let resyncController: AbortController | null = null;
+
+      const setStatus = () => {
+        const status: ConnectionStatus = sseOk ? 'live' : hasOpenedOnce ? 'reconnecting' : 'connecting';
+        if (status !== lastStatus) {
+          lastStatus = status;
+          onStatus(status);
         }
-        setStatus();
-        if (!stopped) pollTimer = setTimeout(poll, streamUrl && sseOk ? pollWhenLiveMs : pollMs);
       };
 
       const openStream = () => {
-        if (!streamUrl || stopped) return;
+        if (stopped) return;
         es = new EventSource(streamUrl, { withCredentials: true });
         es.onopen = () => {
+          const isReconnect = hasOpenedOnce;
+          hasOpenedOnce = true;
           sseOk = true;
           setStatus();
+          if (isReconnect) {
+            resyncController?.abort();
+            resyncController = new AbortController();
+            void resyncSnapshot(resyncController.signal).catch(() => {});
+          }
         };
         es.addEventListener('hiring', (event) => {
           try {
@@ -125,15 +145,13 @@ export function createLiveSource(options: LiveSourceOptions = {}): HiringSource 
 
       setStatus();
       openStream();
-      pollTimer = setTimeout(poll, streamUrl ? pollWhenLiveMs : pollMs);
 
       return () => {
         stopped = true;
-        if (pollTimer) clearTimeout(pollTimer);
+        resyncController?.abort();
         if (reopenTimer) clearTimeout(reopenTimer);
         es?.close();
       };
     },
   };
 }
-

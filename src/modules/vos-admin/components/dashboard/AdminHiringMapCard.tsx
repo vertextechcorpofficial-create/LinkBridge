@@ -8,6 +8,7 @@ import type { GraphSelection } from '../../types/hiring-map.types';
 import { createLiveSource } from '../../lib/hiring-map/hiring-live';
 import { hireTime, startOfLocalDay } from '../../lib/hiring-map/hiring-format';
 import { useHiringStream } from '../../hooks/useHiringStream';
+import { useRealtime } from '@/modules/shared/providers/RealtimeProvider';
 import { useElementSize, useHiringGraph } from '../../hooks/useHiringGraph';
 import { HiringNetworkGraph } from './hiring-map/HiringNetworkGraph';
 
@@ -18,7 +19,8 @@ export interface AdminHiringMapCardProps {
 
 /** Small live preview of the hiring network for the admin dashboard. */
 export function AdminHiringMapCard({ href = '/linkbridge/admin/hiring-map' }: AdminHiringMapCardProps) {
-  const source = useMemo(() => createLiveSource({ pollMs: 30_000, streamUrl: '/api/realtime/stream' }), []);
+  const { subscribe } = useRealtime();
+  const source = useMemo(() => createLiveSource({ streamUrl: '/api/realtime/stream', subscribeRealtime: subscribe }), [subscribe]);
   const stream = useHiringStream(source);
   const [selection, setSelection] = useState<GraphSelection | null>(null);
   const { ref: paneRef, size: paneSize } = useElementSize<HTMLDivElement>();

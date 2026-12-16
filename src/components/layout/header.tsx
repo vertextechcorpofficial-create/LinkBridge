@@ -257,7 +257,7 @@ export function Header() {
               <Link
                 key={href}
                 href={href}
-                prefetch={true}
+                prefetch={false}
                 aria-current={isActive ? "page" : undefined}
                 className={cn(
                   "flex min-h-11 items-center transition-colors relative",
@@ -416,7 +416,7 @@ export function Header() {
               <Link
                 key={href}
                 href={href}
-                prefetch={true}
+                prefetch={false}
                 aria-current={isActive ? "page" : undefined}
                 className={cn(
                   "flex min-h-11 items-center font-medium transition-colors px-3 rounded-lg relative",

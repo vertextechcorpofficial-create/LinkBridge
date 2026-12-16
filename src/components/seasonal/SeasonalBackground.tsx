@@ -2,6 +2,7 @@
 "use client";
 
 import * as React from "react";
+import { usePathname } from "next/navigation";
 import { useTheme } from "next-themes";
 import type { PresetPaletteKey } from "@/modules/public/site-season/palettes";
 import {
@@ -479,8 +480,14 @@ export function SeasonalBackground({
   const presetHint = resolved?.presetHint ?? palette ?? null;
 
   const canvasRef = React.useRef<HTMLCanvasElement | null>(null);
+  const resetScrollRef = React.useRef<(() => void) | null>(null);
+  const pathname = usePathname();
   const { resolvedTheme } = useTheme();
   const isDark = resolvedTheme === "dark";
+
+  React.useEffect(() => {
+    resetScrollRef.current?.();
+  }, [pathname]);
 
   const shape: ParticleShape = bg?.enabled ? bg.shape : "none";
   const motion: ParticleMotion = bg?.motion ?? "fall";
@@ -543,33 +550,48 @@ export function SeasonalBackground({
     resize();
 
     let raf = 0;
+    let resizeTimer = 0;
     let t = 0;
     let lastDraw = 0;
+    let lastScrollY = typeof window !== "undefined" ? window.scrollY : 0;
+    let scrollDelta = 0;
 
-    const drawFrame = (now: number) => {
-      if (lastDraw !== 0 && now - lastDraw < FRAME_INTERVAL_MS) {
+    const drawFrame = (now: number, force = false) => {
+      if (!force && lastDraw !== 0 && now - lastDraw < FRAME_INTERVAL_MS) {
         if (!reduceMotion && !document.hidden) {
-          raf = window.requestAnimationFrame(drawFrame);
+          raf = window.requestAnimationFrame((ts) => drawFrame(ts));
         }
         return;
       }
       const dt = lastDraw === 0 ? 1 : Math.min((now - lastDraw) / 16.67, 2.5);
       lastDraw = now;
 
+      // Mirror NetworkBackground: smooth vertical scroll parallax with wrap-around
+      const rawShift = scrollDelta * 0.55;
+      const scrollShift = Math.max(-20, Math.min(20, rawShift));
+      scrollDelta = 0;
+
       ctx.clearRect(0, 0, width, height);
       t += 0.016 * dt;
 
       for (const p of particles) {
+        const pad = p.size * 2 + 16;
+        const spanX = width + 2 * pad;
+        const spanY = height + 2 * pad;
+
         if (!reduceMotion) {
           p.x += (p.vx + Math.sin(t + p.phase) * 0.22) * dt;
-          p.y += p.vy * dt;
+          p.y += p.vy * dt - scrollShift;
           p.rot += p.vrot * dt;
+        } else if (scrollShift !== 0) {
+          p.y -= scrollShift;
+        }
 
-          const pad = p.size * 2 + 16;
-          if (p.y > height + pad) p.y = -pad;
-          if (p.y < -pad) p.y = height + pad;
-          if (p.x > width + pad) p.x = -pad;
-          if (p.x < -pad) p.x = width + pad;
+        if (spanX > 0 && (p.x < -pad || p.x > width + pad)) {
+          p.x = ((((p.x + pad) % spanX) + spanX) % spanX) - pad;
+        }
+        if (spanY > 0 && (p.y < -pad || p.y > height + pad)) {
+          p.y = ((((p.y + pad) % spanY) + spanY) % spanY) - pad;
         }
 
         ctx.save();
@@ -645,26 +667,57 @@ export function SeasonalBackground({
       }
 
       if (!reduceMotion && !document.hidden) {
-        raf = window.requestAnimationFrame(drawFrame);
+        raf = window.requestAnimationFrame((ts) => drawFrame(ts));
       }
     };
 
-    drawFrame(performance.now());
+    drawFrame(performance.now(), true);
+
+    resetScrollRef.current = () => {
+      lastScrollY = typeof window !== "undefined" ? window.scrollY : 0;
+      scrollDelta = 0;
+    };
+
+    const onScroll = () => {
+      const currentScrollY = window.scrollY;
+      const diff = currentScrollY - lastScrollY;
+      lastScrollY = currentScrollY;
+      if (Math.abs(diff) < 150) {
+        scrollDelta += diff;
+      } else {
+        scrollDelta = 0;
+      }
+      if (reduceMotion) {
+        drawFrame(performance.now(), true);
+      }
+    };
+
+    const onResize = () => {
+      window.clearTimeout(resizeTimer);
+      resizeTimer = window.setTimeout(() => {
+        resize();
+        if (reduceMotion) drawFrame(performance.now(), true);
+      }, 150);
+    };
 
     const onVisibility = () => {
       if (!document.hidden && !reduceMotion) {
         lastDraw = 0;
         window.cancelAnimationFrame(raf);
-        raf = window.requestAnimationFrame(drawFrame);
+        raf = window.requestAnimationFrame((ts) => drawFrame(ts));
       }
     };
 
-    window.addEventListener("resize", resize);
+    window.addEventListener("resize", onResize);
+    window.addEventListener("scroll", onScroll, { passive: true });
     document.addEventListener("visibilitychange", onVisibility);
 
     return () => {
       window.cancelAnimationFrame(raf);
-      window.removeEventListener("resize", resize);
+      window.clearTimeout(resizeTimer);
+      resetScrollRef.current = null;
+      window.removeEventListener("resize", onResize);
+      window.removeEventListener("scroll", onScroll);
       document.removeEventListener("visibilitychange", onVisibility);
     };
   }, [shape, motion, density, emojiKey, useSeasonColors, isDark]);
@@ -676,7 +729,11 @@ export function SeasonalBackground({
   return (
     <div
       aria-hidden="true"
-      style={useClassicBackdrop ? undefined : DYNAMIC_BACKDROP_STYLE}
+      style={
+        useClassicBackdrop
+          ? { contain: "strict" }
+          : { ...DYNAMIC_BACKDROP_STYLE, contain: "strict" }
+      }
       className={`fixed inset-0 z-0 pointer-events-none overflow-hidden transition-colors duration-500 ${
         useClassicBackdrop && presetHint ? BACKDROP_CLASS[presetHint] : "bg-background"
       }`}

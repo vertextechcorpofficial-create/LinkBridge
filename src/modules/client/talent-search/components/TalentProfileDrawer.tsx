@@ -24,6 +24,7 @@ import { TalentProfile, MatchBreakdown, } from "../types";
 import { formatExperienceYears, formatDateRange, getInitials, getPlatformIcon, getImageUrl } from "../utils/talentUtils";
 import { getCachedExplanation, setCachedExplanation } from "@/lib/gemini/useExplanationCache";
 import { orderEducation } from "@/modules/client/education/order-education";
+import { ReportContentButton } from "@/modules/shared/reports/components/ReportContentButton";
 
 interface TalentProfileDrawerProps {
   open: boolean;
@@ -1270,6 +1271,13 @@ export default function TalentProfileDrawer({
                 <Send className="h-4 w-4" />
                 Send invitation
               </Button>
+              <ReportContentButton
+                targetType="PROFILE"
+                targetId={profile.user_id}
+                title={profile.name || "Freelancer profile"}
+                iconOnly
+                className="h-9 w-9 shrink-0 rounded-xl border border-border/60"
+              />
             </motion.div>
           </>
         )}

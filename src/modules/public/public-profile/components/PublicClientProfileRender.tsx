@@ -1,5 +1,6 @@
 /* eslint-disable @next/next/no-img-element */
 import React from "react";
+import { ReportContentButton } from "@/modules/shared/reports/components/ReportContentButton";
 import { Badge } from "@/components/ui/badge";
 import {
   Building2,
@@ -124,20 +125,27 @@ export function PublicClientProfileRender({ profile }: Props) {
             </div>
           </div>
 
-          <div className="space-y-1">
-            <h1 className="text-2xl sm:text-3xl font-bold text-zinc-900 dark:text-zinc-50 leading-tight">
-              {displayName}
-            </h1>
-            {legalName && legalName !== displayName && (
-              <p className="text-sm text-zinc-500">
-                {legalName}
-              </p>
-            )}
-            {comp?.industry && (
-              <p className="text-xs text-emerald-600 dark:text-emerald-400 font-semibold uppercase tracking-wider pt-0.5">
-                {comp.industry}
-              </p>
-            )}
+          <div className="flex flex-wrap items-start justify-between gap-2">
+            <div className="space-y-1">
+              <h1 className="text-2xl sm:text-3xl font-bold text-zinc-900 dark:text-zinc-50 leading-tight">
+                {displayName}
+              </h1>
+              {legalName && legalName !== displayName && (
+                <p className="text-sm text-zinc-500">
+                  {legalName}
+                </p>
+              )}
+              {comp?.industry && (
+                <p className="text-xs text-emerald-600 dark:text-emerald-400 font-semibold uppercase tracking-wider pt-0.5">
+                  {comp.industry}
+                </p>
+              )}
+            </div>
+            <ReportContentButton
+              targetType="PROFILE"
+              targetId={profile.user_id}
+              title={[profile.user_fname, profile.user_lname].filter(Boolean).join(" ") || displayName}
+            />
           </div>
         </div>
       </div>

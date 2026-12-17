@@ -2,6 +2,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
+import { ReportContentButton } from "@/modules/shared/reports/components/ReportContentButton";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -513,6 +514,13 @@ export default function JobDetailPage({ jobId }: Props) {
               <Share2 className="h-4 w-4" />
               Refer a Friend
             </Button>
+            <ReportContentButton
+              targetType="JOB"
+              targetId={jobId}
+              companyId={job.company_id}
+              title={job.job_title}
+              className="w-full h-10 rounded-xl border border-border/60"
+            />
           </div>
 
           {/* Card 2: About Client */}

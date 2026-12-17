@@ -52,7 +52,7 @@ test("admin moderation routes against an isolated Directus fixture", async t => 
     created_at: "2026-12-15T12:00:00",
   }));
   const conversation = { conversation_id: 4, client_id: 2, freelancer_id: 3 };
-  const notices: { user_id: number; title: string; message: string; created_at: string }[] = [];
+  const notices: { user_id: number; title: string; message: string; action_url?: string | null; created_at: string }[] = [];
   const audits: { actor_user_id: number; status: string }[] = [];
   const submissions: { report_scope?: string; message_id: number }[] = [];
   let rejectAudit = false;
@@ -117,7 +117,14 @@ test("admin moderation routes against an isolated Directus fixture", async t => 
     assert.equal(response.headers.get("cache-control"), "no-store");
   }
   assert.equal(audits.length, 0);
-  assert.deepEqual(await (await pending.GET(request())).json(), { messagesPending: 1, reviewsPending: 1, totalPending: 2 });
+  assert.deepEqual(await (await pending.GET(request())).json(), {
+    jobsPending: 0,
+    companiesPending: 0,
+    profilesPending: 0,
+    messagesPending: 1,
+    reviewsPending: 1,
+    totalPending: 2,
+  });
   const page = await (await list.GET(request())).json();
   assert.equal(page.counts.pending, 1);
   assert.equal(page.items[0].preview, "Example 8");
@@ -137,7 +144,12 @@ test("admin moderation routes against an isolated Directus fixture", async t => 
   assert.equal(item.context_messages[0].message_content, "Example 8");
   await messages.GET(request(), params);
   assert.equal(audits.length, 1);
-  const decision = { status: "ACTIONED", resolution_action: "REMOVE_MESSAGE", resolution_reason: "Private reason" };
+  const decision = {
+    status: "ACTIONED",
+    resolution_action: "REMOVE_MESSAGE",
+    resolution_reason: "Private reason",
+    admin_response: "Detailed full response shown only on the My Reports page.",
+  };
   for (const id of [9, 11, 999]) {
     const invalid = await messages.PATCH(request({ ...decision, target_message_ids: [8, id] }), params);
     assert.equal(invalid.status, 400);
@@ -149,7 +161,9 @@ test("admin moderation routes against an isolated Directus fixture", async t => 
   assert.equal(notices.length, 1);
   assert.equal(notices[0].user_id, 2);
   assert.equal(notices[0].title, "Your report has been reviewed");
-  assert.doesNotMatch(JSON.stringify(notices[0]), /Private reason|REMOVE_MESSAGE/);
+  assert.equal(notices[0].action_url, "/linkbridge/freelancer/reports?report=M-10");
+  assert.match(notices[0].message, /has been reviewed\. Thank you for helping keep LinkBridge safe\./);
+  assert.doesNotMatch(JSON.stringify(notices[0]), /Private reason|REMOVE_MESSAGE|Detailed full response/);
   assert.equal(audits[1].actor_user_id, 1);
 
   for (const action of ["WARN_USER", "SUSPEND_USER"]) {
@@ -157,6 +171,7 @@ test("admin moderation routes against an isolated Directus fixture", async t => 
     const res = await messages.PATCH(request({ ...decision, resolution_action: action }), params);
     assert.deepEqual((await res.json()).warnings, []);
     assert.equal(notices.at(-2)?.user_id, 3);
+    assert.ok(notices.at(-2)?.action_url);
   }
   assert.equal(users[2].status, "SUSPENDED");
   assert.equal(notices.at(-2)?.message, "Private reason");

@@ -50,6 +50,7 @@ export type AuditCategory =
   | 'APPLICATION' 
   | 'MESSAGE' 
   | 'NOTIFICATION' 
+  | 'TRUST_SAFETY'
   | 'ADMIN' 
   | 'SYSTEM';
 
@@ -135,6 +136,7 @@ export const DEFAULT_GRANULAR_AUDIT_CONFIG: AuditCategoryConfig = {
     APPLICATION: true,
     MESSAGE: true,
     NOTIFICATION: true,
+    TRUST_SAFETY: true,
     ADMIN: true,
     SYSTEM: true,
   },
@@ -202,6 +204,13 @@ export const DEFAULT_GRANULAR_AUDIT_CONFIG: AuditCategoryConfig = {
     },
     NOTIFICATION: {
       SUBMIT: true,
+    },
+    TRUST_SAFETY: {
+      SUBMIT: true,
+      STATUS_CHANGE: true,
+      CREATE: true,
+      UPDATE: true,
+      DELETE: true,
     },
     SYSTEM: {
       CONFIG_CHANGE: true,

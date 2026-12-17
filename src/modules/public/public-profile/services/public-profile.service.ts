@@ -123,6 +123,7 @@ export interface PublicSchoolCourse {
 
 export interface PublicSchoolAdminProfile {
   user_id: number;
+  reportable_user_id?: number;
   user_fname: string;
   user_lname: string;
   user_email?: string;
@@ -650,6 +651,11 @@ export async function getPublicSchoolAdminProfile(
       }
     }
 
+    const reportableUserId =
+      school_name && Number(user?.role_id) === 4 && Number(user?.user_id) > 0
+        ? Number(user.user_id)
+        : undefined;
+
     // 2. Direct School Fallback by school_id
     if (!school_name) {
       try {
@@ -730,6 +736,7 @@ export async function getPublicSchoolAdminProfile(
 
     return {
       user_id: user?.user_id || id,
+      reportable_user_id: reportableUserId,
       user_fname: user?.user_fname || "",
       user_lname: user?.user_lname || "",
       // school_email is the institution's published contact; the admin's own

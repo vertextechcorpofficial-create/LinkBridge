@@ -2,6 +2,7 @@
 "use client";
 
 import React from "react";
+import { ReportContentButton } from "@/modules/shared/reports/components/ReportContentButton";
 import {
   Sheet,
   SheetContent,
@@ -542,6 +543,14 @@ export function JobDetailSheet({ job, open, onClose, onApply, appliedJobIds = []
               <Share2 className="h-4 w-4" />
               Refer
             </Button>
+            <ReportContentButton
+              targetType="JOB"
+              targetId={job.job_id}
+              companyId={job.company_id}
+              title={job.job_title}
+              iconOnly
+              className="h-10 w-10 rounded-xl border border-zinc-200 dark:border-zinc-800"
+            />
             <Button
               id="job-detail-apply-btn"
               onClick={() => onApply(job)}

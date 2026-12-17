@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useRef } from "react";
+import { ReportContentButton } from "@/modules/shared/reports/components/ReportContentButton";
 import Image from "next/image";
 import { motion, AnimatePresence } from "framer-motion";
 import { Badge } from "@/components/ui/badge";
@@ -217,6 +218,14 @@ export function PublicSchoolAdminProfileRender({
                     Website
                   </a>
                 </Button>
+              )}
+              {profile.reportable_user_id && (
+                <ReportContentButton
+                  targetType="PROFILE"
+                  targetId={profile.reportable_user_id}
+                  title={schoolName || [profile.user_fname, profile.user_lname].filter(Boolean).join(" ")}
+                  className="h-9 rounded-xl border border-border/60"
+                />
               )}
               {headerAction}
             </div>

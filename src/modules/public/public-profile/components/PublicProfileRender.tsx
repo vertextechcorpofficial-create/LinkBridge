@@ -1,4 +1,5 @@
 import React from "react";
+import { ReportContentButton } from "@/modules/shared/reports/components/ReportContentButton";
 import { User, Globe, Briefcase, Mail, GraduationCap, Award, MapPin, Calendar, ExternalLink, Link2 } from "lucide-react";
 import { PublicFreelancerProfile } from "../services/public-profile.service";
 import { safeUrl } from "@/lib/safe-url";
@@ -42,9 +43,16 @@ export function PublicProfileRender({ profile }: Props) {
             )}
           </div>
           <div className="flex-1 space-y-1">
-            <h1 className="text-3xl font-bold tracking-tight">
-              {profile.user_fname} {profile.user_lname}
-            </h1>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h1 className="text-3xl font-bold tracking-tight">
+                {profile.user_fname} {profile.user_lname}
+              </h1>
+              <ReportContentButton
+                targetType="PROFILE"
+                targetId={profile.user_id}
+                title={`${profile.user_fname} ${profile.user_lname}`.trim()}
+              />
+            </div>
             <p className="text-lg text-muted-foreground font-medium">
               {profile.headline || "Freelancer"}
             </p>

@@ -278,7 +278,7 @@ export default function CompanyBasicInfo({
           {/* Banner & Logo Visualizer (Read Only) */}
           <div className="relative mb-14">
             {/* Cover image container */}
-            <div className="group w-full aspect-[3/1] bg-gradient-to-r from-primary/10 via-sky-500/10 to-primary/5 relative rounded-xl overflow-hidden border border-border/80">
+            <div className="group w-full min-h-[140px] sm:min-h-0 sm:aspect-[3/1] bg-gradient-to-r from-primary/10 via-sky-500/10 to-primary/5 relative rounded-xl overflow-hidden border border-border/80">
               {data.company_cover ? (
                 <img
                   src={getImageUrl(data.company_cover)}
@@ -292,7 +292,7 @@ export default function CompanyBasicInfo({
               )}
             </div>
             {/* Logo overlay - positioned absolutely, half-overlapping the bottom border */}
-            <div className="absolute -bottom-4 left-6 h-24 w-24 rounded-2xl border-2 border-background bg-card shadow-md overflow-hidden flex items-center justify-center z-10 transition-transform duration-300 ease-out hover:scale-105 hover:shadow-lg">
+            <div className="absolute -bottom-4 left-4 sm:left-6 h-20 w-20 sm:h-24 sm:w-24 rounded-2xl border-2 border-background bg-card shadow-md overflow-hidden flex items-center justify-center z-10 transition-transform duration-300 ease-out hover:scale-105 hover:shadow-lg">
               {data.company_logo ? (
                 <img
                   src={getImageUrl(data.company_logo)}
@@ -306,41 +306,41 @@ export default function CompanyBasicInfo({
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <div className="space-y-1">
+            <div className="space-y-1 min-w-0">
               <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider block">Company Display Name</span>
-              <p className="text-sm font-medium text-foreground">{data.company_name || "—"}</p>
+              <p className="text-sm font-medium text-foreground wrap-anywhere">{data.company_name || "—"}</p>
             </div>
-            <div className="space-y-1">
+            <div className="space-y-1 min-w-0">
               <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider block">Legal Company Name</span>
-              <p className="text-sm font-medium text-foreground">{data.company_legal_name || "—"}</p>
+              <p className="text-sm font-medium text-foreground wrap-anywhere">{data.company_legal_name || "—"}</p>
             </div>
-            <div className="space-y-1">
+            <div className="space-y-1 min-w-0">
               <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider block">Company Email</span>
-              <p className="text-sm font-medium text-foreground">{data.company_email || "—"}</p>
+              <p className="text-sm font-medium text-foreground wrap-anywhere">{data.company_email || "—"}</p>
             </div>
-            <div className="space-y-1">
+            <div className="space-y-1 min-w-0">
               <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider block">Company Contact</span>
-              <p className="text-sm font-medium text-foreground">{data.company_contact || "—"}</p>
+              <p className="text-sm font-medium text-foreground wrap-anywhere">{data.company_contact || "—"}</p>
             </div>
-            <div className="space-y-1">
+            <div className="space-y-1 min-w-0">
               <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider block">Registration Number</span>
-              <p className="text-sm font-medium text-foreground">{data.registration_no || "—"}</p>
+              <p className="text-sm font-medium text-foreground wrap-anywhere">{data.registration_no || "—"}</p>
             </div>
-            <div className="space-y-1">
+            <div className="space-y-1 min-w-0">
               <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider block">TIN</span>
-              <p className="text-sm font-medium text-foreground">{data.company_tin || "—"}</p>
+              <p className="text-sm font-medium text-foreground wrap-anywhere">{data.company_tin || "—"}</p>
             </div>
-            <div className="space-y-1">
+            <div className="space-y-1 min-w-0">
               <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider block">Company Website</span>
               {data.company_website ? (
-                <a href={formatWebsiteUrl(data.company_website)} target="_blank" rel="noopener noreferrer" className="text-sm font-semibold text-primary hover:underline hover:text-primary/80 block truncate max-w-xs">
+                <a href={formatWebsiteUrl(data.company_website)} target="_blank" rel="noopener noreferrer" className="text-sm font-semibold text-primary hover:underline hover:text-primary/80 block truncate max-w-full sm:max-w-xs">
                   {data.company_website}
                 </a>
               ) : (
                 <p className="text-sm font-medium text-foreground">—</p>
               )}
             </div>
-            <div className="space-y-1">
+            <div className="space-y-1 min-w-0">
               <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider block">Social Media Links</span>
               <div className="flex flex-wrap items-center gap-2 pt-1">
                 {data.company_facebook && (
@@ -349,10 +349,10 @@ export default function CompanyBasicInfo({
                     target="_blank"
                     rel="noopener noreferrer"
                     title={`Facebook: ${extractSocialHandle(data.company_facebook)}`}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-border/80 bg-card/60 hover:bg-primary/10 hover:border-primary/30 text-xs font-medium text-foreground transition-all"
+                    className="inline-flex max-w-full items-center gap-1.5 px-3 py-1.5 rounded-full border border-border/80 bg-card/60 hover:bg-primary/10 hover:border-primary/30 text-xs font-medium text-foreground transition-all"
                   >
                     <Facebook className="h-3.5 w-3.5 text-primary shrink-0" />
-                    <span>{extractSocialHandle(data.company_facebook)}</span>
+                    <span className="truncate">{extractSocialHandle(data.company_facebook)}</span>
                   </a>
                 )}
                 {data.company_linkedin && (
@@ -361,10 +361,10 @@ export default function CompanyBasicInfo({
                     target="_blank"
                     rel="noopener noreferrer"
                     title={`LinkedIn: ${extractSocialHandle(data.company_linkedin)}`}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-border/80 bg-card/60 hover:bg-primary/10 hover:border-primary/30 text-xs font-medium text-foreground transition-all"
+                    className="inline-flex max-w-full items-center gap-1.5 px-3 py-1.5 rounded-full border border-border/80 bg-card/60 hover:bg-primary/10 hover:border-primary/30 text-xs font-medium text-foreground transition-all"
                   >
                     <Linkedin className="h-3.5 w-3.5 text-primary shrink-0" />
-                    <span>{extractSocialHandle(data.company_linkedin)}</span>
+                    <span className="truncate">{extractSocialHandle(data.company_linkedin)}</span>
                   </a>
                 )}
                 {data.company_instagram && (
@@ -373,10 +373,10 @@ export default function CompanyBasicInfo({
                     target="_blank"
                     rel="noopener noreferrer"
                     title={`Instagram: ${extractSocialHandle(data.company_instagram)}`}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-border/80 bg-card/60 hover:bg-primary/10 hover:border-primary/30 text-xs font-medium text-foreground transition-all"
+                    className="inline-flex max-w-full items-center gap-1.5 px-3 py-1.5 rounded-full border border-border/80 bg-card/60 hover:bg-primary/10 hover:border-primary/30 text-xs font-medium text-foreground transition-all"
                   >
                     <Instagram className="h-3.5 w-3.5 text-primary shrink-0" />
-                    <span>{extractSocialHandle(data.company_instagram)}</span>
+                    <span className="truncate">{extractSocialHandle(data.company_instagram)}</span>
                   </a>
                 )}
                 {data.company_x && (
@@ -385,10 +385,10 @@ export default function CompanyBasicInfo({
                     target="_blank"
                     rel="noopener noreferrer"
                     title={`𝕏: ${extractSocialHandle(data.company_x)}`}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-border/80 bg-card/60 hover:bg-primary/10 hover:border-primary/30 text-xs font-medium text-foreground transition-all"
+                    className="inline-flex max-w-full items-center gap-1.5 px-3 py-1.5 rounded-full border border-border/80 bg-card/60 hover:bg-primary/10 hover:border-primary/30 text-xs font-medium text-foreground transition-all"
                   >
                     <span className="text-xs font-bold text-primary shrink-0">𝕏</span>
-                    <span>{extractSocialHandle(data.company_x)}</span>
+                    <span className="truncate">{extractSocialHandle(data.company_x)}</span>
                   </a>
                 )}
                 {data.company_youtube && (
@@ -397,10 +397,10 @@ export default function CompanyBasicInfo({
                     target="_blank"
                     rel="noopener noreferrer"
                     title={`YouTube: ${extractSocialHandle(data.company_youtube)}`}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-border/80 bg-card/60 hover:bg-primary/10 hover:border-primary/30 text-xs font-medium text-foreground transition-all"
+                    className="inline-flex max-w-full items-center gap-1.5 px-3 py-1.5 rounded-full border border-border/80 bg-card/60 hover:bg-primary/10 hover:border-primary/30 text-xs font-medium text-foreground transition-all"
                   >
                     <Youtube className="h-3.5 w-3.5 text-rose-500 shrink-0" />
-                    <span>{extractSocialHandle(data.company_youtube)}</span>
+                    <span className="truncate">{extractSocialHandle(data.company_youtube)}</span>
                   </a>
                 )}
                 {!data.company_facebook &&
@@ -417,21 +417,21 @@ export default function CompanyBasicInfo({
 
         <div className="pt-4 border-t border-border/60 space-y-2">
           <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider block">Company Description</span>
-          <p className="text-sm text-foreground/90 leading-relaxed whitespace-pre-wrap">{data.company_description || "No description provided."}</p>
+          <p className="text-sm text-foreground/90 leading-relaxed whitespace-pre-wrap wrap-anywhere">{data.company_description || "No description provided."}</p>
         </div>
 
         {(data.company_mission || data.company_vision) && (
           <div className="pt-4 border-t border-border/60 grid grid-cols-1 md:grid-cols-2 gap-4">
             {data.company_mission && (
-              <div className="space-y-1">
+              <div className="space-y-1 min-w-0">
                 <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider block">Mission</span>
-                <p className="text-sm text-foreground/90 leading-relaxed">{data.company_mission}</p>
+                <p className="text-sm text-foreground/90 leading-relaxed wrap-anywhere">{data.company_mission}</p>
               </div>
             )}
             {data.company_vision && (
-              <div className="space-y-1">
+              <div className="space-y-1 min-w-0">
                 <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider block">Vision</span>
-                <p className="text-sm text-foreground/90 leading-relaxed">{data.company_vision}</p>
+                <p className="text-sm text-foreground/90 leading-relaxed wrap-anywhere">{data.company_vision}</p>
               </div>
             )}
           </div>
@@ -440,14 +440,14 @@ export default function CompanyBasicInfo({
         {data.company_culture && (
           <div className="pt-4 border-t border-border/60 space-y-1">
             <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider block">Company Culture</span>
-            <p className="text-sm text-foreground/90 leading-relaxed whitespace-pre-wrap">{data.company_culture}</p>
+            <p className="text-sm text-foreground/90 leading-relaxed whitespace-pre-wrap wrap-anywhere">{data.company_culture}</p>
           </div>
         )}
 
         {data.company_benefits && (
           <div className="pt-4 border-t border-border/60 space-y-1">
             <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider block">Perks & Benefits</span>
-            <p className="text-sm text-foreground/90 leading-relaxed whitespace-pre-wrap">{data.company_benefits}</p>
+            <p className="text-sm text-foreground/90 leading-relaxed whitespace-pre-wrap wrap-anywhere">{data.company_benefits}</p>
           </div>
         )}
       </div>
@@ -467,7 +467,7 @@ export default function CompanyBasicInfo({
           {/* Cover image editor */}
           <div 
             onClick={() => coverInputRef.current?.click()}
-            className="group w-full aspect-[3/1] bg-linear-to-r from-emerald-500/10 to-teal-500/10 relative rounded-lg overflow-hidden border border-zinc-200 dark:border-zinc-800 cursor-pointer transition-all hover:brightness-95"
+            className="group w-full min-h-[140px] sm:min-h-0 sm:aspect-[3/1] bg-linear-to-r from-emerald-500/10 to-teal-500/10 relative rounded-lg overflow-hidden border border-zinc-200 dark:border-zinc-800 cursor-pointer transition-all hover:brightness-95"
           >
             {data.company_cover ? (
               <img
@@ -482,8 +482,8 @@ export default function CompanyBasicInfo({
               </div>
             )}
             
-            {/* Hover overlay for cover */}
-            <div className="absolute inset-0 bg-white/40 dark:bg-black/40 opacity-0 group-hover:opacity-100 max-md:opacity-100 transition-opacity flex items-center justify-center">
+            {/* Hover overlay for cover — positioned top-right on mobile so it never collides with logo */}
+            <div className="absolute inset-0 md:bg-white/40 md:dark:bg-black/40 opacity-0 group-hover:opacity-100 max-md:opacity-100 transition-opacity flex max-md:items-start max-md:justify-end max-md:p-3 md:items-center md:justify-center">
               <div className="bg-white/95 dark:bg-zinc-900/95 text-zinc-800 dark:text-zinc-200 px-3 py-1.5 rounded-lg text-xs font-semibold shadow-md flex items-center gap-1.5">
                 {uploadingCover ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Upload className="h-3.5 w-3.5" />}
                 Change Cover Photo
@@ -502,7 +502,7 @@ export default function CompanyBasicInfo({
           {/* Logo overlay editor */}
           <div 
             onClick={() => logoInputRef.current?.click()}
-            className="group absolute -bottom-4 left-6 h-24 w-24 rounded-xl border-2 border-white dark:border-zinc-950 bg-white dark:bg-zinc-900 shadow-md overflow-hidden flex items-center justify-center cursor-pointer z-10 transition-transform hover:scale-102"
+            className="group absolute -bottom-4 left-4 sm:left-6 h-20 w-20 sm:h-24 sm:w-24 rounded-xl border-2 border-white dark:border-zinc-950 bg-white dark:bg-zinc-900 shadow-md overflow-hidden flex items-center justify-center cursor-pointer z-10 transition-transform hover:scale-102"
           >
             {data.company_logo ? (
               <img
@@ -732,7 +732,7 @@ export default function CompanyBasicInfo({
 
       {/* Company Description */}
       <div className="space-y-1.5">
-        <div className="flex items-center justify-between h-7">
+        <div className="flex flex-wrap items-center justify-between gap-1 min-h-7">
           <Label htmlFor="cp-company-description" className="text-sm md:text-xs font-medium text-zinc-600 dark:text-zinc-400">
             Company Description <span className="text-destructive">*</span>
           </Label>
@@ -769,7 +769,7 @@ export default function CompanyBasicInfo({
       {/* Mission & Vision (AI Trigger explicitly removed per requirements) */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div className="space-y-1.5">
-          <div className="flex items-center justify-between h-7">
+          <div className="flex flex-wrap items-center justify-between gap-1 min-h-7">
             <Label htmlFor="cp-company-mission" className="text-sm md:text-xs font-medium text-zinc-600 dark:text-zinc-400">
               Mission Statement
             </Label>
@@ -796,7 +796,7 @@ export default function CompanyBasicInfo({
         </div>
 
         <div className="space-y-1.5">
-          <div className="flex items-center justify-between h-7">
+          <div className="flex flex-wrap items-center justify-between gap-1 min-h-7">
             <Label htmlFor="cp-company-vision" className="text-sm md:text-xs font-medium text-zinc-600 dark:text-zinc-400">
               Vision Statement
             </Label>
@@ -825,7 +825,7 @@ export default function CompanyBasicInfo({
 
       {/* Culture & Values */}
       <div className="space-y-1.5">
-        <div className="flex items-center justify-between h-7">
+        <div className="flex flex-wrap items-center justify-between gap-1 min-h-7">
           <Label htmlFor="cp-company-culture" className="text-sm md:text-xs font-medium text-zinc-600 dark:text-zinc-400">
             Company Culture & Environment
           </Label>
@@ -861,7 +861,7 @@ export default function CompanyBasicInfo({
 
       {/* Perks & Benefits */}
       <div className="space-y-1.5">
-        <div className="flex items-center justify-between h-7">
+        <div className="flex flex-wrap items-center justify-between gap-1 min-h-7">
           <Label htmlFor="cp-company-benefits" className="text-sm md:text-xs font-medium text-zinc-600 dark:text-zinc-400">
             Perks & Benefits
           </Label>

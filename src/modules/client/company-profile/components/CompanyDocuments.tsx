@@ -650,10 +650,10 @@ export default function CompanyDocuments({
           }`}
       >
         {/* Row 1: Header - Title/Desc and Action */}
-        <div className="flex items-center justify-between gap-3">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="space-y-0.5 min-w-0">
             <h4 className="text-sm font-semibold text-foreground flex items-center gap-2">
-              <FileText className="h-4 w-4 text-primary" />
+              <FileText className="h-4 w-4 shrink-0 text-primary" />
               Other Supporting Documents
             </h4>
             <p className="text-xs text-muted-foreground">
@@ -663,7 +663,7 @@ export default function CompanyDocuments({
             </p>
           </div>
 
-          <div>
+          <div className="shrink-0">
             <Button
               type="button"
               variant="outline"
@@ -729,7 +729,7 @@ export default function CompanyDocuments({
                     animate={{ opacity: 1, y: 0 }}
                     exit={{ opacity: 0, scale: 0.96 }}
                     transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
-                    className="flex items-center justify-between gap-3 p-2.5 rounded-xl bg-muted/40 border border-border text-xs"
+                    className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3 p-2.5 rounded-xl bg-muted/40 border border-border text-xs"
                   >
                     <div className="flex items-center gap-3 min-w-0">
                       {/* Thumbnail Preview */}
@@ -758,19 +758,19 @@ export default function CompanyDocuments({
                         )}
                       </button>
 
-                      <div className="min-w-0">
-                        <div className="flex items-center gap-1.5">
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center gap-1.5 min-w-0">
                           <CheckCircle2 className="h-3.5 w-3.5 text-primary shrink-0" />
                           <button
                             type="button"
                             onClick={() => setPreviewDoc(doc)}
-                            className="font-semibold text-foreground hover:underline hover:text-primary truncate block text-left text-xs max-w-[160px] sm:max-w-xs"
+                            className="font-semibold text-foreground hover:underline hover:text-primary truncate block text-left text-xs min-w-0 max-w-full sm:max-w-xs"
                             title={doc.name}
                           >
                             {doc.name}
                           </button>
                         </div>
-                        <span className="text-[11px] text-muted-foreground">
+                        <span className="text-[11px] text-muted-foreground block truncate">
                           {formatFileSize(doc.size)}
                           {doc.uploaded_at
                             ? ` · Uploaded ${formatDate(doc.uploaded_at)}`
@@ -779,7 +779,7 @@ export default function CompanyDocuments({
                       </div>
                     </div>
 
-                    <div className="flex items-center gap-1 shrink-0">
+                    <div className="flex flex-wrap items-center justify-end gap-1 shrink-0">
                       <Button
                         type="button"
                         variant="ghost"

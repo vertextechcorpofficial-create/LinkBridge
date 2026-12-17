@@ -177,12 +177,12 @@ export default function CompanyStatus({ status, remarks, publicRejectionReason }
       transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
       className={`relative overflow-hidden rounded-2xl border p-5 space-y-3 ${cfg.container}`}
     >
-      <div className="flex items-center justify-between gap-3">
-        <div className="flex items-center gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-3">
+        <div className="flex items-center gap-3 min-w-0">
           <div className={`p-2 rounded-xl border shrink-0 ${cfg.iconWrapper}`}>
             <Icon className="h-5 w-5" />
           </div>
-          <h3 className={`font-bold text-sm ${cfg.titleClass}`}>{cfg.title}</h3>
+          <h3 className={`font-bold text-sm wrap-anywhere ${cfg.titleClass}`}>{cfg.title}</h3>
         </div>
         <Badge className={`w-fit shrink-0 py-1 px-3 text-xs font-semibold rounded-full shadow-2xs border ${cfg.badge}`}>
           {cfg.label}
@@ -216,7 +216,7 @@ export default function CompanyStatus({ status, remarks, publicRejectionReason }
                       <span className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground block">
                         Subject / Reason
                       </span>
-                      <p className="text-xs font-semibold text-foreground">
+                      <p className="text-xs font-semibold text-foreground wrap-anywhere">
                         {subject}
                       </p>
                     </div>
@@ -225,7 +225,7 @@ export default function CompanyStatus({ status, remarks, publicRejectionReason }
                       <span className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground block">
                         Reviewer Note & Instructions
                       </span>
-                      <p className="text-xs text-foreground/90 leading-relaxed whitespace-pre-wrap font-medium">
+                      <p className="text-xs text-foreground/90 leading-relaxed whitespace-pre-wrap wrap-anywhere font-medium">
                         {note}
                       </p>
                     </div>
@@ -234,7 +234,7 @@ export default function CompanyStatus({ status, remarks, publicRejectionReason }
               }
 
               return (
-                <p className="text-xs text-foreground/90 leading-relaxed whitespace-pre-wrap font-medium">
+                <p className="text-xs text-foreground/90 leading-relaxed whitespace-pre-wrap wrap-anywhere font-medium">
                   {note || subject || feedback}
                 </p>
               );

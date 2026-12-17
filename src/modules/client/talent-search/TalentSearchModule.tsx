@@ -5,7 +5,7 @@
 import React, { useState, useCallback, useEffect, useRef } from "react";
 import {
   Search, Users, Bookmark,
-  SlidersHorizontal, X, ArrowUpDown, AlertTriangle, Loader2,
+  SlidersHorizontal, ArrowUpDown, AlertTriangle, Loader2,
   Sparkles, MapPin, Briefcase, Laptop,
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
@@ -233,14 +233,14 @@ export default function TalentSearchModule({ initialQuery = "" }: { initialQuery
         className="space-y-4 md:space-y-6"
       >
         {/* ── Header ──────────────────────────────── */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-gradient-to-br from-card via-card/90 to-muted/40 p-6 sm:p-8 rounded-3xl border border-border shadow-sm relative overflow-hidden">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-gradient-to-br from-card via-card/90 to-muted/40 p-4 sm:p-8 rounded-3xl border border-border shadow-sm relative overflow-hidden">
           <div className="absolute right-0 top-0 h-48 w-48 bg-primary/10 rounded-full blur-3xl pointer-events-none" />
           <div className="absolute -left-8 bottom-0 h-32 w-32 bg-primary/5 rounded-full blur-2xl pointer-events-none" />
-          <div className="flex items-center gap-4 relative z-10">
-            <div className="p-3 bg-primary/10 text-primary backdrop-blur rounded-2xl border border-primary/20">
+          <div className="flex items-center gap-4 relative z-10 min-w-0">
+            <div className="p-3 bg-primary/10 text-primary backdrop-blur rounded-2xl border border-primary/20 shrink-0">
               <Search className="h-7 w-7" />
             </div>
-            <div>
+            <div className="min-w-0">
               <h1 className="text-2xl md:text-3xl font-bold tracking-tight text-foreground">Talent Search</h1>
               <p className="text-sm text-muted-foreground mt-0.5">
                 Discover and connect with professionals, freelancers &amp; students
@@ -330,14 +330,6 @@ export default function TalentSearchModule({ initialQuery = "" }: { initialQuery
                         transition={{ duration: 0.2 }}
                         className="lg:hidden border-t border-border pt-3 relative overflow-hidden"
                       >
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          className="absolute top-3 right-0 h-7 w-7 max-md:size-10 p-0 rounded-full"
-                          onClick={() => setMobileFiltersOpen(false)}
-                        >
-                          <X className="h-3.5 w-3.5" />
-                        </Button>
                         <TalentFiltersPanel
                           filters={filters}
                           onFilterChange={updateFilter}
@@ -349,6 +341,7 @@ export default function TalentSearchModule({ initialQuery = "" }: { initialQuery
                             clearFilters();
                             setMobileFiltersOpen(false);
                           }}
+                          onClose={() => setMobileFiltersOpen(false)}
                         />
                       </motion.div>
                     )}

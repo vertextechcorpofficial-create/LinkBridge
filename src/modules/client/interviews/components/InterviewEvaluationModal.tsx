@@ -132,10 +132,10 @@ export default function InterviewEvaluationModal({
 
   return (
     <Dialog open={open} onOpenChange={onClose}>
-      <DialogContent className="sm:max-w-xl md:max-w-2xl max-h-[90vh] overflow-y-auto max-md:max-w-[calc(100vw-2rem)] max-md:max-h-[90dvh] max-md:overflow-y-auto">
+      <DialogContent className="sm:max-w-xl md:max-w-2xl max-h-[90vh] overflow-y-auto max-md:max-w-[calc(100vw-1rem)] max-md:max-h-[90dvh] max-md:overflow-y-auto">
         <DialogHeader>
-          <DialogTitle className="text-sm font-bold flex items-center gap-2">
-            <Award className="h-4 w-4 text-emerald-500" />
+          <DialogTitle className="text-sm font-bold flex items-center gap-2 pr-8 wrap-anywhere">
+            <Award className="h-4 w-4 text-emerald-500 shrink-0" />
             Candidate Interview Evaluation & Attendance
           </DialogTitle>
         </DialogHeader>
@@ -172,19 +172,19 @@ export default function InterviewEvaluationModal({
 
           {/* Active Candidate Info Header */}
           {activeApp && (
-            <div className="p-3 bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl flex items-center justify-between gap-4">
-              <div>
-                <p className="text-sm font-bold text-zinc-900 dark:text-zinc-100 flex items-center gap-1.5">
-                  <User className="h-3.5 w-3.5 text-indigo-500" />
-                  {activeApp.applicant_name}
+            <div className="p-3 bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl flex flex-wrap items-center justify-between gap-2 sm:gap-4">
+              <div className="min-w-0 flex-1">
+                <p className="text-sm font-bold text-zinc-900 dark:text-zinc-100 flex items-center gap-1.5 wrap-anywhere">
+                  <User className="h-3.5 w-3.5 text-indigo-500 shrink-0" />
+                  <span>{activeApp.applicant_name}</span>
                 </p>
-                <p className="text-sm md:text-xs text-zinc-500 mt-0.5">
+                <p className="text-sm md:text-xs text-zinc-500 mt-0.5 wrap-anywhere">
                   Role: <span className="font-medium text-zinc-700 dark:text-zinc-300">{activeApp.job_title}</span>
                 </p>
               </div>
 
               {activeApp.stage_name && (
-                <div className="flex flex-col items-end gap-1">
+                <div className="flex flex-col items-start sm:items-end gap-1 shrink-0">
                   <span className="text-[10px] text-zinc-400 font-semibold uppercase tracking-wider">Current Stage</span>
                   <Badge
                     variant="outline"

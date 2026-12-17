@@ -135,7 +135,7 @@ function ReorderableStageItem({
               type="button"
               disabled={isMoveUpDisabled}
               onClick={onMoveUp}
-              className="p-1 rounded text-muted-foreground hover:text-foreground hover:bg-muted disabled:opacity-30 disabled:pointer-events-none transition-colors"
+              className="p-1 max-md:min-h-9 max-md:min-w-9 inline-flex items-center justify-center rounded text-muted-foreground hover:text-foreground hover:bg-muted disabled:opacity-30 disabled:pointer-events-none transition-colors"
               title={isMoveUpDisabled ? "Cannot move above initial application stage" : "Move Up"}
             >
               <ArrowUp className="h-3 w-3" />
@@ -147,7 +147,7 @@ function ReorderableStageItem({
               type="button"
               disabled={isMoveDownDisabled}
               onClick={onMoveDown}
-              className="p-1 rounded text-muted-foreground hover:text-foreground hover:bg-muted disabled:opacity-30 disabled:pointer-events-none transition-colors"
+              className="p-1 max-md:min-h-9 max-md:min-w-9 inline-flex items-center justify-center rounded text-muted-foreground hover:text-foreground hover:bg-muted disabled:opacity-30 disabled:pointer-events-none transition-colors"
               title={
                 isMoveDownDisabled
                   ? stage.stage_type === "APPLIED"
@@ -172,10 +172,10 @@ function ReorderableStageItem({
         <div className="min-w-0 space-y-1">
           <div className="flex items-center gap-2 flex-wrap">
             <div
-              className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold border ${palette.badge}`}
+              className={`inline-flex max-w-full items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold border ${palette.badge}`}
             >
-              <span className={`h-2 w-2 rounded-full ${palette.dot}`} />
-              <span>{stage.stage_name}</span>
+              <span className={`h-2 w-2 shrink-0 rounded-full ${palette.dot}`} />
+              <span className="wrap-anywhere">{stage.stage_name}</span>
             </div>
 
             {/* Canonical Badge */}
@@ -257,14 +257,14 @@ function ReorderableStageItem({
       </div>
 
       {/* Action Buttons */}
-      <div className="flex items-center gap-1.5 shrink-0 self-end md:self-center">
+      <div className="flex flex-wrap items-center gap-1.5 shrink-0 self-end md:self-center">
         {!stage.is_terminal && (
           <Button
             type="button"
             variant="outline"
             size="sm"
             onClick={onOpenTransitions}
-            className="h-7 text-xs gap-1 rounded-lg"
+            className="h-7 max-md:min-h-9 text-xs gap-1 rounded-lg"
             title="Configure valid transitions from this stage"
           >
             <GitFork className="h-3.5 w-3.5 text-primary" />
@@ -277,7 +277,7 @@ function ReorderableStageItem({
           variant="ghost"
           size="sm"
           onClick={onOpenEditStage}
-          className="h-7 w-7 p-0 rounded-lg text-muted-foreground hover:text-foreground"
+          className="h-7 w-7 max-md:min-h-9 max-md:min-w-9 p-0 rounded-lg text-muted-foreground hover:text-foreground"
           title="Edit stage name and appearance"
         >
           <Edit2 className="h-3.5 w-3.5" />
@@ -290,7 +290,7 @@ function ReorderableStageItem({
             size="sm"
             disabled={deletingStageId !== null}
             onClick={onDeleteStage}
-            className="h-7 w-7 p-0 rounded-lg text-destructive hover:bg-destructive/10"
+            className="h-7 w-7 max-md:min-h-9 max-md:min-w-9 p-0 rounded-lg text-destructive hover:bg-destructive/10"
             title="Delete stage"
           >
             <Trash2 className="h-3.5 w-3.5" />
@@ -546,11 +546,11 @@ export default function PipelineSettingsTab({ isStandalonePage = true }: Pipelin
       <div className="space-y-6 animate-pulse">
         {/* Page Header Skeleton */}
         <div className="flex flex-wrap items-start justify-between gap-4">
-          <div className="space-y-2">
-            <div className="h-8 w-64 rounded-xl bg-muted/70" />
-            <div className="h-4 w-80 sm:w-96 rounded-lg bg-muted/40" />
+          <div className="space-y-2 w-full sm:w-auto min-w-0">
+            <div className="h-8 w-56 sm:w-64 max-w-full rounded-xl bg-muted/70" />
+            <div className="h-4 w-full sm:w-80 md:w-96 rounded-lg bg-muted/40" />
           </div>
-          <div className="flex items-center gap-2.5">
+          <div className="flex flex-wrap items-center gap-2.5">
             <div className="h-9 w-36 rounded-xl bg-muted/60" />
             <div className="h-9 w-28 rounded-full bg-muted/60" />
           </div>
@@ -560,13 +560,13 @@ export default function PipelineSettingsTab({ isStandalonePage = true }: Pipelin
         <Card className="overflow-hidden rounded-2xl border border-primary/10 bg-card/80 backdrop-blur-xl shadow-sm">
           <CardContent className="p-0">
             {/* Template Summary Bar Skeleton */}
-            <div className="h-16 border-b border-primary/10 bg-muted/20 p-4 sm:px-6 flex items-center justify-between">
-              <div className="flex items-center gap-3">
-                <div className="h-5 w-40 rounded-lg bg-muted/60" />
+            <div className="min-h-16 border-b border-primary/10 bg-muted/20 p-4 sm:px-6 flex flex-wrap items-center justify-between gap-3">
+              <div className="flex flex-wrap items-center gap-2 sm:gap-3 min-w-0">
+                <div className="h-5 w-36 sm:w-40 rounded-lg bg-muted/60" />
                 <div className="h-5 w-24 rounded-full bg-muted/40" />
                 <div className="h-4 w-28 rounded-lg bg-muted/40" />
               </div>
-              <div className="h-8 w-28 rounded-full bg-muted/50" />
+              <div className="h-8 w-28 rounded-full bg-muted/50 shrink-0" />
             </div>
 
             {/* Stages List Skeletons */}
@@ -574,19 +574,19 @@ export default function PipelineSettingsTab({ isStandalonePage = true }: Pipelin
               {[1, 2, 3, 4, 5].map((i) => (
                 <div
                   key={i}
-                  className="h-24 rounded-xl border border-border/80 bg-card p-4 sm:p-5 flex flex-col md:flex-row md:items-center justify-between gap-4"
+                  className="min-h-24 rounded-xl border border-border/80 bg-card p-4 sm:p-5 flex flex-col md:flex-row md:items-center justify-between gap-4"
                 >
-                  <div className="flex items-center gap-3.5">
+                  <div className="flex items-center gap-3.5 min-w-0 flex-1">
                     <div className="h-9 w-9 rounded-xl bg-muted/60 shrink-0" />
-                    <div className="space-y-2">
-                      <div className="flex items-center gap-2">
-                        <div className="h-6 w-48 rounded-full bg-muted/70" />
+                    <div className="space-y-2 min-w-0 flex-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <div className="h-6 w-40 sm:w-48 max-w-full rounded-full bg-muted/70" />
                         <div className="h-5 w-16 rounded-full bg-muted/40" />
                       </div>
-                      <div className="h-3.5 w-72 rounded-md bg-muted/40" />
+                      <div className="h-3.5 w-full sm:w-72 rounded-md bg-muted/40" />
                     </div>
                   </div>
-                  <div className="flex items-center gap-2 self-end md:self-center">
+                  <div className="flex items-center gap-2 self-end md:self-center shrink-0">
                     <div className="h-8 w-24 rounded-xl bg-muted/60" />
                     <div className="h-8 w-8 rounded-xl bg-muted/50" />
                     <div className="h-8 w-8 rounded-xl bg-muted/40" />
@@ -669,16 +669,16 @@ export default function PipelineSettingsTab({ isStandalonePage = true }: Pipelin
             </p>
           </div>
 
-          <div className="flex items-center gap-2 shrink-0 flex-wrap">
+          <div className="flex items-center gap-2 shrink-0 flex-wrap w-full sm:w-auto">
             {pipelines.length > 1 && (
-              <div className="flex items-center gap-1.5">
-                <span className="text-xs font-medium text-muted-foreground">Template:</span>
+              <div className="flex flex-wrap sm:flex-nowrap items-center gap-1.5 w-full sm:w-auto">
+                <span className="text-xs font-medium text-muted-foreground shrink-0">Template:</span>
                 <SearchableSelect
                   options={pipelineOptions}
                   value={selectedPipelineId ? String(selectedPipelineId) : undefined}
                   onValueChange={(val) => setSelectedPipelineId(Number(val))}
                   placeholder="Template"
-                  className="h-8 text-xs w-72"
+                  className="h-8 max-md:min-h-9 text-xs w-full sm:w-72"
                 />
               </div>
             )}
@@ -688,7 +688,7 @@ export default function PipelineSettingsTab({ isStandalonePage = true }: Pipelin
               variant="outline"
               size="sm"
               onClick={() => setNewPipelineModalOpen(true)}
-              className="h-8 text-xs gap-1.5 rounded-lg"
+              className="h-8 max-md:min-h-9 text-xs gap-1.5 rounded-lg"
             >
               <Layers className="h-3.5 w-3.5" />
               New Template
@@ -698,7 +698,7 @@ export default function PipelineSettingsTab({ isStandalonePage = true }: Pipelin
               type="button"
               size="sm"
               onClick={handleOpenAddStage}
-              className="h-8 text-xs gap-1.5 rounded-lg"
+              className="h-8 max-md:min-h-9 text-xs gap-1.5 rounded-lg"
             >
               <Plus className="h-3.5 w-3.5" />
               Add Stage
@@ -739,14 +739,14 @@ export default function PipelineSettingsTab({ isStandalonePage = true }: Pipelin
               </div>
 
               {!Boolean(selectedPipeline.is_default) && (
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
                   <Button
                     type="button"
                     variant="outline"
                     size="sm"
                     disabled={saving || deletingPipeline}
                     onClick={() => setDefaultPipeline(selectedPipeline.id)}
-                    className="h-8 text-xs gap-1.5 rounded-full border-primary/20 hover:bg-primary/10 hover:text-primary transition-colors"
+                    className="h-8 max-md:min-h-9 text-xs gap-1.5 rounded-full border-primary/20 hover:bg-primary/10 hover:text-primary transition-colors"
                     title="Make this template the default for all future jobs"
                   >
                     <Star className="h-3.5 w-3.5 text-primary" />
@@ -757,7 +757,7 @@ export default function PipelineSettingsTab({ isStandalonePage = true }: Pipelin
                     type="button"
                     size="sm"
                     onClick={handleOpenAddStage}
-                    className="h-9 text-xs px-4 gap-1.5 rounded-full font-semibold bg-gradient-to-r from-primary to-info hover:brightness-110 shadow-sm shadow-primary/25 text-primary-foreground"
+                    className="h-9 max-md:min-h-9 text-xs px-4 gap-1.5 rounded-full font-semibold bg-gradient-to-r from-primary to-info hover:brightness-110 shadow-sm shadow-primary/25 text-primary-foreground"
                   >
                     <Plus className="h-3.5 w-3.5" />
                     <span>Add Stage</span>
@@ -873,7 +873,7 @@ export default function PipelineSettingsTab({ isStandalonePage = true }: Pipelin
                 value={newPipelineName}
                 onChange={(e) => setNewPipelineName(e.target.value)}
                 placeholder="e.g., Engineering Pipeline, Executive Hiring"
-                className="h-9 text-xs"
+                className="h-9 text-xs max-md:text-base max-md:min-h-10"
                 required
               />
             </div>

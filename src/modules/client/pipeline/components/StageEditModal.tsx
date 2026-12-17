@@ -119,7 +119,7 @@ export default function StageEditModal({
 
   return (
     <Dialog open={open} onOpenChange={onClose}>
-      <DialogContent className="max-w-md max-md:max-w-[calc(100vw-2rem)]">
+      <DialogContent className="max-w-md max-md:max-w-[calc(100vw-2rem)] max-h-[90dvh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="text-base font-semibold">
             {isEditing ? "Edit Pipeline Stage" : "Add New Pipeline Stage"}
@@ -146,7 +146,7 @@ export default function StageEditModal({
               value={stageName}
               onChange={(e) => setStageName(e.target.value)}
               placeholder="e.g., Technical Assessment, Coding Challenge"
-              className="h-9 text-xs"
+              className="h-9 text-xs max-md:text-base max-md:min-h-10"
               maxLength={100}
               required
             />
@@ -157,7 +157,7 @@ export default function StageEditModal({
 
           {/* Canonical Semantic Category */}
           <div className="space-y-1.5">
-            <div className="flex items-center justify-between">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <Label className="text-xs font-medium">
                 Canonical Category (Semantic Type) <span className="text-rose-500">*</span>
               </Label>
@@ -176,7 +176,7 @@ export default function StageEditModal({
               value={stageType}
               onValueChange={(val) => handleStageTypeChange(val as CanonicalStageType)}
               disabled={isSystemStage}
-              className="h-9 text-xs"
+              className="h-9 text-xs max-md:text-base max-md:min-h-10"
             />
 
  
@@ -216,7 +216,7 @@ export default function StageEditModal({
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               placeholder="e.g., In this stage candidates complete a 45-minute coding exercise..."
-              className="text-xs resize-none"
+              className="text-xs resize-none max-md:text-base"
               maxLength={500}
               rows={2}
             />

@@ -174,7 +174,7 @@ export default function TalentSearchBar({
     <div className="flex flex-col gap-3">
       {/* Primary search */}
       <div className="relative flex-1 flex gap-2 max-md:flex-wrap">
-        <div className="relative flex-1 min-w-0">
+        <div className="relative flex-1 min-w-0 max-md:basis-full">
           <motion.span
             aria-hidden
             initial={false}

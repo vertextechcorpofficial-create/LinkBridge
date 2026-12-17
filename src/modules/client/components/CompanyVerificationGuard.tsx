@@ -133,8 +133,8 @@ export default function CompanyVerificationGuard({
   // Error State: Temporary failure during verification check
   if (errorMessage && verificationStatus !== "VERIFIED") {
     return (
-      <div className="max-w-md mx-auto py-16 px-4" role="alert">
-        <Card className="border border-destructive/20 bg-card/80 backdrop-blur-xl shadow-lg rounded-2xl p-6 text-center space-y-4">
+      <div className="max-w-md mx-auto py-10 sm:py-16 px-4 max-md:px-0" role="alert">
+        <Card className="border border-destructive/20 bg-card/80 backdrop-blur-xl shadow-lg rounded-2xl p-6 max-md:p-4 text-center space-y-4">
           <CardContent className="p-0 flex flex-col items-center space-y-4">
             <div className="w-12 h-12 rounded-full bg-destructive/10 text-destructive flex items-center justify-center border border-destructive/20">
               <AlertCircle className="h-6 w-6" />
@@ -179,7 +179,7 @@ export default function CompanyVerificationGuard({
         : `You must complete your company profile and submit it for admin verification before accessing ${moduleName}.`;
 
     return (
-      <div className="max-w-4xl mx-auto py-8 px-4 sm:px-6 client-page-transition">
+      <div className="max-w-4xl mx-auto py-6 sm:py-8 px-4 max-md:px-0 sm:px-6 client-page-transition">
         <style>{`
           @keyframes page-entry {
             from { opacity: 0; transform: translateY(8px); }
@@ -190,7 +190,7 @@ export default function CompanyVerificationGuard({
           }
         `}</style>
 
-        <Card className="border-2 border-warning/30 bg-gradient-to-b from-warning/10 via-card to-card shadow-xl rounded-3xl overflow-hidden p-6 sm:p-10">
+        <Card className="border-2 border-warning/30 bg-gradient-to-b from-warning/10 via-card to-card shadow-xl rounded-3xl overflow-hidden p-6 max-md:p-4 sm:p-10">
           <CardContent className="p-0 flex flex-col items-center text-center space-y-6">
             <div className="relative">
               <div className="w-20 h-20 rounded-full bg-warning/15 flex items-center justify-center border border-warning/30">

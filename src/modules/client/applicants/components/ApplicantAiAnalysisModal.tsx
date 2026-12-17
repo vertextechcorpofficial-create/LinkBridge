@@ -192,18 +192,18 @@ export function ApplicantAiAnalysisModal({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent showCloseButton={false} className="w-[95vw] !max-w-[1300px] h-[90vh] flex flex-col p-0 overflow-hidden border-border bg-background shadow-2xl max-md:max-w-[calc(100vw-2rem)] max-md:h-[90dvh] max-md:max-h-[90dvh] wrap-anywhere">
+      <DialogContent showCloseButton={false} className="w-[calc(100vw-1rem)] sm:w-[95vw] sm:!max-w-[1300px] h-[90dvh] sm:h-[90vh] max-h-[92dvh] flex flex-col p-0 overflow-hidden border-border bg-background shadow-2xl wrap-anywhere">
         {/* Header */}
-        <DialogHeader className="px-6 py-4 border-b border-border/70 flex flex-row items-center justify-between space-y-0 bg-muted/20 shrink-0">
-          <div className="flex items-center gap-2.5 min-w-0 flex-1 pr-4">
+        <DialogHeader className="px-4 sm:px-6 py-3.5 sm:py-4 border-b border-border/70 flex flex-row items-center justify-between space-y-0 bg-muted/20 shrink-0">
+          <div className="flex items-center gap-2.5 min-w-0 flex-1 pr-2 sm:pr-4">
             <div className="p-2 rounded-xl bg-primary/10 text-primary border border-primary/20 shrink-0">
               <BrainCircuit className="h-5 w-5" />
             </div>
             <div className="min-w-0 flex-1">
-              <DialogTitle className="text-base font-semibold flex items-center gap-2 truncate">
-                AI Candidate Evaluation
+              <DialogTitle className="text-base font-semibold flex flex-wrap items-center gap-2">
+                <span>AI Candidate Evaluation</span>
                 {analysis && !loading && (
-                  <Badge variant="outline" className={`text-xs px-2 py-0.5 font-bold ${getScoreColor(analysis.match_score)}`}>
+                  <Badge variant="outline" className={`text-xs px-2 py-0.5 font-bold shrink-0 ${getScoreColor(analysis.match_score)}`}>
                     {analysis.match_score}% Match
                   </Badge>
                 )}
@@ -216,7 +216,7 @@ export function ApplicantAiAnalysisModal({
         </DialogHeader>
 
         {/* Modal Body Content */}
-        <div className="flex-1 overflow-y-auto p-6 space-y-5">
+        <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-5">
           {loading && !analysis ? (
             <div className="h-full min-h-[350px] flex flex-col items-center justify-center py-16 text-center space-y-4">
               <div className="relative">
@@ -315,12 +315,12 @@ export function ApplicantAiAnalysisModal({
 
               {/* Alternative Company Openings Recommendation */}
               <div className="p-4 rounded-xl border border-primary/30 bg-gradient-to-br from-primary/[0.04] to-primary/[0.01] space-y-3">
-                <div className="flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-2 text-sm font-bold text-primary md:text-xs">
-                    <Briefcase className="h-4 w-4" />
-                    <span>Alternative Company Openings — Cross-Role Match</span>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2 text-sm font-bold text-primary md:text-xs min-w-0">
+                    <Briefcase className="h-4 w-4 shrink-0" />
+                    <span className="wrap-anywhere">Alternative Company Openings — Cross-Role Match</span>
                   </div>
-                  <Badge variant="outline" className="text-xs bg-primary/10 text-primary border-primary/30 font-medium md:text-[10px]">
+                  <Badge variant="outline" className="text-xs bg-primary/10 text-primary border-primary/30 font-medium md:text-[10px] shrink-0">
                     AI Opportunity Scan
                   </Badge>
                 </div>
@@ -378,7 +378,7 @@ export function ApplicantAiAnalysisModal({
         </div>
 
         {/* Footer */}
-        <div className="px-6 py-3 border-t gap-2 border-border/70 bg-muted/20 flex items-center justify-end shrink-0">
+        <div className="px-4 sm:px-6 py-3 border-t gap-2 border-border/70 bg-muted/20 flex items-center justify-end shrink-0">
           <Button
             size="sm"
             variant="outline"

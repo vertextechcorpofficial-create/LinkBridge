@@ -341,14 +341,14 @@ export default function StudentMatchTable({
       className="overflow-hidden rounded-xl border border-border bg-background shadow-sm space-y-0 min-h-[560px] flex flex-col justify-between wrap-anywhere"
     >
       {/* Table Toolbar & Segment Tabs */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-border bg-muted/20 px-4 py-2.5">
-        <div className="flex items-center gap-1 overflow-x-auto scrollbar-none [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden pb-1 sm:pb-0 bg-muted/60 p-1 rounded-xl">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-border bg-muted/20 px-3 sm:px-4 py-2.5">
+        <div className="flex items-center gap-1 overflow-x-auto pb-1 sm:pb-0 bg-muted/60 p-1 rounded-xl max-w-full">
           <Button
             type="button"
             variant="ghost"
             size="sm"
             className={cn(
-              "h-7 text-xs rounded-lg font-medium transition-all px-3",
+              "h-7 text-xs rounded-lg font-medium transition-all px-3 shrink-0",
               filterTab === "ALL"
                 ? "bg-background text-foreground shadow-xs font-semibold"
                 : "text-muted-foreground hover:text-foreground"
@@ -365,7 +365,7 @@ export default function StudentMatchTable({
             variant="ghost"
             size="sm"
             className={cn(
-              "h-7 text-xs rounded-lg font-medium transition-all px-3 gap-1.5",
+              "h-7 text-xs rounded-lg font-medium transition-all px-3 gap-1.5 shrink-0",
               filterTab === "REGISTERED"
                 ? "bg-background text-foreground shadow-xs font-semibold"
                 : "text-muted-foreground hover:text-foreground"
@@ -383,7 +383,7 @@ export default function StudentMatchTable({
             variant="ghost"
             size="sm"
             className={cn(
-              "h-7 text-xs rounded-lg font-medium transition-all px-3",
+              "h-7 text-xs rounded-lg font-medium transition-all px-3 shrink-0",
               filterTab === "UNINVITED"
                 ? "bg-background text-foreground shadow-xs font-semibold"
                 : "text-muted-foreground hover:text-foreground"
@@ -400,7 +400,7 @@ export default function StudentMatchTable({
             variant="ghost"
             size="sm"
             className={cn(
-              "h-7 text-xs rounded-lg font-medium transition-all px-3 gap-1.5",
+              "h-7 text-xs rounded-lg font-medium transition-all px-3 gap-1.5 shrink-0",
               filterTab === "INVITED"
                 ? "bg-background text-foreground shadow-xs font-semibold"
                 : "text-muted-foreground hover:text-foreground"
@@ -416,7 +416,172 @@ export default function StudentMatchTable({
         </div>
       </div>
 
-      <div className="overflow-x-auto flex-1 min-h-[420px] scrollbar-none [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
+      {/* Mobile Stacked Card View */}
+      <div className="md:hidden flex-1 divide-y divide-border">
+        {paginatedRows.length > 0 ? (
+          paginatedRows.map((row) => {
+            const isEligible = row.eligibility.eligible;
+            const canInviteRow =
+              isEligible &&
+              row.invitationStatus !== "Invited" &&
+              row.invitationStatus !== "Registered";
+
+            return (
+              <div
+                key={row.candidateId}
+                className={cn(
+                  "p-4 space-y-3 transition-colors",
+                  showScores && !isEligible && "bg-muted/10 opacity-75"
+                )}
+              >
+                <div className="flex items-start justify-between gap-3">
+                  <div className="flex items-start gap-3 min-w-0 flex-1">
+                    <div className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary/10 ring-1 ring-primary/10">
+                      <span className="text-xs font-bold text-primary">
+                        {row.studentName.charAt(0).toUpperCase()}
+                      </span>
+                      {row.isRegistered && (
+                        <span className="absolute -right-0.5 -top-0.5 flex h-3.5 w-3.5 items-center justify-center rounded-full bg-primary ring-2 ring-background">
+                          <Zap className="h-2 w-2 text-primary-foreground" />
+                        </span>
+                      )}
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <p className="font-medium leading-tight text-sm text-foreground wrap-anywhere">
+                        {row.studentName}
+                      </p>
+                      <p className="mt-0.5 text-xs text-muted-foreground wrap-anywhere">
+                        {row.email}
+                      </p>
+                      {row.studentNumber && (
+                        <p className="mt-0.5 text-[10px] text-muted-foreground/70 font-mono">
+                          ID: {row.studentNumber}
+                        </p>
+                      )}
+                    </div>
+                  </div>
+
+                  {showScores && (
+                    <div className="shrink-0 flex flex-col items-center">
+                      {isEligible ? (
+                        <>
+                          <div
+                            className={cn(
+                              "flex h-10 w-10 items-center justify-center rounded-full border-2 text-xs font-bold tabular-nums",
+                              getScoreBg(row.score),
+                              getScoreColor(row.score)
+                            )}
+                          >
+                            {row.score}
+                          </div>
+                          <span className={cn("mt-0.5 text-[10px] font-medium", getScoreColor(row.score))}>
+                            {getScoreLabel(row.score)}
+                          </span>
+                        </>
+                      ) : (
+                        <>
+                          <div className="flex h-10 w-10 items-center justify-center rounded-full border border-destructive/20 bg-destructive/5">
+                            <XCircle className="h-4 w-4 text-destructive" />
+                          </div>
+                          <span className="mt-0.5 text-[10px] font-medium text-destructive">
+                            Ineligible
+                          </span>
+                        </>
+                      )}
+                    </div>
+                  )}
+                </div>
+
+                {/* Course / Program & Meta */}
+                <div className="space-y-1.5 text-xs">
+                  <p className="font-medium text-foreground wrap-anywhere">
+                    {row.courseName ?? (
+                      <span className="font-normal italic text-muted-foreground">
+                        General Academic Curriculum
+                      </span>
+                    )}
+                  </p>
+                  <div className="flex flex-wrap items-center gap-2 text-muted-foreground">
+                    <span>{row.schoolYear || "Current Year"}</span>
+                    {row.gpa !== null && (
+                      <span className="inline-flex items-center gap-1 text-[11px] font-medium text-foreground bg-muted/60 px-1.5 py-0.5 rounded border border-border">
+                        GPA {row.gpa.toFixed(2)}
+                      </span>
+                    )}
+                  </div>
+                </div>
+
+                {/* Status / Badges */}
+                <div className="flex flex-wrap items-center gap-2">
+                  {!showScores && (
+                    row.isRegistered ? (
+                      <Badge
+                        variant="secondary"
+                        className="h-5 gap-1 rounded-md px-2 text-[10px] font-medium bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/20"
+                      >
+                        <Zap className="h-2.5 w-2.5" />
+                        Registered on VOS
+                      </Badge>
+                    ) : (
+                      <Badge
+                        variant="outline"
+                        className="h-5 gap-1 rounded-md px-2 text-[10px] font-medium text-muted-foreground"
+                      >
+                        <ShieldCheck className="h-2.5 w-2.5" />
+                        School Roster
+                      </Badge>
+                    )
+                  )}
+                  {isEligible && <InvitationBadge status={row.invitationStatus} />}
+                  {showScores && !isEligible && row.eligibility.reasons.length > 0 && (
+                    <div className="flex w-full items-start gap-2 rounded-lg border border-destructive/15 bg-destructive/5 px-2.5 py-1.5">
+                      <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-destructive" />
+                      <p className="text-[11px] leading-relaxed text-destructive wrap-anywhere">
+                        {row.eligibility.reasons[0]}
+                      </p>
+                    </div>
+                  )}
+                </div>
+
+                {/* Actions */}
+                <div className="flex flex-wrap items-center justify-end gap-2 pt-1 border-t border-border/60">
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="h-9 gap-1.5 rounded-lg px-3 text-xs text-muted-foreground hover:bg-muted hover:text-foreground"
+                    onClick={() => onViewDetails(row)}
+                  >
+                    <Eye className="h-3.5 w-3.5" />
+                    Details
+                  </Button>
+                  {canInviteRow && (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="h-9 gap-1.5 rounded-lg px-3 text-xs border-primary/20 hover:border-primary/40 hover:bg-primary/5"
+                      onClick={() => onInvite(row)}
+                    >
+                      <Send className="h-3.5 w-3.5" />
+                      Invite
+                    </Button>
+                  )}
+                </div>
+              </div>
+            );
+          })
+        ) : (
+          <div className="flex flex-col items-center justify-center gap-2 py-16 px-4 text-center text-xs text-muted-foreground">
+            <Users className="h-6 w-6 text-muted-foreground/50" />
+            <span className="font-medium text-foreground/80">No students found in this category</span>
+            <p className="text-[11px] text-muted-foreground">
+              Try switching to another filter or clearing your search.
+            </p>
+          </div>
+        )}
+      </div>
+
+      {/* Desktop Table View */}
+      <div className="hidden md:block overflow-x-auto flex-1 min-h-[420px]">
         <table className="w-full min-w-[720px] md:min-w-full text-sm table-fixed">
           <colgroup>
             <col className="w-[34%]" />
@@ -939,7 +1104,7 @@ export default function StudentMatchTable({
           )}
         </div>
 
-        <div className="flex items-center gap-3 self-end sm:self-auto">
+        <div className="flex flex-wrap items-center justify-between sm:justify-end gap-3 self-stretch sm:self-auto">
           {/* Rows per page selector */}
           <div className="flex items-center gap-1.5 text-muted-foreground text-xs">
             <span>Rows:</span>

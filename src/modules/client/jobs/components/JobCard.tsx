@@ -162,7 +162,7 @@ export default function JobCard({
 
                     {/* Title & Badges */}
                     <div className="flex flex-wrap items-center gap-2">
-                      <h3 className="font-bold text-foreground text-sm sm:text-base leading-snug tracking-tight group-hover:text-primary transition-colors duration-200">
+                      <h3 className="font-bold text-foreground text-sm sm:text-base leading-snug tracking-tight group-hover:text-primary transition-colors duration-200 wrap-anywhere">
                         {job.job_title}
                       </h3>
                       <div className="flex items-center gap-1.5 flex-wrap">

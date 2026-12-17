@@ -110,7 +110,7 @@ export function PublicFaqAccordion({
             <div
               role="tablist"
               aria-label="Filter questions by role"
-              className="inline-flex flex-wrap items-center justify-center gap-1 p-1 rounded-full bg-white/85 dark:bg-card/75 backdrop-blur-xl border border-border/80"
+              className="inline-flex flex-wrap items-center justify-center gap-1 p-1 rounded-full bg-white/95 dark:bg-card/90 border border-border/80"
             >
               {availableRoles.map((role) => {
                 const isSelected = selectedRole === role;
@@ -143,7 +143,7 @@ export function PublicFaqAccordion({
         )}
 
         <ParallaxScaleReveal>
-        <div className="bg-white/85 dark:bg-card/75 backdrop-blur-xl border border-border/80 rounded-2xl px-5 sm:px-7 py-2 shadow-[0_8px_30px_rgba(0,0,0,0.05)] dark:shadow-[0_8px_30px_rgba(0,0,0,0.3)] overflow-hidden">
+        <div className="bg-white/95 dark:bg-card/90 border border-border/80 rounded-2xl px-5 sm:px-7 py-2 shadow-[0_8px_30px_rgba(0,0,0,0.05)] dark:shadow-[0_8px_30px_rgba(0,0,0,0.3)] overflow-hidden">
           <AnimatePresence mode="wait" initial={false}>
             <motion.div
               key={selectedRole}

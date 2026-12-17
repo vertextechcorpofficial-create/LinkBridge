@@ -212,6 +212,7 @@ export function SeasonBannerCard({
         ) : (
           <Link
             href={href}
+            prefetch={false}
             className="inline-flex items-center gap-1 font-semibold underline underline-offset-4 transition-opacity hover:opacity-85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-foreground/60 rounded-sm shrink-0"
           >
             {ctaLabel}

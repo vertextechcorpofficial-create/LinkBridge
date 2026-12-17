@@ -54,7 +54,7 @@ export function HeroFloatingJobs({
         <Link
           key={job.id}
           href={`/find-jobs?open_job=${job.id}`}
-          className={`pointer-events-auto absolute w-52 rounded-2xl border border-border/80 bg-white/85 p-3.5 text-left shadow-lg backdrop-blur-xl transition-colors hover:border-primary/40 dark:bg-card/75 animate-float motion-reduce:animate-none wrap-anywhere ${SLOTS[i]}`}
+          className={`pointer-events-auto absolute w-52 rounded-2xl border border-border/80 bg-white/95 p-3.5 text-left shadow-lg transition-colors hover:border-primary/40 dark:bg-card/90 animate-float motion-reduce:animate-none wrap-anywhere ${SLOTS[i]}`}
           style={{ animationDelay: `${i * -2.3}s` }}
         >
           {showPostedDate && (

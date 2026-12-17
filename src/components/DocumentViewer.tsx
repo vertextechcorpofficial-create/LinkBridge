@@ -67,6 +67,8 @@ export function DocumentViewer({
   const [numPages, setNumPages] = useState<number | null>(null);
   const [pageNumber, setPageNumber] = useState(1);
   const [scale, setScale] = useState(1.0);
+  const pdfScrollRef = useRef<HTMLDivElement>(null);
+  const [pdfContainerWidth, setPdfContainerWidth] = useState<number | null>(null);
 
   // DOCX container ref
   const docxContainerRef = useRef<HTMLDivElement>(null);
@@ -121,6 +123,21 @@ export function DocumentViewer({
     setRotation(0);
     setPan({ x: 0, y: 0 });
   };
+
+  // Measure PDF scroll viewport so mobile renders fit-to-container without horizontal clipping
+  useEffect(() => {
+    if (!isPdf) return;
+    const el = pdfScrollRef.current;
+    if (!el || typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver((entries) => {
+      const width = entries[0]?.contentRect.width;
+      if (width && width > 0) {
+        setPdfContainerWidth(width);
+      }
+    });
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [isPdf]);
 
   // Effect to load PDF authenticated buffer
   useEffect(() => {
@@ -230,7 +247,7 @@ export function DocumentViewer({
   if (isImage) {
     return (
       <div className="w-full h-full flex flex-col bg-zinc-950/5 dark:bg-zinc-950/40 overflow-hidden">
-        <div className="flex items-center justify-end px-4 py-2 bg-zinc-800/80 text-zinc-200 border-b border-zinc-700/60 text-xs shrink-0 gap-2">
+        <div className="flex flex-wrap items-center justify-end px-3 sm:px-4 py-2 bg-zinc-800/80 text-zinc-200 border-b border-zinc-700/60 text-xs shrink-0 gap-2">
           <Button
             variant="ghost"
             size="sm"
@@ -269,7 +286,7 @@ export function DocumentViewer({
           </Button>
         </div>
         <div
-          className="flex-1 overflow-hidden p-4 flex items-center justify-center select-none cursor-grab active:cursor-grabbing"
+          className="flex-1 overflow-hidden p-4 flex items-center justify-center select-none touch-none cursor-grab active:cursor-grabbing"
           onPointerDown={handlePointerDown}
           onPointerMove={handlePointerMove}
           onPointerUp={handlePointerUp}
@@ -302,8 +319,8 @@ export function DocumentViewer({
     return (
       <div className="w-full h-full flex flex-col bg-zinc-900 overflow-hidden">
         {/* PDF Controls */}
-        <div className="flex items-center justify-between px-4 py-2 bg-zinc-800 text-zinc-200 border-b border-zinc-700 text-xs shrink-0">
-          <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center justify-between gap-2 px-3 sm:px-4 py-2 bg-zinc-800 text-zinc-200 border-b border-zinc-700 text-xs shrink-0">
+          <div className="flex min-w-0 items-center gap-1.5 sm:gap-2">
             <Button
               variant="ghost"
               size="sm"
@@ -313,7 +330,7 @@ export function DocumentViewer({
             >
               <ChevronLeft className="h-4 w-4" />
             </Button>
-            <span className="font-mono">
+            <span className="font-mono whitespace-nowrap">
               Page {pageNumber} of {numPages || "--"}
             </span>
             <Button
@@ -326,7 +343,7 @@ export function DocumentViewer({
               <ChevronRight className="h-4 w-4" />
             </Button>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
             <Button
               variant="ghost"
               size="sm"
@@ -336,7 +353,7 @@ export function DocumentViewer({
             >
               <ZoomOut className="h-4 w-4" />
             </Button>
-            <span className="font-mono">{Math.round(scale * 100)}%</span>
+            <span className="font-mono whitespace-nowrap">{Math.round(scale * 100)}%</span>
             <Button
               variant="ghost"
               size="sm"
@@ -358,15 +375,18 @@ export function DocumentViewer({
         </div>
 
         {/* PDF Canvas Renderer */}
-        <div className="flex-1 overflow-auto p-4 flex justify-center bg-zinc-900">
+        <div
+          ref={pdfScrollRef}
+          className="flex-1 overflow-auto p-2 sm:p-4 bg-zinc-900"
+        >
           {loading && (
-            <div className="flex items-center gap-2 text-zinc-400 text-xs my-auto">
+            <div className="flex min-h-full items-center justify-center gap-2 text-zinc-400 text-xs">
               <Loader2 className="h-4 w-4 animate-spin text-primary" />
               Loading PDF...
             </div>
           )}
           {error && (
-            <div className="flex flex-col items-center gap-3 text-rose-400 text-xs my-auto">
+            <div className="flex min-h-full flex-col items-center justify-center gap-3 text-rose-400 text-xs">
               <AlertCircle className="h-6 w-6" />
               <p>{error}</p>
               <a
@@ -384,11 +404,16 @@ export function DocumentViewer({
               onLoadSuccess={onDocumentLoadSuccess}
               onLoadError={onDocumentLoadError}
               loading={null}
-              className="flex flex-col items-center"
+              className="mx-auto flex w-fit flex-col items-center"
             >
               <Page
                 pageNumber={pageNumber}
                 scale={scale}
+                width={
+                  pdfContainerWidth !== null && pdfContainerWidth < 640
+                    ? Math.max(240, Math.floor(pdfContainerWidth))
+                    : undefined
+                }
                 renderAnnotationLayer={false}
                 renderTextLayer={true}
                 className="shadow-lg rounded"
@@ -406,17 +431,17 @@ export function DocumentViewer({
         {/* DOCX Zoom Controls Toolbar */}
         <div
           className={cn(
-            "flex items-center px-4 py-2 bg-zinc-800 text-zinc-200 border-b border-zinc-700 text-xs shrink-0",
+            "flex flex-wrap items-center gap-2 px-3 sm:px-4 py-2 bg-zinc-800 text-zinc-200 border-b border-zinc-700 text-xs shrink-0",
             hideFileName ? "justify-end" : "justify-between"
           )}
         >
           {!hideFileName && (
-            <div className="flex items-center gap-2 text-zinc-400">
-              <FileText className="h-4 w-4 text-emerald-400" />
-              <span className="font-semibold text-zinc-200 truncate max-w-xs">{fileName}</span>
+            <div className="flex min-w-0 flex-1 items-center gap-2 text-zinc-400">
+              <FileText className="h-4 w-4 shrink-0 text-emerald-400" />
+              <span className="font-semibold text-zinc-200 truncate max-w-full sm:max-w-xs">{fileName}</span>
             </div>
           )}
-          <div className="flex items-center gap-2">
+          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
             <Button
               variant="ghost"
               size="sm"
@@ -466,14 +491,14 @@ export function DocumentViewer({
             </a>
           </div>
         )}
-        <div className="flex-1 overflow-auto p-4 flex justify-center bg-zinc-100 dark:bg-zinc-950">
+        <div className="flex-1 overflow-auto p-2 sm:p-4 bg-zinc-100 dark:bg-zinc-950">
           <div
-            style={{ transform: `scale(${zoom})`, transformOrigin: "top center" }}
-            className="transition-transform duration-150 ease-out w-full flex justify-center"
+            style={{ transform: `scale(${zoom})`, transformOrigin: "top left" }}
+            className="mx-auto w-fit transition-transform duration-150 ease-out"
           >
             <div
               ref={docxContainerRef}
-              className="w-full flex flex-col items-center justify-between"
+              className="w-fit"
             />
           </div>
         </div>

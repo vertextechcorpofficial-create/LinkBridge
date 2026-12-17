@@ -752,7 +752,7 @@ export function ApplicantsModuleInner({ initialApplicationId }: ApplicantsModule
 
         {/* Schedule Interview Dialog */}
         <Dialog open={interviewDialogOpen} onOpenChange={setInterviewDialogOpen}>
-          <DialogContent className="sm:max-w-2xl md:max-w-3xl lg:max-w-4xl w-4xl max-h-[92vh] overflow-y-auto max-md:max-w-[calc(100vw-2rem)] max-md:max-h-[90dvh] max-md:overflow-y-auto">
+          <DialogContent className="w-[calc(100vw-1rem)] sm:w-full sm:max-w-2xl md:max-w-3xl lg:max-w-4xl max-h-[90dvh] sm:max-h-[92vh] overflow-y-auto">
             <DialogHeader>
               <DialogTitle className="text-sm font-bold">Schedule Interview for Candidate</DialogTitle>
             </DialogHeader>

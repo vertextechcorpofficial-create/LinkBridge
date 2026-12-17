@@ -490,12 +490,12 @@ export function ConnectedAccountsCard({ returnTo }: ConnectedAccountsCardProps) 
       <div className="rounded-xl border border-border bg-card p-4 space-y-4">
         {/* Google Provider Row */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-3 min-w-0 flex-1">
             <div className="p-2.5 rounded-lg border border-border bg-background flex items-center justify-center shrink-0">
               <GoogleIcon className="w-5 h-5" />
             </div>
-            <div>
-              <div className="flex items-center gap-2">
+            <div className="min-w-0 flex-1">
+              <div className="flex flex-wrap items-center gap-2">
                 <span className="text-sm font-medium text-foreground">Google Account</span>
                 {loading ? (
                   <Loader2 className="w-3.5 h-3.5 animate-spin text-muted-foreground" />
@@ -510,11 +510,11 @@ export function ConnectedAccountsCard({ returnTo }: ConnectedAccountsCardProps) 
                 )}
               </div>
               {googleStatus?.connected ? (
-                <div className="text-xs mt-0.5 space-y-0.5">
+                <div className="text-xs mt-0.5 space-y-0.5 min-w-0">
                   {googleStatus.name && (
-                    <div className="font-medium text-foreground">{googleStatus.name}</div>
+                    <div className="font-medium text-foreground wrap-anywhere">{googleStatus.name}</div>
                   )}
-                  <div className="text-muted-foreground">{googleStatus.email || "No email available"}</div>
+                  <div className="text-muted-foreground wrap-anywhere">{googleStatus.email || "No email available"}</div>
                 </div>
               ) : (
                 <p className="text-xs text-muted-foreground mt-0.5">
@@ -524,7 +524,7 @@ export function ConnectedAccountsCard({ returnTo }: ConnectedAccountsCardProps) 
             </div>
           </div>
 
-          <div>
+          <div className="shrink-0">
             {loading ? (
               <Button variant="outline" size="sm" disabled className="h-9">
                 <Loader2 className="w-3.5 h-3.5 animate-spin mr-1.5" />
@@ -578,12 +578,12 @@ export function ConnectedAccountsCard({ returnTo }: ConnectedAccountsCardProps) 
 
         {/* LinkedIn Provider Row */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-3 min-w-0 flex-1">
             <div className="p-2.5 rounded-lg border border-border bg-background flex items-center justify-center shrink-0">
               <LinkedInIcon className="w-5 h-5" />
             </div>
-            <div>
-              <div className="flex items-center gap-2">
+            <div className="min-w-0 flex-1">
+              <div className="flex flex-wrap items-center gap-2">
                 <span className="text-sm font-medium text-foreground">LinkedIn Account</span>
                 {loading ? (
                   <Loader2 className="w-3.5 h-3.5 animate-spin text-muted-foreground" />
@@ -598,11 +598,11 @@ export function ConnectedAccountsCard({ returnTo }: ConnectedAccountsCardProps) 
                 )}
               </div>
               {linkedinStatus?.connected ? (
-                <div className="text-xs mt-0.5 space-y-0.5">
+                <div className="text-xs mt-0.5 space-y-0.5 min-w-0">
                   {linkedinStatus.name && (
-                    <div className="font-medium text-foreground">{linkedinStatus.name}</div>
+                    <div className="font-medium text-foreground wrap-anywhere">{linkedinStatus.name}</div>
                   )}
-                  <div className="text-muted-foreground">{linkedinStatus.email || "No email available"}</div>
+                  <div className="text-muted-foreground wrap-anywhere">{linkedinStatus.email || "No email available"}</div>
                 </div>
               ) : (
                 <p className="text-xs text-muted-foreground mt-0.5">
@@ -612,7 +612,7 @@ export function ConnectedAccountsCard({ returnTo }: ConnectedAccountsCardProps) 
             </div>
           </div>
 
-          <div>
+          <div className="shrink-0">
             {loading ? (
               <Button variant="outline" size="sm" disabled className="h-9">
                 <Loader2 className="w-3.5 h-3.5 animate-spin mr-1.5" />
@@ -664,12 +664,12 @@ export function ConnectedAccountsCard({ returnTo }: ConnectedAccountsCardProps) 
 
         {/* Facebook Provider Row */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-4 border-t border-border">
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-3 min-w-0 flex-1">
             <div className="p-2.5 rounded-lg border border-border bg-background flex items-center justify-center shrink-0">
               <FacebookIcon className="w-5 h-5" />
             </div>
-            <div>
-              <div className="flex items-center gap-2">
+            <div className="min-w-0 flex-1">
+              <div className="flex flex-wrap items-center gap-2">
                 <span className="text-sm font-medium text-foreground">Facebook Account</span>
                 {loading ? (
                   <Loader2 className="w-3.5 h-3.5 animate-spin text-muted-foreground" />
@@ -684,11 +684,11 @@ export function ConnectedAccountsCard({ returnTo }: ConnectedAccountsCardProps) 
                 )}
               </div>
               {facebookStatus?.connected ? (
-                <div className="text-xs mt-0.5 space-y-0.5">
+                <div className="text-xs mt-0.5 space-y-0.5 min-w-0">
                   {facebookStatus.name && (
-                    <div className="font-medium text-foreground">{facebookStatus.name}</div>
+                    <div className="font-medium text-foreground wrap-anywhere">{facebookStatus.name}</div>
                   )}
-                  <div className="text-muted-foreground">{facebookStatus.email || "No email available"}</div>
+                  <div className="text-muted-foreground wrap-anywhere">{facebookStatus.email || "No email available"}</div>
                 </div>
               ) : (
                 <p className="text-xs text-muted-foreground mt-0.5">
@@ -698,7 +698,7 @@ export function ConnectedAccountsCard({ returnTo }: ConnectedAccountsCardProps) 
             </div>
           </div>
 
-          <div>
+          <div className="shrink-0">
             {loading ? (
               <Button variant="outline" size="sm" disabled className="h-9">
                 <Loader2 className="w-3.5 h-3.5 animate-spin mr-1.5" />

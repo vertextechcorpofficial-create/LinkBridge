@@ -502,17 +502,16 @@ export default function InterviewForm({
           )}
         </div>
 
-        <div className="flex items-center gap-2 shrink-0">
-          <Label htmlFor="buffer-toggle" className="text-sm md:text-xs font-semibold text-zinc-700 dark:text-zinc-300 cursor-pointer select-none">
+        <div className="flex items-center gap-2 shrink-0 max-md:min-h-10">
+          <Label htmlFor="buffer-toggle" className="text-sm md:text-xs font-semibold text-zinc-700 dark:text-zinc-300 cursor-pointer select-none max-md:py-2">
             15m Buffer
           </Label>
-           <Switch
-             id="buffer-toggle"
-             size="sm"
-             checked={enableBuffer}
-             onCheckedChange={setEnableBuffer}
-             className="max-md:size-10"
-           />
+          <Switch
+            id="buffer-toggle"
+            size="sm"
+            checked={enableBuffer}
+            onCheckedChange={setEnableBuffer}
+          />
         </div>
       </div>
 
@@ -567,7 +566,7 @@ export default function InterviewForm({
             </div>
 
             {nextAvailableSuggestion && (
-              <div className="pt-2 border-t border-rose-200/60 dark:border-rose-900/40 flex items-center justify-between gap-3">
+              <div className="pt-2 border-t border-rose-200/60 dark:border-rose-900/40 flex flex-wrap items-center justify-between gap-2">
                 <span className="text-sm md:text-xs font-semibold text-rose-900 dark:text-rose-100">
                   Next available:
                 </span>
@@ -602,16 +601,16 @@ export default function InterviewForm({
                   <div key={iv.interview_id} className="relative group">
                     <button
                       type="button"
-                      className="flex items-center gap-1.5 text-xs px-2.5 py-1 max-md:min-h-10 rounded-lg bg-white dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 shadow-2xs hover:border-indigo-400 transition-colors"
+                      className="flex max-w-full flex-wrap items-center gap-1.5 text-left text-xs px-2.5 py-1 max-md:min-h-10 rounded-lg bg-white dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 shadow-2xs hover:border-indigo-400 transition-colors"
                     >
                       <span className="h-2 w-2 rounded-full bg-rose-500 shrink-0" />
                       <Clock className="h-3 w-3 text-zinc-400 shrink-0" />
                       <span className="font-bold text-zinc-800 dark:text-zinc-200">
                         {formatTimeRange(iv.scheduled_at, iv.duration_minutes)}
                       </span>
-                      <span className="text-zinc-500 font-medium">({label})</span>
+                      <span className="text-zinc-500 font-medium wrap-anywhere">({label})</span>
                     </button>
-                    <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 hidden group-hover:block max-md:block w-72 max-md:w-auto max-md:max-w-[calc(100vw-2rem)] p-3 text-sm md:text-xs space-y-2 bg-zinc-950 text-white rounded-xl shadow-2xl z-50 pointer-events-none border border-zinc-800 animate-in fade-in zoom-in-95 duration-150">
+                    <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 hidden md:group-hover:block w-72 p-3 text-xs space-y-2 bg-zinc-950 text-white rounded-xl shadow-2xl z-50 pointer-events-none border border-zinc-800 animate-in fade-in zoom-in-95 duration-150">
                       <div className="font-bold text-white flex items-center gap-1.5 border-b border-zinc-800 pb-1.5">
                         <User className="h-4 w-4 text-indigo-400" />
                         {label}

@@ -143,10 +143,10 @@ export default function NotificationPreferences({
       </div>
 
       {/* Global Email Switch */}
-      <div className="flex items-center justify-between max-md:min-h-10 p-4 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 shadow-sm">
-        <div className="space-y-0.5">
+      <div className="flex items-center justify-between gap-3 max-md:min-h-10 p-4 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 shadow-sm">
+        <div className="space-y-0.5 min-w-0">
           <div className="flex items-center gap-2">
-            <Mail className="h-4 w-4 text-zinc-500" />
+            <Mail className="h-4 w-4 shrink-0 text-zinc-500" />
             <span className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
               Receive email notifications
             </span>
@@ -164,14 +164,14 @@ export default function NotificationPreferences({
       </div>
 
       {/* Column Headers */}
-      <div className="flex items-center justify-between px-2 pt-2 text-xs font-bold uppercase tracking-wider text-zinc-400">
-        <span>Notification Category</span>
-        <div className="flex items-center gap-4 md:gap-8 pr-2">
-          <span className="w-16 max-md:w-12 text-center flex items-center justify-center gap-1">
-            <Mail className="h-3 w-3" /> Email
+      <div className="flex items-center justify-between gap-2 px-2 pt-2 text-[11px] sm:text-xs font-bold uppercase tracking-wider text-zinc-400">
+        <span className="min-w-0 truncate">Notification Category</span>
+        <div className="flex items-center gap-2 sm:gap-4 md:gap-8 pr-1 sm:pr-2 shrink-0">
+          <span className="w-16 text-center flex items-center justify-center gap-1 whitespace-nowrap">
+            <Mail className="h-3 w-3 shrink-0" /> Email
           </span>
-          <span className="w-16 max-md:w-12 text-center flex items-center justify-center gap-1">
-            <Smartphone className="h-3 w-3" /> In-App
+          <span className="w-16 text-center flex items-center justify-center gap-1 whitespace-nowrap">
+            <Smartphone className="h-3 w-3 shrink-0" /> In-App
           </span>
         </div>
       </div>
@@ -206,15 +206,15 @@ export default function NotificationPreferences({
               return (
                 <div
                   key={catItem.category}
-                  className="flex items-center justify-between max-md:min-h-10 px-4 py-3.5 hover:bg-zinc-50/70 dark:hover:bg-zinc-800/30 transition-colors"
+                  className="flex items-center justify-between gap-2 max-md:min-h-10 px-3 sm:px-4 py-3.5 hover:bg-zinc-50/70 dark:hover:bg-zinc-800/30 transition-colors"
                 >
-                  <span className="text-sm font-medium text-zinc-800 dark:text-zinc-200 min-w-0 truncate">
+                  <span className="text-sm font-medium text-zinc-800 dark:text-zinc-200 min-w-0 flex-1 wrap-anywhere sm:truncate">
                     {labelText}
                   </span>
 
-                  <div className="flex items-center gap-4 md:gap-8 pr-2">
+                  <div className="flex items-center gap-2 sm:gap-4 md:gap-8 pr-1 sm:pr-2 shrink-0">
                     {/* Email Switch */}
-                    <div className="w-16 max-md:w-12 flex justify-center">
+                    <div className="w-16 flex justify-center">
                       <Switch
                         id={`email-${catItem.category}`}
                         checked={emailActive}
@@ -226,7 +226,7 @@ export default function NotificationPreferences({
                     </div>
 
                     {/* In-App Switch */}
-                    <div className="w-16 max-md:w-12 flex justify-center">
+                    <div className="w-16 flex justify-center">
                       <Switch
                         id={`inapp-${catItem.category}`}
                         checked={pref.in_app_enabled}
@@ -259,15 +259,16 @@ export default function NotificationPreferences({
       )}
 
       {/* Action Footer */}
-      <div className="flex items-center justify-between max-md:flex-wrap pt-4 border-t border-zinc-200 dark:border-zinc-800">
-        <span className="text-sm md:text-xs text-zinc-500 flex items-center gap-1">
-          <Info className="h-3.5 w-3.5" /> Preference updates apply immediately across all notifications.
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-4 border-t border-zinc-200 dark:border-zinc-800">
+        <span className="text-sm md:text-xs text-zinc-500 flex items-start sm:items-center gap-1.5 min-w-0">
+          <Info className="h-3.5 w-3.5 shrink-0 max-sm:mt-0.5" />
+          <span>Preference updates apply immediately across all notifications.</span>
         </span>
 
         <Button
           onClick={handleSave}
           disabled={saving}
-          className="h-10 max-md:min-h-10 px-6 text-sm rounded-xl bg-[#14a800] hover:bg-[#118f00] text-white border-0 font-semibold shadow-sm transition-all"
+          className="h-10 max-md:min-h-10 w-full sm:w-auto shrink-0 px-6 text-sm rounded-xl bg-[#14a800] hover:bg-[#118f00] text-white border-0 font-semibold shadow-sm transition-all"
         >
           {saving ? (
             <>

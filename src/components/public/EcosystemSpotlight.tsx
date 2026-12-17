@@ -51,9 +51,9 @@ const ROLE_ACCENT: Record<
     iconBg: "from-blue-600 to-sky-500",
   },
   employer: {
-    pillBg: "bg-emerald-600 shadow-[0_6px_20px_rgba(16,185,129,0.28)]",
-    badge: "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/25",
-    iconBg: "from-emerald-600 to-teal-500",
+    pillBg: "bg-emerald-700 shadow-[0_6px_20px_rgba(4,120,87,0.28)]",
+    badge: "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/25",
+    iconBg: "from-emerald-700 to-teal-600",
   },
   school: {
     pillBg: "bg-purple-600 shadow-[0_6px_20px_rgba(147,51,234,0.28)]",
@@ -63,10 +63,10 @@ const ROLE_ACCENT: Record<
 };
 
 const STATUS_TONE: Record<string, string> = {
-  blue: "bg-blue-500/10 text-blue-600 dark:text-blue-400 border-blue-500/25",
-  emerald: "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/25",
-  amber: "bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/25",
-  purple: "bg-purple-500/10 text-purple-600 dark:text-purple-400 border-purple-500/25",
+  blue: "bg-blue-500/10 text-blue-700 dark:text-blue-400 border-blue-500/25",
+  emerald: "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/25",
+  amber: "bg-amber-500/10 text-amber-800 dark:text-amber-400 border-amber-500/25",
+  purple: "bg-purple-500/10 text-purple-700 dark:text-purple-400 border-purple-500/25",
 };
 
 const TAB_SPRING = { type: "spring" as const, stiffness: 420, damping: 32, mass: 0.8 };
@@ -193,7 +193,7 @@ export function EcosystemSpotlight({
           <div
             role="tablist"
             aria-label="Choose a LinkBridge portal role"
-            className="inline-flex flex-wrap items-center justify-center gap-1.5 p-1.5 rounded-full bg-white/85 dark:bg-card/75 backdrop-blur-xl border border-border/80 shadow-[0_6px_24px_rgba(0,0,0,0.05)] dark:shadow-[0_6px_24px_rgba(0,0,0,0.3)]"
+            className="inline-flex flex-wrap items-center justify-center gap-1.5 p-1.5 rounded-full bg-white/95 dark:bg-card/90 border border-border/80 shadow-[0_6px_24px_rgba(0,0,0,0.05)] dark:shadow-[0_6px_24px_rgba(0,0,0,0.3)]"
           >
             {uniquePillars.map((pillar) => {
               const Icon = ROLE_ICON[pillar.roleKey] ?? UserCheck;
@@ -232,7 +232,7 @@ export function EcosystemSpotlight({
 
         {/* Active Role Content Panel with Scroll Scale Reveal & Differential Column Parallax */}
         <ParallaxScaleReveal>
-        <div className="bg-white/85 dark:bg-card/75 backdrop-blur-xl border border-border/80 rounded-3xl p-6 sm:p-8 lg:p-10 shadow-[0_12px_40px_rgba(0,0,0,0.06)] dark:shadow-[0_12px_40px_rgba(0,0,0,0.38)] overflow-hidden">
+        <div className="bg-white/95 dark:bg-card/90 border border-border/80 rounded-3xl p-6 sm:p-8 lg:p-10 shadow-[0_12px_40px_rgba(0,0,0,0.06)] dark:shadow-[0_12px_40px_rgba(0,0,0,0.38)] overflow-hidden">
           <AnimatePresence mode="wait" custom={direction} initial={false}>
             <motion.div
               key={active.roleKey}
@@ -325,7 +325,7 @@ export function EcosystemSpotlight({
 
               {/* Right: Portal Workflow Preview Card */}
               <ParallaxDepth offset={22} className="lg:col-span-6">
-                <GlassSpotlightCard className="rounded-2xl border border-border/80 bg-background/60 dark:bg-background/45 backdrop-blur-md p-5 sm:p-6 shadow-inner">
+                <GlassSpotlightCard className="rounded-2xl border border-border/80 bg-background/90 dark:bg-background/75 p-5 sm:p-6 shadow-inner">
                   <div className="flex items-center justify-between gap-3 pb-4 mb-4 border-b border-border/60">
                     <div className="flex items-center gap-3 min-w-0">
                       <div
@@ -344,7 +344,7 @@ export function EcosystemSpotlight({
                     </div>
                     <Badge
                       variant="outline"
-                      className="shrink-0 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/25 text-[11px]"
+                      className="shrink-0 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/25 text-[11px]"
                     >
                       <ShieldCheck className="w-3 h-3 mr-1" />
                       Verified

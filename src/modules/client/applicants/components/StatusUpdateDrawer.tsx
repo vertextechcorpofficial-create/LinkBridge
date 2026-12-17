@@ -128,8 +128,8 @@ export default function StatusUpdateDrawer({
   return (
     <Dialog open={open} onOpenChange={onClose}>
       <DialogContent className="max-w-md max-md:max-w-[calc(100vw-2rem)] max-md:max-h-[90dvh] max-md:overflow-y-auto">
-        <DialogHeader>
-          <div className="flex items-center justify-between gap-2">
+        <DialogHeader className="pr-10">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <DialogTitle className="text-sm font-bold">
               Update Candidate Stage
             </DialogTitle>
@@ -137,7 +137,7 @@ export default function StatusUpdateDrawer({
               <Badge
                 variant="outline"
                 className={cn(
-                  "text-[11px] font-semibold px-2 py-0.5 rounded-full border",
+                  "text-[11px] font-semibold px-2 py-0.5 rounded-full border shrink-0",
                   STAGE_COLOR_CLASSES[currentStageColor]?.badge ||
                     "bg-muted text-muted-foreground"
                 )}

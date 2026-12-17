@@ -132,14 +132,14 @@ export function MyReportsModule() {
   }, [items, search, typeFilter, statusFilter]);
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
+    <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
       <PortalPageHeader />
-      <main className="min-h-0 flex-1 overflow-y-auto">
+      <div className="min-h-0 min-w-0 flex-1 overflow-y-auto overflow-x-hidden">
         <div className="mx-auto w-full max-w-6xl space-y-6 p-4 md:p-8">
           <header className="flex flex-wrap items-center justify-between gap-3 border-b pb-5">
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-3 min-w-0">
               <Flag className="size-11 shrink-0 rounded-2xl border border-primary/20 bg-primary/10 p-2.5 text-primary" />
-              <div>
+              <div className="min-w-0">
                 <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">My Reports</h1>
                 <p className="mt-1 text-sm text-muted-foreground">
                   Track the status of reports you have submitted to LinkBridge Trust &amp; Safety.
@@ -185,7 +185,7 @@ export function MyReportsModule() {
               </div>
               <select
                 aria-label="Report type"
-                className={selectStyle}
+                className={cn(selectStyle, "max-md:text-base max-md:h-10")}
                 value={typeFilter}
                 onChange={(e) => setTypeFilter(e.target.value)}
               >
@@ -198,7 +198,7 @@ export function MyReportsModule() {
               </select>
               <select
                 aria-label="Report status"
-                className={selectStyle}
+                className={cn(selectStyle, "max-md:text-base max-md:h-10")}
                 value={statusFilter}
                 onChange={(e) => setStatusFilter(e.target.value)}
               >
@@ -228,50 +228,87 @@ export function MyReportsModule() {
                 {items.length ? "No reports match your filters." : "You have not submitted any reports yet."}
               </div>
             ) : (
-              <Table>
-                <TableHeader className="bg-muted/50">
-                  <TableRow>
-                    {["Reference", "Reported item", "Type", "Reason", "Status", "Submitted", "Action"].map(
-                      (col) => (
-                        <TableHead key={col} className="px-4 text-xs">
-                          {col}
-                        </TableHead>
-                      ),
-                    )}
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
+              <>
+                {/* Mobile Card List */}
+                <div className="md:hidden divide-y divide-border">
                   {filtered.map((item) => (
-                    <TableRow key={item.id} className="[&>td]:px-4 [&>td]:py-4">
-                      <TableCell className="font-mono text-xs text-muted-foreground">#{item.id}</TableCell>
-                      <TableCell className="min-w-44 max-w-64 whitespace-normal">
-                        <div className="line-clamp-2 font-medium wrap-anywhere">{item.target_title}</div>
-                      </TableCell>
-                      <TableCell>
-                        <Tag>{TARGET_LABELS[item.target_type]}</Tag>
-                      </TableCell>
-                      <TableCell>
-                        <Tag>{item.reason_label}</Tag>
-                      </TableCell>
-                      <TableCell>
+                    <div key={item.id} className="p-4 space-y-2.5">
+                      <div className="flex items-start justify-between gap-2">
+                        <span className="font-mono text-xs text-muted-foreground">#{item.id}</span>
                         <StatusBadge status={item.status} />
-                      </TableCell>
-                      <TableCell className="text-xs text-muted-foreground">
-                        {dateLabel(item.created_at)}
-                      </TableCell>
-                      <TableCell>
-                        <Button variant="outline" size="sm" onClick={() => setSelected(item)}>
+                      </div>
+                      <p className="text-sm font-medium text-foreground line-clamp-2 wrap-anywhere">
+                        {item.target_title}
+                      </p>
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <Tag>{TARGET_LABELS[item.target_type]}</Tag>
+                        <Tag>{item.reason_label}</Tag>
+                      </div>
+                      <div className="flex items-center justify-between gap-2 pt-1.5 border-t border-border/60">
+                        <span className="text-xs text-muted-foreground">
+                          {dateLabel(item.created_at)}
+                        </span>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          className="h-9 px-3 text-xs"
+                          onClick={() => setSelected(item)}
+                        >
                           View
                         </Button>
-                      </TableCell>
-                    </TableRow>
+                      </div>
+                    </div>
                   ))}
-                </TableBody>
-              </Table>
+                </div>
+
+                {/* Desktop 7-Column Table */}
+                <div className="hidden md:block">
+                  <Table>
+                    <TableHeader className="bg-muted/50">
+                      <TableRow>
+                        {["Reference", "Reported item", "Type", "Reason", "Status", "Submitted", "Action"].map(
+                          (col) => (
+                            <TableHead key={col} className="px-4 text-xs">
+                              {col}
+                            </TableHead>
+                          ),
+                        )}
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {filtered.map((item) => (
+                        <TableRow key={item.id} className="[&>td]:px-4 [&>td]:py-4">
+                          <TableCell className="font-mono text-xs text-muted-foreground">#{item.id}</TableCell>
+                          <TableCell className="min-w-44 max-w-64 whitespace-normal">
+                            <div className="line-clamp-2 font-medium wrap-anywhere">{item.target_title}</div>
+                          </TableCell>
+                          <TableCell>
+                            <Tag>{TARGET_LABELS[item.target_type]}</Tag>
+                          </TableCell>
+                          <TableCell>
+                            <Tag>{item.reason_label}</Tag>
+                          </TableCell>
+                          <TableCell>
+                            <StatusBadge status={item.status} />
+                          </TableCell>
+                          <TableCell className="text-xs text-muted-foreground">
+                            {dateLabel(item.created_at)}
+                          </TableCell>
+                          <TableCell>
+                            <Button variant="outline" size="sm" onClick={() => setSelected(item)}>
+                              View
+                            </Button>
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                </div>
+              </>
             )}
           </section>
         </div>
-      </main>
+      </div>
 
       <Dialog open={!!selected} onOpenChange={(open) => !open && closeModal()}>
         <DialogContent className="max-h-[88dvh] overflow-y-auto sm:max-w-lg">

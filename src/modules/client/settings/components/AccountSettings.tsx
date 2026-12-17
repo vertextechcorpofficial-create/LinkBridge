@@ -419,8 +419,8 @@ export default function AccountSettings({
           </div>
 
           {/* Profile Avatar Header */}
-          <div className="flex items-center gap-4 p-3.5 rounded-xl bg-zinc-50/80 dark:bg-zinc-900/60 border border-zinc-200/70 dark:border-zinc-800">
-            <div className="relative group shrink-0">
+          <div className="flex flex-col sm:flex-row sm:items-center gap-4 p-3.5 rounded-xl bg-zinc-50/80 dark:bg-zinc-900/60 border border-zinc-200/70 dark:border-zinc-800">
+            <div className="relative group shrink-0 self-start sm:self-auto">
               <div className="w-16 h-16 rounded-full border-2 border-white dark:border-zinc-800 bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 font-bold text-lg flex items-center justify-center overflow-hidden shadow-xs">
                 {avatarSrc ? (
                   <Image
@@ -446,7 +446,7 @@ export default function AccountSettings({
             </div>
 
             <div className="space-y-1 flex-1 min-w-0">
-              <div className="flex items-center gap-2 min-w-0">
+              <div className="flex flex-wrap items-center gap-2 min-w-0">
                 <h4 className="text-sm font-bold text-zinc-800 dark:text-zinc-100 min-w-0 truncate">
                   {formData.user_fname || formData.user_lname
                     ? `${formData.user_fname} ${formData.user_lname}`.trim()
@@ -461,13 +461,13 @@ export default function AccountSettings({
               <p className="text-xs text-zinc-400 truncate">
                 PNG, JPG or WebP (max 5MB).
               </p>
-              <div className="flex items-center gap-2 pt-0.5">
+              <div className="flex flex-wrap items-center gap-2 pt-0.5">
                 <Button
                   type="button"
                   variant="outline"
                   size="sm"
                   onClick={() => fileInputRef.current?.click()}
-                  className="h-7 text-xs font-semibold rounded-lg border-zinc-200 dark:border-zinc-700"
+                  className="h-7 max-md:min-h-9 text-xs font-semibold rounded-lg border-zinc-200 dark:border-zinc-700"
                 >
                   Upload New Photo
                 </Button>
@@ -477,7 +477,7 @@ export default function AccountSettings({
                     variant="ghost"
                     size="sm"
                     onClick={() => setConfirmRemovePhoto(true)}
-                    className="h-7 text-xs font-medium text-rose-500 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 rounded-lg"
+                    className="h-7 max-md:min-h-9 text-xs font-medium text-rose-500 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 rounded-lg"
                   >
                     <Trash2 className="h-3 w-3 mr-1" />
                     Remove
@@ -499,7 +499,7 @@ export default function AccountSettings({
                   value={formData.user_fname}
                   onChange={(e) => handleChange("user_fname", e.target.value)}
                   placeholder="First name"
-                  className="h-9 text-sm rounded-lg"
+                  className="h-9 max-md:h-10 text-sm max-md:text-base rounded-lg"
                   required
                 />
               </div>
@@ -513,7 +513,7 @@ export default function AccountSettings({
                   value={formData.user_lname}
                   onChange={(e) => handleChange("user_lname", e.target.value)}
                   placeholder="Last name"
-                  className="h-9 text-sm rounded-lg"
+                  className="h-9 max-md:h-10 text-sm max-md:text-base rounded-lg"
                   required
                 />
               </div>
@@ -529,7 +529,7 @@ export default function AccountSettings({
                   value={formData.user_mname}
                   onChange={(e) => handleChange("user_mname", e.target.value)}
                   placeholder="Middle name"
-                  className="h-9 text-sm rounded-lg"
+                  className="h-9 max-md:h-10 text-sm max-md:text-base rounded-lg"
                 />
               </div>
 
@@ -542,7 +542,7 @@ export default function AccountSettings({
                   value={formData.nickname}
                   onChange={(e) => handleChange("nickname", e.target.value)}
                   placeholder="Preferred name"
-                  className="h-9 text-sm rounded-lg"
+                  className="h-9 max-md:h-10 text-sm max-md:text-base rounded-lg"
                 />
               </div>
             </div>
@@ -556,7 +556,7 @@ export default function AccountSettings({
                 value={formData.suffix_name}
                 onChange={(e) => handleChange("suffix_name", e.target.value)}
                 placeholder="Jr. / III"
-                className="h-9 text-sm rounded-lg"
+                className="h-9 max-md:h-10 text-sm max-md:text-base rounded-lg"
               />
             </div>
           </div>
@@ -577,7 +577,7 @@ export default function AccountSettings({
                   type="date"
                   value={formData.user_bday ? formData.user_bday.slice(0, 10) : ""}
                   onChange={(e) => handleChange("user_bday", e.target.value)}
-                  className="h-9 text-sm rounded-lg"
+                  className="h-9 max-md:h-10 text-sm max-md:text-base rounded-lg"
                 />
               </div>
 
@@ -589,7 +589,7 @@ export default function AccountSettings({
                   value={formData.gender || "unspecified"}
                   onValueChange={(val) => handleChange("gender", val === "unspecified" ? "" : val)}
                 >
-                  <SelectTrigger id="gender" className="h-9 text-sm rounded-lg border-zinc-200 dark:border-zinc-700">
+                  <SelectTrigger id="gender" className="h-9 max-md:h-10 text-sm max-md:text-base rounded-lg border-zinc-200 dark:border-zinc-700">
                     <SelectValue placeholder="Select Gender" />
                   </SelectTrigger>
                   <SelectContent>
@@ -611,7 +611,7 @@ export default function AccountSettings({
                 value={formData.civil_status || "unspecified"}
                 onValueChange={(val) => handleChange("civil_status", val === "unspecified" ? "" : val)}
                 placeholder="Select Status"
-                className="h-9 text-sm rounded-lg border-zinc-200 dark:border-zinc-700"
+                className="h-9 max-md:h-10 text-sm max-md:text-base rounded-lg border-zinc-200 dark:border-zinc-700"
               />
             </div>
           </div>
@@ -644,7 +644,7 @@ export default function AccountSettings({
                 value={formData.user_position}
                 onChange={(e) => handleChange("user_position", e.target.value)}
                 placeholder="e.g. HR Director / Talent Acquisition Lead"
-                className="h-9 text-sm rounded-lg"
+                className="h-9 max-md:h-10 text-sm max-md:text-base rounded-lg"
               />
             </div>
 
@@ -662,7 +662,7 @@ export default function AccountSettings({
                 onChange={handleContactChange}
                 placeholder="+63 912 345 6789"
                 aria-invalid={!!contactError}
-                className="h-9 text-sm rounded-lg"
+                className="h-9 max-md:h-10 text-sm max-md:text-base rounded-lg"
               />
               {contactError ? (
                 <p className="text-[11px] font-medium text-rose-500">{contactError}</p>
@@ -681,7 +681,7 @@ export default function AccountSettings({
                 id="email"
                 value={formData.user_email}
                 disabled
-                className="h-9 text-sm rounded-lg bg-zinc-100 dark:bg-zinc-800/50 cursor-not-allowed text-zinc-500"
+                className="h-9 max-md:h-10 text-sm max-md:text-base rounded-lg bg-zinc-100 dark:bg-zinc-800/50 cursor-not-allowed text-zinc-500"
               />
               <p className="text-[11px] text-zinc-400">Primary login email cannot be changed directly.</p>
             </div>
@@ -709,7 +709,7 @@ export default function AccountSettings({
                   disabled={loadingProvinces}
                   ariaLabel="Province"
                   placeholder={loadingProvinces ? "Loading provinces..." : "Select Province"}
-                  className="h-9 text-sm rounded-lg border-zinc-200 dark:border-zinc-700"
+                  className="h-9 max-md:h-10 text-sm max-md:text-base rounded-lg border-zinc-200 dark:border-zinc-700"
                 />
                 {formData.user_province && !selectedProvinceCode && (
                   <p className="text-[11px] text-amber-600 dark:text-amber-400">
@@ -736,7 +736,7 @@ export default function AccountSettings({
                       ? "Select City / Municipality"
                       : "Select province first"
                   }
-                  className="h-9 text-sm rounded-lg border-zinc-200 dark:border-zinc-700"
+                  className="h-9 max-md:h-10 text-sm max-md:text-base rounded-lg border-zinc-200 dark:border-zinc-700"
                 />
                 {formData.user_city && !selectedCityCode && (
                   <p className="text-[11px] text-amber-600 dark:text-amber-400">
@@ -764,7 +764,7 @@ export default function AccountSettings({
                     ? "Select Barangay"
                     : "Select city first"
                 }
-                className="h-9 text-sm rounded-lg border-zinc-200 dark:border-zinc-700"
+                className="h-9 max-md:h-10 text-sm max-md:text-base rounded-lg border-zinc-200 dark:border-zinc-700"
               />
               {formData.user_brgy && !selectedBrgyCode && (
                 <p className="text-[11px] text-amber-600 dark:text-amber-400">
@@ -777,14 +777,14 @@ export default function AccountSettings({
       </div>
 
       {/* Save Button Bar */}
-      <div className="flex items-center justify-between p-4 rounded-2xl bg-zinc-50/80 dark:bg-zinc-900/40 border border-zinc-200/70 dark:border-zinc-800">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-2xl bg-zinc-50/80 dark:bg-zinc-900/40 border border-zinc-200/70 dark:border-zinc-800">
         <p className="text-xs text-zinc-500 dark:text-zinc-400">
           Make sure to save changes after modifying your profile details.
         </p>
         <Button
           type="submit"
           disabled={saving || !isDirty}
-          className="h-10 px-6 text-sm rounded-xl bg-[#14a800] hover:bg-[#118f00] text-white border-0 font-medium shadow-xs flex items-center gap-2"
+          className="h-10 w-full sm:w-auto shrink-0 px-6 text-sm rounded-xl bg-[#14a800] hover:bg-[#118f00] text-white border-0 font-medium shadow-xs flex items-center justify-center gap-2"
         >
           {saving ? (
             <>

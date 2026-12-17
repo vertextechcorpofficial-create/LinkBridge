@@ -204,7 +204,6 @@ export function ParallaxScaleReveal({
   const smooth = useSpring(scrollYProgress, MOTION_TUNING.spring);
   const scale = useTransform(smooth, [0, 1], [MOTION_TUNING.scaleRevealStart, 1]);
   const y = useTransform(smooth, [0, 1], [MOTION_TUNING.scaleRevealLiftPx, 0]);
-  const opacity = useTransform(smooth, [0, 0.5, 1], [0.45, 0.88, 1]);
 
   if (prefersReduced) {
     return <div className={className}>{children}</div>;
@@ -213,7 +212,7 @@ export function ParallaxScaleReveal({
   return (
     <div ref={ref} className={className}>
       <motion.div
-        style={{ scale, y, opacity }}
+        style={{ scale, y }}
         className="will-change-transform"
       >
         {children}

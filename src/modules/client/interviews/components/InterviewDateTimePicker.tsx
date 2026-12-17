@@ -307,7 +307,7 @@ export default function InterviewDateTimePicker({
         variant="outline"
         onClick={() => setOpen(!open)}
         className={cn(
-          "w-full h-10 max-md:min-h-10 px-3 justify-between text-left md:text-xs font-semibold rounded-xl transition-all cursor-pointer",
+          "w-full h-10 max-md:min-h-10 px-3 justify-between gap-2 text-left md:text-xs font-semibold rounded-xl transition-all cursor-pointer",
           hasConflict
             ? "border-rose-500 bg-rose-50/50 dark:bg-rose-950/20 text-rose-700 dark:text-rose-300"
             : value
@@ -315,7 +315,7 @@ export default function InterviewDateTimePicker({
             : "text-zinc-400"
         )}
       >
-        <div className="flex items-center gap-2 truncate">
+        <div className="flex items-center gap-2 min-w-0 flex-1 truncate">
           <CalendarIcon className="h-4 w-4 text-indigo-600 dark:text-indigo-400 shrink-0" />
           <span className="truncate">{displayLabel}</span>
         </div>
@@ -418,9 +418,18 @@ export default function InterviewDateTimePicker({
                                 )}
                               </motion.button>
 
-                              {/* HOVER TOOLTIP: Show scheduled candidate details on date cell hover */}
+                              {/* HOVER TOOLTIP: Show scheduled candidate details on date cell hover (desktop only) */}
                               {hoveredYMD === ymd && dayInterviews.length > 0 && (
-                                <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 w-56 p-2.5 bg-zinc-950 text-white text-xs md:text-[11px] rounded-xl shadow-2xl z-50 pointer-events-none space-y-1.5 border border-zinc-800 animate-in fade-in zoom-in-95 duration-150">
+                                <div
+                                  className={cn(
+                                    "hidden md:block absolute bottom-full mb-2 w-56 p-2.5 bg-zinc-950 text-white text-[11px] rounded-xl shadow-2xl z-50 pointer-events-none space-y-1.5 border border-zinc-800 animate-in fade-in zoom-in-95 duration-150",
+                                    idx % 7 <= 1
+                                      ? "left-0"
+                                      : idx % 7 >= 5
+                                      ? "right-0"
+                                      : "left-1/2 -translate-x-1/2"
+                                  )}
+                                >
                                   <div className="font-bold text-rose-400 flex items-center justify-between border-b border-zinc-800 pb-1">
                                     <span className="flex items-center gap-1">
                                       <span className="h-1.5 w-1.5 rounded-full bg-rose-500" />

@@ -178,7 +178,7 @@ function renderFormattedContent(text: string | null | undefined) {
   if (/<(b|strong|ul|ol|li|p|div|br|span|em|i)\b[^>]*>/i.test(trimmed)) {
     return (
       <div
-        className="space-y-2 text-sm leading-relaxed text-foreground/85
+        className="space-y-2 text-sm leading-relaxed text-foreground/85 wrap-anywhere overflow-x-auto
           [&_ul]:my-2 [&_ul]:list-disc [&_ul]:space-y-1 [&_ul]:pl-5
           [&_ol]:my-2 [&_ol]:list-decimal [&_ol]:space-y-1 [&_ol]:pl-5
           [&_li]:leading-relaxed [&_li]:text-foreground/85
@@ -193,7 +193,7 @@ function renderFormattedContent(text: string | null | undefined) {
   // Markdown / plain text with bullets
   const blocks = trimmed.split(/\n\s*\n/).map((p) => p.trim()).filter(Boolean);
   return (
-    <div className="space-y-2">
+    <div className="space-y-2 wrap-anywhere">
       {blocks.map((block, bIdx) => {
         const lines = block.split("\n").map((l) => l.trim()).filter(Boolean);
         const isBullet = (line: string) =>
@@ -272,11 +272,11 @@ function CompanyDetails({ job }: { job: PublicJobPosting }) {
         <InfoRow label="Company email">
           <a
             href={`mailto:${job.company_email}`}
-            className="flex items-center gap-1.5 hover:underline"
+            className="flex min-w-0 max-w-full items-center gap-1.5 hover:underline"
             title={job.company_email}
           >
             <Mail className="h-3.5 w-3.5 shrink-0 text-emerald-500" />
-            <span className="truncate">{job.company_email}</span>
+            <span className="min-w-0 truncate">{job.company_email}</span>
           </a>
         </InfoRow>
       )}
@@ -410,10 +410,10 @@ export function JobDetailSheet({ job, open, onClose, onEdit, onStatusChange }: P
                   )}
                 </div>
                 <div className="min-w-0 flex-1">
-                  <SheetTitle className="text-lg font-bold leading-tight text-foreground">
+                  <SheetTitle className="text-lg font-bold leading-tight text-foreground wrap-anywhere">
                     {job.job_title}
                   </SheetTitle>
-                  <SheetDescription className="mt-0.5 text-sm text-muted-foreground">
+                  <SheetDescription className="mt-0.5 text-sm text-muted-foreground wrap-anywhere">
                     {job.company?.company_name ?? "Unknown Company"}
                   </SheetDescription>
                 </div>
@@ -514,36 +514,36 @@ export function JobDetailSheet({ job, open, onClose, onEdit, onStatusChange }: P
 
           {/* Scrollable body */}
           <ScrollArea className="min-h-0 flex-1">
-            <div className="grid grid-cols-1 gap-6 px-6 py-5 md:grid-cols-3">
+            <div className="grid grid-cols-1 gap-6 px-4 sm:px-6 py-5 md:grid-cols-3">
               {/* Left column: job info */}
-              <div className="space-y-6 md:col-span-2">
-                <div className="grid grid-cols-2 gap-3">
-                  <div className="rounded-xl border bg-muted/40 p-3">
+              <div className="min-w-0 space-y-6 md:col-span-2">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div className="min-w-0 rounded-xl border bg-muted/40 p-3">
                     <div className="mb-1 flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
-                      <DollarSign className="h-3.5 w-3.5 text-emerald-500" /> Salary
+                      <DollarSign className="h-3.5 w-3.5 shrink-0 text-emerald-500" /> Salary
                     </div>
-                    <p className="text-sm font-semibold text-foreground">{formatSalary(job)}</p>
+                    <p className="text-sm font-semibold text-foreground wrap-anywhere">{formatSalary(job)}</p>
                     {/* "Negotiable" + "Salary Range" read as contradictory, so only show the type for real amounts */}
                     {!job.salary_negotiable && (
                       <p className="mt-0.5 text-xs text-muted-foreground">{salaryType}</p>
                     )}
                   </div>
                   {job.experience_level && (
-                    <div className="rounded-xl border bg-muted/40 p-3">
+                    <div className="min-w-0 rounded-xl border bg-muted/40 p-3">
                       <div className="mb-1 flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
-                        <Layers className="h-3.5 w-3.5 text-sky-500" /> Experience
+                        <Layers className="h-3.5 w-3.5 shrink-0 text-sky-500" /> Experience
                       </div>
-                      <p className="text-sm font-semibold text-foreground">
+                      <p className="text-sm font-semibold text-foreground wrap-anywhere">
                         {EXPERIENCE_LEVEL_LABELS[job.experience_level] ?? job.experience_level}
                       </p>
                     </div>
                   )}
                   {education && (
-                    <div className="col-span-2 rounded-xl border bg-muted/40 p-3">
+                    <div className="min-w-0 sm:col-span-2 rounded-xl border bg-muted/40 p-3">
                       <div className="mb-1 flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
-                        <GraduationCap className="h-3.5 w-3.5 text-violet-500" /> Education
+                        <GraduationCap className="h-3.5 w-3.5 shrink-0 text-violet-500" /> Education
                       </div>
-                      <p className="text-sm text-foreground">{education}</p>
+                      <p className="text-sm text-foreground wrap-anywhere">{education}</p>
                     </div>
                   )}
                 </div>

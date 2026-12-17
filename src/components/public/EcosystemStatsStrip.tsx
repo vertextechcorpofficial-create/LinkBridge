@@ -80,7 +80,7 @@ export function EcosystemStatsStrip({
             return (
               <GlassSpotlightCard
                 key={item.key}
-                className="bg-white/85 dark:bg-card/75 backdrop-blur-xl border border-border/80 rounded-2xl p-4 sm:p-5 shadow-[0_4px_20px_rgba(0,0,0,0.04)] dark:shadow-[0_4px_20px_rgba(0,0,0,0.28)] hover:border-primary/40 transition-colors flex items-center gap-3.5 wrap-anywhere"
+                className="bg-white/95 dark:bg-card/90 border border-border/80 rounded-2xl p-4 sm:p-5 shadow-[0_4px_20px_rgba(0,0,0,0.04)] dark:shadow-[0_4px_20px_rgba(0,0,0,0.28)] hover:border-primary/40 transition-colors flex items-center gap-3.5 wrap-anywhere"
               >
                 <div
                   className={`w-11 h-11 rounded-xl border flex items-center justify-center shrink-0 ${METRIC_ACCENTS[item.key]}`}

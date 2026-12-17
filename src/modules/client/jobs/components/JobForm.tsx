@@ -695,7 +695,7 @@ export default function JobForm({
                   Work Arrangement <span className="text-rose-500">*</span>
                 </Label>
                 <div
-                  className={`flex gap-4 p-2.5 bg-zinc-50/50 dark:bg-zinc-900/35 border rounded-lg ${localErrors.work_arrangement ? "border-rose-455" : "border-zinc-200/60 dark:border-zinc-800/80"
+                  className={`flex flex-wrap gap-3 sm:gap-4 p-2.5 bg-zinc-50/50 dark:bg-zinc-900/35 border rounded-lg ${localErrors.work_arrangement ? "border-rose-455" : "border-zinc-200/60 dark:border-zinc-800/80"
                     }`}
                 >
                   {["Remote", "Hybrid", "On-site"].map((arr) => (
@@ -1053,10 +1053,10 @@ export default function JobForm({
         {step === 3 && (
           <div className="space-y-5 animate-fadeIn px-1">
             {/* Salary details card */}
-            <div className="space-y-4 p-5 bg-zinc-50/50 dark:bg-zinc-900/35 border border-zinc-200/60 dark:border-zinc-800/80 rounded-xl">
-              <div className="flex items-center justify-between">
+            <div className="space-y-4 p-4 sm:p-5 bg-zinc-50/50 dark:bg-zinc-900/35 border border-zinc-200/60 dark:border-zinc-800/80 rounded-xl">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                 <Label className="text-xs font-bold uppercase tracking-wider text-zinc-550 dark:text-zinc-400 flex items-center gap-1.5">
-                  <CircleDollarSign className="h-4 w-4 text-emerald-600" /> Salary Information
+                  <CircleDollarSign className="h-4 w-4 text-emerald-600 shrink-0" /> Salary Information
                 </Label>
                 <div className="flex items-center gap-2 max-md:min-h-10">
                   <Checkbox
@@ -1206,7 +1206,7 @@ export default function JobForm({
                 </div>
 
                 {/* Custom Benefit Input */}
-                <div className="flex gap-2 pt-3 border-t border-zinc-200 dark:border-zinc-800">
+                <div className="flex flex-wrap sm:flex-nowrap gap-2 pt-3 border-t border-zinc-200 dark:border-zinc-800">
                   <Input
                     type="text"
                     placeholder="Add other custom benefit (e.g., Free Lunch, Stock Options)..."
@@ -1218,7 +1218,7 @@ export default function JobForm({
                         handleAddCustomBenefit();
                       }
                     }}
-                    className="h-10 md:text-sm border-zinc-200 focus:border-emerald-500 focus:ring-emerald-500 rounded-lg max-w-md max-md:h-10 max-md:text-base"
+                    className="h-10 md:text-sm border-zinc-200 focus:border-emerald-500 focus:ring-emerald-500 rounded-lg flex-1 min-w-[180px] max-w-md max-md:h-10 max-md:text-base"
                   />
                   <Button
                     type="button"

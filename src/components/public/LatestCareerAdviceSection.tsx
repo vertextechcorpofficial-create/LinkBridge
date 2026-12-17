@@ -152,11 +152,10 @@ export function LatestCareerAdviceSection({
               <GlassSpotlightCard className="rounded-2xl h-full">
                 <Link
                   href={`/career-advice/${encodeURIComponent(article.slug)}`}
-                  className="group bg-white/85 dark:bg-card/75 backdrop-blur-xl border border-border/80 rounded-2xl overflow-hidden shadow-[0_4px_20px_rgba(0,0,0,0.04)] dark:shadow-[0_4px_20px_rgba(0,0,0,0.28)] hover:border-primary/40 hover:shadow-[0_10px_30px_rgba(37,99,235,0.12)] transition-all duration-300 flex flex-col h-full wrap-anywhere"
+                  className="group bg-white/95 dark:bg-card/90 border border-border/80 rounded-2xl overflow-hidden shadow-[0_4px_20px_rgba(0,0,0,0.04)] dark:shadow-[0_4px_20px_rgba(0,0,0,0.28)] hover:border-primary/40 hover:shadow-[0_10px_30px_rgba(37,99,235,0.12)] transition-all duration-300 flex flex-col h-full wrap-anywhere"
                 >
                   <ArticleCover
                     src={article.featuredImageUrl}
-                    title={article.title}
                     category={article.category}
                     coverTagline={config.coverTagline}
                     index={idx}

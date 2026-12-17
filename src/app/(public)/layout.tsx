@@ -32,7 +32,7 @@ export default async function PublicLayout({
           <PublicBackgroundWrapper />
           <div className="relative z-10 flex flex-col min-h-dvh">
             <Header />
-            <main className="min-h-[calc(100dvh-6rem)] pt-24 flex-1">
+            <main className="min-h-dvh pt-24 flex-1">
               <SeasonBanner banner={activeSeason?.banner ?? null} />
               {children}
             </main>

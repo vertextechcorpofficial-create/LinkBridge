@@ -6,7 +6,7 @@ import { Instagram, Youtube } from "lucide-react";
 import { SlideUp } from "@/components/shared/MotionContainer";
 import { usePrimaryPlatformCompany } from "@/hooks/usePrimaryPlatformCompany";
 import { useAuthSession } from "@/hooks/useAuthSession";
-import { formatAssetUrl } from "@/lib/utils";
+import { formatImageAssetUrl } from "@/lib/utils";
 
 import type { SVGProps } from "react";
 
@@ -190,7 +190,7 @@ export function Footer() {
           </div>
 
           <div>
-            <h4 className="font-semibold text-foreground mb-4">Job Seekers</h4>
+            <h2 className="text-base font-semibold text-foreground mb-4">Job Seekers</h2>
             <ul className="space-y-3 text-sm text-muted-foreground">
               {candidateLinks.map((item) => (
                 <li key={item.label}>
@@ -203,7 +203,7 @@ export function Footer() {
           </div>
 
           <div>
-            <h4 className="font-semibold text-foreground mb-4">Employers</h4>
+            <h2 className="text-base font-semibold text-foreground mb-4">Employers</h2>
             <ul className="space-y-3 text-sm text-muted-foreground">
               {employerLinks.map((item) => (
                 <li key={item.label}>
@@ -216,7 +216,7 @@ export function Footer() {
           </div>
 
           <div>
-            <h4 className="font-semibold text-foreground mb-4">Schools</h4>
+            <h2 className="text-base font-semibold text-foreground mb-4">Schools</h2>
             <ul className="space-y-3 text-sm text-muted-foreground">
               {schoolLinks.map((item) => (
                 <li key={item.label}>
@@ -229,7 +229,7 @@ export function Footer() {
           </div>
 
           <div>
-            <h4 className="font-semibold text-foreground mb-4">Company</h4>
+            <h2 className="text-base font-semibold text-foreground mb-4">Company</h2>
             <ul className="space-y-3 text-sm text-muted-foreground">
               <li><Link href="/about-us" className="hover:text-foreground transition-colors">About Us</Link></li>
               <li><Link href="/contact-us" className="hover:text-foreground transition-colors">Contact</Link></li>

@@ -570,14 +570,18 @@ export default async function Page() {
                       <StaggerChild key={job.id}>
                         <ParallaxDepth offset={idx % 2 === 0 ? 14 : -14} className="h-full">
                           <GlassSpotlightCard className="rounded-2xl h-full">
-                            <div className="bg-white/85 dark:bg-card/75 backdrop-blur-xl border border-border/80 p-5 sm:p-6 rounded-2xl shadow-[0_4px_20px_rgba(0,0,0,0.05)] dark:shadow-[0_4px_20px_rgba(0,0,0,0.3)] hover:shadow-[0_8px_30px_var(--season-glow)] hover:border-primary/40 transition-all duration-300 grid grid-cols-[3.25rem_minmax(0,1fr)] gap-x-4 items-start content-start h-full wrap-anywhere">
+                            <div className="bg-white/95 dark:bg-card/90 border border-border/80 p-5 sm:p-6 rounded-2xl shadow-[0_4px_20px_rgba(0,0,0,0.05)] dark:shadow-[0_4px_20px_rgba(0,0,0,0.3)] hover:shadow-[0_8px_30px_var(--season-glow)] hover:border-primary/40 transition-all duration-300 grid grid-cols-[3.25rem_minmax(0,1fr)] gap-x-4 items-start content-start h-full wrap-anywhere">
                             <div className="w-13 h-13 bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-900 rounded-xl flex items-center justify-center text-base font-bold shrink-0 overflow-hidden col-start-1 row-start-1 sm:row-end-5">
                               {typeof job.logo === "string" &&
                               (job.logo.startsWith("http") || job.logo.startsWith("/")) ? (
                                 /* eslint-disable-next-line @next/next/no-img-element */
                                 <img
                                   src={job.logo}
-                                  alt={job.company}
+                                  alt=""
+                                  width={52}
+                                  height={52}
+                                  loading="lazy"
+                                  decoding="async"
                                   className="w-full h-full object-cover"
                                 />
                               ) : (
@@ -665,7 +669,12 @@ export default async function Page() {
                                 }`}
                                 asChild
                               >
-                                <Link href={`/find-jobs?open_job=${job.id}`}>View Details</Link>
+                                <Link
+                                  href={`/find-jobs?open_job=${job.id}`}
+                                  aria-label={`View details for ${job.title} at ${job.company}`}
+                                >
+                                  View Details
+                                </Link>
                               </Button>
                             </div>
                           </div>
@@ -675,7 +684,7 @@ export default async function Page() {
                     ))}
                   </StaggerContainer>
                 ) : (
-                  <div className="text-center py-12 px-6 rounded-2xl border border-border/80 bg-white/80 dark:bg-card/70 backdrop-blur-xl max-w-xl mx-auto shadow-sm">
+                  <div className="text-center py-12 px-6 rounded-2xl border border-border/80 bg-white/95 dark:bg-card/90 max-w-xl mx-auto shadow-sm">
                     <div className="w-12 h-12 rounded-full bg-primary/10 text-primary flex items-center justify-center mx-auto mb-4">
                       <Briefcase className="w-6 h-6" />
                     </div>
@@ -733,7 +742,7 @@ export default async function Page() {
                               href={`/find-jobs?q=${encodeURIComponent(cat.name)}`}
                               className="block h-full"
                             >
-                              <div className="group flex flex-col border border-border/80 rounded-xl md:rounded-2xl p-4 md:p-5 hover:border-primary/40 shadow-[0_4px_20px_rgba(0,0,0,0.04)] dark:shadow-[0_4px_20px_rgba(0,0,0,0.3)] hover:shadow-[0_8px_30px_var(--season-glow)] transition-all duration-300 cursor-pointer bg-white/85 dark:bg-card/75 backdrop-blur-xl h-full wrap-anywhere">
+                              <div className="group flex flex-col border border-border/80 rounded-xl md:rounded-2xl p-4 md:p-5 hover:border-primary/40 shadow-[0_4px_20px_rgba(0,0,0,0.04)] dark:shadow-[0_4px_20px_rgba(0,0,0,0.3)] hover:shadow-[0_8px_30px_var(--season-glow)] transition-all duration-300 cursor-pointer bg-white/95 dark:bg-card/90 h-full wrap-anywhere">
                                 <div className="flex items-start justify-between gap-2 mb-3">
                                   <div
                                     className={`w-10 h-10 md:w-11 md:h-11 rounded-xl border flex items-center justify-center shrink-0 ${style.color}`}

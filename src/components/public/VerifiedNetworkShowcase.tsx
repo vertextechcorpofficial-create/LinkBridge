@@ -223,7 +223,7 @@ export function VerifiedNetworkShowcase({
           <div
             role="tablist"
             aria-label="Verified network organizations"
-            className="inline-flex p-1 rounded-full bg-white/85 dark:bg-card/75 backdrop-blur-xl border border-border/80 w-fit"
+            className="inline-flex p-1 rounded-full bg-white/95 dark:bg-card/90 border border-border/80 w-fit"
           >
             <button
               type="button"
@@ -294,7 +294,7 @@ export function VerifiedNetworkShowcase({
                         <GlassSpotlightCard className="rounded-2xl h-full">
                         <Link
                           href={`/companies/${encodeURIComponent(comp.companyCode)}`}
-                          className="group bg-white/85 dark:bg-card/75 backdrop-blur-xl border border-border/80 rounded-2xl p-5 shadow-[0_4px_20px_rgba(0,0,0,0.04)] dark:shadow-[0_4px_20px_rgba(0,0,0,0.28)] hover:border-primary/40 hover:shadow-[0_10px_30px_rgba(37,99,235,0.12)] transition-all duration-300 flex items-start gap-4 h-full wrap-anywhere"
+                          className="group bg-white/95 dark:bg-card/90 border border-border/80 rounded-2xl p-5 shadow-[0_4px_20px_rgba(0,0,0,0.04)] dark:shadow-[0_4px_20px_rgba(0,0,0,0.28)] hover:border-primary/40 hover:shadow-[0_10px_30px_rgba(37,99,235,0.12)] transition-all duration-300 flex items-start gap-4 h-full wrap-anywhere"
                         >
                           <OrgAvatar
                             src={comp.companyLogo}
@@ -346,7 +346,7 @@ export function VerifiedNetworkShowcase({
                   </div>
                 </>
               ) : (
-                <div className="bg-white/85 dark:bg-card/75 backdrop-blur-xl border border-border/80 rounded-2xl p-8 text-center max-w-2xl mx-auto wrap-anywhere">
+                <div className="bg-white/95 dark:bg-card/90 border border-border/80 rounded-2xl p-8 text-center max-w-2xl mx-auto wrap-anywhere">
                   <Building2 className="w-8 h-8 text-primary mx-auto mb-3" />
                   <h3 className="text-base font-bold text-foreground">
                     {config.emptyEmployersTitle}
@@ -381,7 +381,7 @@ export function VerifiedNetworkShowcase({
                         animate={{ opacity: 1, y: 0 }}
                         transition={{ duration: 0.26, delay: idx * 0.04 }}
                       >
-                        <GlassSpotlightCard className="bg-white/85 dark:bg-card/75 backdrop-blur-xl border border-border/80 hover:border-purple-500/40 rounded-2xl p-5 shadow-[0_4px_20px_rgba(0,0,0,0.04)] dark:shadow-[0_4px_20px_rgba(0,0,0,0.28)] transition-colors flex items-start gap-4 h-full wrap-anywhere">
+                        <GlassSpotlightCard className="bg-white/95 dark:bg-card/90 border border-border/80 hover:border-purple-500/40 rounded-2xl p-5 shadow-[0_4px_20px_rgba(0,0,0,0.04)] dark:shadow-[0_4px_20px_rgba(0,0,0,0.28)] transition-colors flex items-start gap-4 h-full wrap-anywhere">
                         <OrgAvatar
                           src={school.schoolLogoUrl}
                           name={school.schoolName}
@@ -426,7 +426,7 @@ export function VerifiedNetworkShowcase({
                   )}
                 </>
               ) : (
-                <div className="bg-white/85 dark:bg-card/75 backdrop-blur-xl border border-border/80 rounded-2xl p-8 text-center max-w-2xl mx-auto wrap-anywhere">
+                <div className="bg-white/95 dark:bg-card/90 border border-border/80 rounded-2xl p-8 text-center max-w-2xl mx-auto wrap-anywhere">
                   <GraduationCap className="w-8 h-8 text-purple-500 mx-auto mb-3" />
                   <h3 className="text-base font-bold text-foreground">
                     {config.emptySchoolsTitle}

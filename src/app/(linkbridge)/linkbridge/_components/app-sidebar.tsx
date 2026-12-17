@@ -90,6 +90,7 @@ const SCHOOL_DASHBOARD_SIDEBAR_CONFIG: SidebarConfig = {
         { label: "Student Roster", href: "/linkbridge/school-admin/students", icon: Users },
         { label: "Requests", href: "/linkbridge/school-admin/requests", icon: ClipboardCheck },
         { label: "Job Referrals", href: "/linkbridge/school-admin/job-referrals", icon: Briefcase, group: "Careers" },
+        { label: "Career Fairs", href: "/linkbridge/school-admin/career-fairs", icon: CalendarDays },
         { label: "Success Metrics", href: "/linkbridge/school-admin/success-metrics", icon: TrendingUp },
         { label: "Configuration", href: "/linkbridge/school-admin/settings", icon: Settings2, group: "Account" },
     ],

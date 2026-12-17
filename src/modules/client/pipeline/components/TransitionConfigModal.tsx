@@ -97,7 +97,7 @@ export default function TransitionConfigModal({
 
   return (
     <Dialog open={open} onOpenChange={onClose}>
-      <DialogContent className="max-w-lg max-md:max-w-[calc(100vw-2rem)]">
+      <DialogContent className="max-w-lg max-md:max-w-[calc(100vw-2rem)] max-h-[90dvh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="text-base font-semibold flex items-center gap-2">
             <span>Configure Transitions</span>
@@ -108,15 +108,15 @@ export default function TransitionConfigModal({
         </DialogHeader>
 
         {/* Source Stage Banner */}
-        <div className="flex items-center gap-2.5 p-3 rounded-xl bg-muted/40 border border-border/70">
-          <span className="text-xs font-medium text-muted-foreground">Moving from:</span>
+        <div className="flex flex-wrap items-center gap-2 p-3 rounded-xl bg-muted/40 border border-border/70">
+          <span className="text-xs font-medium text-muted-foreground shrink-0">Moving from:</span>
           <div
-            className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold border ${sourcePalette.badge}`}
+            className={`inline-flex max-w-full items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold border ${sourcePalette.badge}`}
           >
-            <span className={`h-2 w-2 rounded-full ${sourcePalette.dot}`} />
-            <span>{sourceStage.stage_name}</span>
+            <span className={`h-2 w-2 shrink-0 rounded-full ${sourcePalette.dot}`} />
+            <span className="wrap-anywhere">{sourceStage.stage_name}</span>
           </div>
-          <Badge variant="outline" className="text-[10px] ml-auto">
+          <Badge variant="outline" className="text-[10px] sm:ml-auto shrink-0">
             {STAGE_TYPE_DETAILS[sourceStage.stage_type]?.label}
           </Badge>
         </div>
@@ -140,30 +140,30 @@ export default function TransitionConfigModal({
                   <div
                     key={stage.id}
                     onClick={() => toggleTarget(stage.id)}
-                    className={`flex items-center justify-between p-2.5 rounded-lg border text-xs cursor-pointer transition-colors ${
+                    className={`flex items-center justify-between gap-2 p-2.5 rounded-lg border text-xs cursor-pointer transition-colors ${
                       isChecked
                         ? "bg-primary/5 border-primary/40 shadow-xs"
                         : "bg-card hover:bg-muted/50 border-border/80"
                     }`}
                   >
-                    <div className="flex items-center gap-3">
+                    <div className="flex items-center gap-3 min-w-0 flex-1">
                       <Checkbox
                         id={`stage-${stage.id}`}
                         checked={isChecked}
                         onCheckedChange={() => toggleTarget(stage.id)}
-                        className="pointer-events-none"
+                        className="pointer-events-none shrink-0"
                       />
-                      <div className="flex items-center gap-2">
+                      <div className="flex items-center gap-2 min-w-0">
                         <span
-                          className={`h-2 w-2 rounded-full ${palette.dot}`}
+                          className={`h-2 w-2 shrink-0 rounded-full ${palette.dot}`}
                         />
-                        <span className="font-medium text-foreground">
+                        <span className="font-medium text-foreground wrap-anywhere">
                           {stage.stage_name}
                         </span>
                       </div>
                     </div>
 
-                    <div className="flex items-center gap-2">
+                    <div className="flex items-center gap-2 shrink-0">
                       <Badge variant="secondary" className="text-[10px]">
                         {STAGE_TYPE_DETAILS[stage.stage_type]?.label}
                       </Badge>

@@ -121,10 +121,10 @@ export default function TaskRow({
         layout: { type: "spring", stiffness: 450, damping: 32 },
         opacity: { duration: 0.2 },
       }}
-      className="space-y-2 rounded-lg border border-border/70 bg-card p-3 shadow-xs select-none transition-colors hover:border-primary/30"
+      className="space-y-2 rounded-lg border border-border/70 bg-card p-2.5 sm:p-3 shadow-xs select-none transition-colors hover:border-primary/30"
     >
-      <div className="flex items-start justify-between gap-2">
-        <div className="flex min-w-0 items-start gap-1.5 sm:gap-2">
+      <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-2">
+        <div className="flex min-w-0 flex-1 items-start gap-1.5 sm:gap-2">
           {!readOnly && (
             <button
               type="button"
@@ -134,7 +134,7 @@ export default function TaskRow({
                 }
               }}
               disabled={busy || isReordering || submitting}
-              className="cursor-grab active:cursor-grabbing p-1 -ml-1 rounded text-muted-foreground/50 hover:text-foreground hover:bg-muted/80 disabled:opacity-20 disabled:pointer-events-none transition-colors touch-none"
+              className="cursor-grab active:cursor-grabbing p-1 -ml-1 rounded text-muted-foreground/50 hover:text-foreground hover:bg-muted/80 disabled:opacity-20 disabled:pointer-events-none transition-colors touch-none shrink-0"
               title="Drag to reorder task"
             >
               <GripVertical className="h-3.5 w-3.5" />
@@ -144,7 +144,7 @@ export default function TaskRow({
           <span className="mt-0.5 w-4 shrink-0 text-center text-[10px] font-bold text-muted-foreground">
             {index + 1}
           </span>
-          <div className="min-w-0 space-y-1">
+          <div className="min-w-0 flex-1 space-y-1">
             <div className="flex flex-wrap items-center gap-1.5">
               <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-full border border-border/80 bg-background px-2 py-0.5 text-[10px] font-semibold text-foreground">
                 <TaskTypeIcon taskType={task.task_type} />
@@ -160,29 +160,29 @@ export default function TaskRow({
                 </Badge>
               )}
             </div>
-            <p className="truncate text-xs font-semibold text-foreground">
+            <p className="text-xs font-semibold text-foreground wrap-anywhere sm:truncate">
               {task.title}
             </p>
             {task.instructions && (
-              <p className="line-clamp-2 text-[11px] text-muted-foreground">
+              <p className="line-clamp-2 text-[11px] text-muted-foreground wrap-anywhere">
                 {task.instructions}
               </p>
             )}
-            <p className="flex items-center gap-1 text-[11px] text-muted-foreground">
+            <p className="flex items-center gap-1 text-[11px] text-muted-foreground min-w-0">
               <CheckCircle className="h-3 w-3 shrink-0 text-primary" />
               <span className="truncate">{taskSummary(task)}</span>
             </p>
           </div>
         </div>
         {!editing && !readOnly && (
-          <div className="flex shrink-0 items-center gap-1">
+          <div className="flex shrink-0 items-center justify-end gap-1 self-end sm:self-start pt-1 sm:pt-0 border-t sm:border-t-0 border-border/50 w-full sm:w-auto">
             <Button
               type="button"
               variant="ghost"
               size="sm"
               onClick={() => onMove("up")}
               disabled={isMoveDisabled}
-              className="h-7 w-7 p-0 disabled:opacity-25 transition-opacity"
+              className="h-7 w-7 max-md:min-h-9 max-md:min-w-9 p-0 disabled:opacity-25 transition-opacity"
               title={isReordering ? "Saving order..." : isFirst ? "First task" : "Move up"}
             >
               <ArrowUp className="h-3.5 w-3.5" />
@@ -193,7 +193,7 @@ export default function TaskRow({
               size="sm"
               onClick={() => onMove("down")}
               disabled={isDownDisabled}
-              className="h-7 w-7 p-0 disabled:opacity-25 transition-opacity"
+              className="h-7 w-7 max-md:min-h-9 max-md:min-w-9 p-0 disabled:opacity-25 transition-opacity"
               title={isReordering ? "Saving order..." : isLast ? "Last task" : "Move down"}
             >
               <ArrowDown className="h-3.5 w-3.5" />
@@ -204,7 +204,7 @@ export default function TaskRow({
               size="sm"
               onClick={onStartEdit}
               disabled={busy || isReordering}
-              className="h-7 w-7 p-0 text-muted-foreground hover:text-foreground disabled:opacity-25"
+              className="h-7 w-7 max-md:min-h-9 max-md:min-w-9 p-0 text-muted-foreground hover:text-foreground disabled:opacity-25"
               title="Edit task"
             >
               <Pencil className="h-3.5 w-3.5" />
@@ -215,7 +215,7 @@ export default function TaskRow({
               size="sm"
               onClick={onAskDelete}
               disabled={busy || isReordering}
-              className="h-7 w-7 p-0 text-destructive hover:bg-destructive/10 disabled:opacity-25"
+              className="h-7 w-7 max-md:min-h-9 max-md:min-w-9 p-0 text-destructive hover:bg-destructive/10 disabled:opacity-25"
               title="Delete task"
             >
               <Trash2 className="h-3.5 w-3.5" />

@@ -448,10 +448,10 @@ export default function JobsModule() {
               )}
             </p>
           </div>
-          <div className="flex items-center gap-2.5 w-full sm:w-auto">
+          <div className="flex flex-wrap items-center gap-2.5 w-full sm:w-auto">
             <Button
               onClick={() => setIsAutoCreateOpen(true)}
-              className="h-10 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-sm font-semibold gap-1.5 shadow-sm border-0 flex-1 sm:flex-none cursor-pointer max-md:min-h-10"
+              className="min-h-10 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-sm font-semibold gap-1.5 shadow-sm border-0 flex-1 sm:flex-none cursor-pointer"
             >
               <Sparkles className="h-4 w-4" />
               Auto Create Job
@@ -459,7 +459,7 @@ export default function JobsModule() {
             <Button
               variant="outline"
               onClick={() => handleNewJob()}
-              className="h-10 rounded-xl text-sm font-medium gap-1.5 flex-1 sm:flex-none max-md:min-h-10"
+              className="min-h-10 rounded-xl text-sm font-medium gap-1.5 flex-1 sm:flex-none"
             >
               <Plus className="h-4 w-4" />
               Manual Post
@@ -499,7 +499,7 @@ export default function JobsModule() {
               {/* Col 2: 4 Equally Spaced Filter Dropdowns (7 cols) */}
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 lg:col-span-7">
                 {/* Category (Searchable Combobox) */}
-                <div className="w-full">
+                <div className="w-full min-w-0">
                   <SearchableSelect
                     options={categoryOptions}
                     ariaLabel="Job category"
@@ -511,7 +511,7 @@ export default function JobsModule() {
                 </div>
 
                 {/* Employment Type */}
-                <div className="w-full">
+                <div className="w-full min-w-0">
                   <SearchableSelect
                     options={JOB_TYPE_OPTIONS}
                     ariaLabel="Employment type"
@@ -523,7 +523,7 @@ export default function JobsModule() {
                 </div>
 
                 {/* Work Arrangement */}
-                <div className="w-full">
+                <div className="w-full min-w-0">
                   <SearchableSelect
                     options={WORK_ARRANGEMENT_OPTIONS}
                     ariaLabel="Work arrangement"
@@ -535,7 +535,7 @@ export default function JobsModule() {
                 </div>
 
                 {/* Status Filter */}
-                <div className="w-full">
+                <div className="w-full min-w-0">
                   <SearchableSelect
                     options={STATUS_OPTIONS}
                     ariaLabel="Job status"
@@ -698,7 +698,7 @@ export default function JobsModule() {
 
         {/* Create / Edit Dialog */}
         <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
-          <DialogContent className="sm:max-w-5xl w-full h-[85vh] max-h-[85vh] flex flex-col p-6 overflow-hidden max-md:max-w-[calc(100vw-2rem)] max-md:max-h-[90dvh] max-md:overflow-y-auto">
+          <DialogContent className="sm:max-w-5xl w-[calc(100vw-1rem)] sm:w-full h-[90dvh] sm:h-[85vh] max-h-[90dvh] sm:max-h-[85vh] flex flex-col p-4 sm:p-6 overflow-hidden">
             <DialogHeader className="pb-2 border-b border-border/80">
               <DialogTitle className="text-base font-bold">
                 {editingJob ? "Edit Job Posting" : "Create New Job Posting"}

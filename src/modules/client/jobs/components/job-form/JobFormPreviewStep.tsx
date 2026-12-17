@@ -50,14 +50,14 @@ function renderFormattedContent(text: string | null | undefined) {
   if (/<(b|strong|ul|ol|li|p|div|br)\b[^>]*>/i.test(text)) {
     return (
       <div
-        className="text-xs text-zinc-650 dark:text-zinc-350 leading-relaxed space-y-2 [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5 [&_strong]:font-bold [&_b]:font-bold"
+        className="text-xs text-zinc-650 dark:text-zinc-350 leading-relaxed space-y-2 wrap-anywhere overflow-x-auto [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5 [&_strong]:font-bold [&_b]:font-bold"
         dangerouslySetInnerHTML={{ __html: sanitizeHtml(text) }}
       />
     );
   }
   const blocks = text.split(/\n\s*\n/).map((p) => p.trim()).filter(Boolean);
   return (
-    <div className="space-y-2.5">
+    <div className="space-y-2.5 wrap-anywhere">
       {blocks.map((block, bIdx) => {
         const lines = block.split("\n").map((l) => l.trim()).filter(Boolean);
         const isList =
@@ -93,7 +93,7 @@ export function JobFormPreviewStep({
   return (
     <div className="space-y-5 animate-fadeIn px-1">
       {/* Visual Header Banner */}
-      <div className="p-6 bg-gradient-to-r from-emerald-500/10 to-teal-500/10 border border-emerald-500/20 rounded-2xl flex items-start gap-4">
+      <div className="p-4 sm:p-6 bg-gradient-to-r from-emerald-500/10 to-teal-500/10 border border-emerald-500/20 rounded-2xl flex flex-col sm:flex-row items-start gap-3 sm:gap-4">
         <div className="h-14 w-14 rounded-2xl bg-white dark:bg-zinc-900 shadow-md flex items-center justify-center shrink-0 overflow-hidden border border-border/80 relative">
           {companyLogoUrl ? (
             <Image
@@ -108,12 +108,12 @@ export function JobFormPreviewStep({
             <Building className="h-6 w-6 text-emerald-500" />
           )}
         </div>
-        <div className="min-w-0">
-          <div className="flex items-center gap-2">
-            <h3 className="text-lg font-bold text-zinc-900 dark:text-zinc-50 truncate">
+        <div className="min-w-0 w-full">
+          <div className="flex flex-wrap items-center gap-2">
+            <h3 className="text-lg font-bold text-zinc-900 dark:text-zinc-50 wrap-anywhere">
               {data.job_title || "Untitled Job Posting"}
             </h3>
-            <Badge className="bg-emerald-100 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-400 border-0 text-[10px] font-bold uppercase tracking-wider">
+            <Badge className="bg-emerald-100 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-400 border-0 text-[10px] font-bold uppercase tracking-wider shrink-0">
               Preview Mode
             </Badge>
           </div>

@@ -238,8 +238,8 @@ export function RichTextEditor({
       }`}
     >
       {/* Toolbar */}
-      <div className="flex items-center justify-between px-3 py-1.5 border-b border-zinc-150 dark:border-zinc-800 bg-zinc-50/70 dark:bg-zinc-900/50">
-        <span className="text-xs md:text-[11px] text-zinc-400 font-medium select-none">
+      <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-1.5 border-b border-zinc-150 dark:border-zinc-800 bg-zinc-50/70 dark:bg-zinc-900/50">
+        <span className="text-xs md:text-[11px] text-zinc-400 font-medium select-none min-w-0">
           Formatting: Bold (Ctrl+B) | List (Ctrl+Shift+8)
         </span>
         <div className="flex items-center gap-1">
@@ -287,7 +287,7 @@ export function RichTextEditor({
         onInput={handleInput}
         onKeyDown={handleKeyDown}
         data-placeholder={placeholder}
-        className="min-h-[140px] max-h-[300px] p-3.5 md:text-sm max-md:text-base leading-relaxed outline-none focus:outline-none overflow-y-auto text-zinc-800 dark:text-zinc-200 empty:before:content-[attr(data-placeholder)] empty:before:text-zinc-400 empty:before:pointer-events-none [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5 [&_b]:font-bold [&_strong]:font-bold"
+        className="min-h-[140px] max-h-[300px] p-3.5 md:text-sm max-md:text-base leading-relaxed outline-none focus:outline-none overflow-y-auto wrap-anywhere text-zinc-800 dark:text-zinc-200 empty:before:content-[attr(data-placeholder)] empty:before:text-zinc-400 empty:before:pointer-events-none [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5 [&_b]:font-bold [&_strong]:font-bold"
       />
 
       {/* In-Editor AI Actions Bar */}

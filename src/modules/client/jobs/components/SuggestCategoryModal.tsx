@@ -125,14 +125,14 @@ export function SuggestCategoryModal({
         onOpenChange(v);
       }}
     >
-      <DialogContent className="sm:max-w-lg p-6 max-md:max-w-[calc(100vw-2rem)] max-md:max-h-[90dvh] max-md:overflow-y-auto">
-        <DialogHeader className="pb-2 border-b border-border/80">
-          <div className="flex items-center gap-2">
-            <div className="p-2 rounded-lg bg-primary/10 text-primary">
+      <DialogContent className="sm:max-w-lg w-[calc(100vw-1rem)] sm:w-full p-4 sm:p-6 max-h-[90dvh] overflow-y-auto">
+        <DialogHeader className="pb-2 pr-8 border-b border-border/80">
+          <div className="flex items-center gap-2 min-w-0">
+            <div className="p-2 rounded-lg bg-primary/10 text-primary shrink-0">
               <Sparkles className="h-4 w-4" />
             </div>
-            <div>
-              <DialogTitle className="text-base font-bold">Suggest a Role Category</DialogTitle>
+            <div className="min-w-0">
+              <DialogTitle className="text-base font-bold wrap-anywhere">Suggest a Role Category</DialogTitle>
               <DialogDescription className="text-sm md:text-xs text-muted-foreground mt-0.5">
                 Submit a new category candidate for platform taxonomy governance.
               </DialogDescription>
@@ -167,15 +167,15 @@ export function SuggestCategoryModal({
                 </div>
               </div>
 
-              <div className="flex items-center gap-2 pt-1">
+              <div className="flex flex-wrap items-center gap-2 pt-1">
                 <Button
                   type="button"
                   size="sm"
                   onClick={() => handleUseExisting(existingMatch.existing_category!)}
-                  className="h-8 text-sm md:text-xs font-semibold gap-1.5 bg-primary text-primary-foreground hover:bg-primary/90 max-md:min-h-10"
+                  className="min-h-8 text-sm md:text-xs font-semibold gap-1.5 bg-primary text-primary-foreground hover:bg-primary/90 max-md:min-h-10 max-w-full whitespace-normal text-left h-auto py-1.5"
                 >
-                  <CheckCircle2 className="h-3.5 w-3.5" />
-                  Use &quot;{existingMatch.existing_category.category_name}&quot;
+                  <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
+                  <span className="wrap-anywhere">Use &quot;{existingMatch.existing_category.category_name}&quot;</span>
                 </Button>
                 <Button
                   type="button"

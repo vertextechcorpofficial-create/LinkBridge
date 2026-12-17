@@ -52,7 +52,13 @@ export function useEventEmployerBooths(
   }, [eventId]);
 
   useEffect(() => {
-    void refreshBooths();
+    let active = true;
+    queueMicrotask(() => {
+      if (active) void refreshBooths();
+    });
+    return () => {
+      active = false;
+    };
   }, [refreshBooths]);
 
   const searchEmployers = useCallback(

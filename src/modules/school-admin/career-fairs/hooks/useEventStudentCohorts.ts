@@ -57,7 +57,13 @@ export function useEventStudentCohorts(
   );
 
   useEffect(() => {
-    void loadOverview();
+    let active = true;
+    queueMicrotask(() => {
+      if (active) void loadOverview();
+    });
+    return () => {
+      active = false;
+    };
   }, [loadOverview]);
 
   const dispatchInvites = useCallback(

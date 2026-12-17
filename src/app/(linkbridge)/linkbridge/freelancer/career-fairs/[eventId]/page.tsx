@@ -54,7 +54,13 @@ export default function FreelancerCareerFairRsvpPage() {
   }, [eventId]);
 
   useEffect(() => {
-    void loadEvent();
+    let active = true;
+    queueMicrotask(() => {
+      if (active) void loadEvent();
+    });
+    return () => {
+      active = false;
+    };
   }, [loadEvent]);
 
   const handleRsvpAction = async (action: "register" | "cancel") => {

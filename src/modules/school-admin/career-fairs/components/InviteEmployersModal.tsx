@@ -44,9 +44,16 @@ export function InviteEmployersModal({
 
   useEffect(() => {
     if (!open) return;
-    setSelectedIds([]);
-    setNote("");
-    void onSearch("");
+    let active = true;
+    queueMicrotask(() => {
+      if (!active) return;
+      setSelectedIds([]);
+      setNote("");
+      void onSearch("");
+    });
+    return () => {
+      active = false;
+    };
   }, [open, onSearch]);
 
   useEffect(() => {

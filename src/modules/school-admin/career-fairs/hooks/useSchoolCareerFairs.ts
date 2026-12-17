@@ -53,7 +53,13 @@ export function useSchoolCareerFairs() {
   }, []);
 
   useEffect(() => {
-    void refresh();
+    let active = true;
+    queueMicrotask(() => {
+      if (active) void refresh();
+    });
+    return () => {
+      active = false;
+    };
   }, [refresh]);
 
   const createEvent = useCallback(

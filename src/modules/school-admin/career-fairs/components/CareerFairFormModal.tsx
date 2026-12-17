@@ -71,55 +71,62 @@ export function CareerFairFormModal() {
 
   useEffect(() => {
     if (!isFormModalOpen) return;
-    setFormError(null);
+    let active = true;
+    queueMicrotask(() => {
+      if (!active) return;
+      setFormError(null);
 
-    if (editingEvent) {
-      const reg = splitManilaDateAndTime(editingEvent.registration_opens_at);
-      const start = splitManilaDateAndTime(editingEvent.starts_at);
-      const end = splitManilaDateAndTime(editingEvent.ends_at);
+      if (editingEvent) {
+        const reg = splitManilaDateAndTime(editingEvent.registration_opens_at);
+        const start = splitManilaDateAndTime(editingEvent.starts_at);
+        const end = splitManilaDateAndTime(editingEvent.ends_at);
 
-      setTitle(editingEvent.title);
-      setDescription(editingEvent.description ?? "");
-      setAccessScope(editingEvent.access_scope);
-      setEventFormat(editingEvent.event_format ?? "ONLINE");
-      setVenueAddress(editingEvent.venue_address ?? "");
-      setMeetingUrl(editingEvent.meeting_url ?? "");
-      setExternalRegistrationUrl(editingEvent.external_registration_url ?? "");
-      setIncludeAlumni(editingEvent.include_alumni);
-      setSelectedCourses(editingEvent.target_course_ids ?? []);
-      setSelectedYears(editingEvent.target_school_years ?? []);
-      setRegDate(reg?.date ?? "");
-      setRegTime(reg?.time ?? "08:00");
-      setStartDate(start?.date ?? "");
-      setStartTime(start?.time ?? "09:00");
-      setEndDate(end?.date ?? "");
-      setEndTime(end?.time ?? "17:00");
-      setMaxBooths(editingEvent.max_booths ? String(editingEvent.max_booths) : "");
-      setMaxAttendees(editingEvent.max_attendees ? String(editingEvent.max_attendees) : "");
-    } else {
-      const regDef = defaultDateParts(1, "08:00");
-      const startDef = defaultDateParts(7, "09:00");
-      const endDef = defaultDateParts(7, "17:00");
+        setTitle(editingEvent.title);
+        setDescription(editingEvent.description ?? "");
+        setAccessScope(editingEvent.access_scope);
+        setEventFormat(editingEvent.event_format ?? "ONLINE");
+        setVenueAddress(editingEvent.venue_address ?? "");
+        setMeetingUrl(editingEvent.meeting_url ?? "");
+        setExternalRegistrationUrl(editingEvent.external_registration_url ?? "");
+        setIncludeAlumni(editingEvent.include_alumni);
+        setSelectedCourses(editingEvent.target_course_ids ?? []);
+        setSelectedYears(editingEvent.target_school_years ?? []);
+        setRegDate(reg?.date ?? "");
+        setRegTime(reg?.time ?? "08:00");
+        setStartDate(start?.date ?? "");
+        setStartTime(start?.time ?? "09:00");
+        setEndDate(end?.date ?? "");
+        setEndTime(end?.time ?? "17:00");
+        setMaxBooths(editingEvent.max_booths ? String(editingEvent.max_booths) : "");
+        setMaxAttendees(editingEvent.max_attendees ? String(editingEvent.max_attendees) : "");
+      } else {
+        const regDef = defaultDateParts(1, "08:00");
+        const startDef = defaultDateParts(7, "09:00");
+        const endDef = defaultDateParts(7, "17:00");
 
-      setTitle("");
-      setDescription("");
-      setAccessScope("INSTITUTION_EXCLUSIVE");
-      setEventFormat("ONLINE");
-      setVenueAddress("");
-      setMeetingUrl("");
-      setExternalRegistrationUrl("");
-      setIncludeAlumni(true);
-      setSelectedCourses([]);
-      setSelectedYears([]);
-      setRegDate(regDef.date);
-      setRegTime(regDef.time);
-      setStartDate(startDef.date);
-      setStartTime(startDef.time);
-      setEndDate(endDef.date);
-      setEndTime(endDef.time);
-      setMaxBooths("");
-      setMaxAttendees("");
-    }
+        setTitle("");
+        setDescription("");
+        setAccessScope("INSTITUTION_EXCLUSIVE");
+        setEventFormat("ONLINE");
+        setVenueAddress("");
+        setMeetingUrl("");
+        setExternalRegistrationUrl("");
+        setIncludeAlumni(true);
+        setSelectedCourses([]);
+        setSelectedYears([]);
+        setRegDate(regDef.date);
+        setRegTime(regDef.time);
+        setStartDate(startDef.date);
+        setStartTime(startDef.time);
+        setEndDate(endDef.date);
+        setEndTime(endDef.time);
+        setMaxBooths("");
+        setMaxAttendees("");
+      }
+    });
+    return () => {
+      active = false;
+    };
   }, [isFormModalOpen, editingEvent]);
 
   const toggleCourse = (id: number) => {

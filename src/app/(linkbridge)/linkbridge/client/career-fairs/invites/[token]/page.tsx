@@ -76,7 +76,13 @@ export default function ClientCareerFairInvitePage() {
   }, [token]);
 
   useEffect(() => {
-    void loadInvite();
+    let active = true;
+    queueMicrotask(() => {
+      if (active) void loadInvite();
+    });
+    return () => {
+      active = false;
+    };
   }, [loadInvite]);
 
   const handleRespond = async (action: "accept" | "decline") => {

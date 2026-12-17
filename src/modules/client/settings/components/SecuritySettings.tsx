@@ -239,7 +239,7 @@ export default function SecuritySettings({
                 value={form.current_password}
                 onChange={(e) => setForm((p) => ({ ...p, current_password: e.target.value }))}
                 placeholder="••••••••"
-                className="h-9 text-sm rounded-lg"
+                className="h-9 max-md:h-10 text-sm max-md:text-base rounded-lg"
                 required
               />
             </div>
@@ -254,7 +254,7 @@ export default function SecuritySettings({
                 value={form.new_password}
                 onChange={(e) => setForm((p) => ({ ...p, new_password: e.target.value }))}
                 placeholder="Min. 8 characters"
-                className="h-9 text-sm rounded-lg"
+                className="h-9 max-md:h-10 text-sm max-md:text-base rounded-lg"
                 required
               />
             </div>
@@ -269,7 +269,7 @@ export default function SecuritySettings({
                 value={form.confirm_password}
                 onChange={(e) => setForm((p) => ({ ...p, confirm_password: e.target.value }))}
                 placeholder="Re-enter new password"
-                className="h-9 text-sm rounded-lg"
+                className="h-9 max-md:h-10 text-sm max-md:text-base rounded-lg"
                 required
               />
             </div>
@@ -297,13 +297,13 @@ export default function SecuritySettings({
 
         {/* Right Column: Active Device Sessions */}
         <div className="rounded-2xl border border-zinc-200/80 dark:border-zinc-800 bg-white dark:bg-zinc-900/40 p-5 sm:p-6 shadow-xs">
-          <div className="flex items-center justify-between gap-3 pb-4 mb-5 border-b border-zinc-100 dark:border-zinc-800">
-            <div className="flex items-center gap-2.5 min-w-0">
-              <div className="p-2 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400">
+          <div className="flex flex-wrap items-center justify-between gap-3 pb-4 mb-5 border-b border-zinc-100 dark:border-zinc-800">
+            <div className="flex items-center gap-2.5 min-w-0 flex-1">
+              <div className="p-2 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400 shrink-0">
                 <Monitor className="h-4 w-4" />
               </div>
               <div className="min-w-0">
-                <h3 className="text-sm font-bold text-zinc-900 dark:text-zinc-100 flex items-center gap-2">
+                <h3 className="text-sm font-bold text-zinc-900 dark:text-zinc-100 flex flex-wrap items-center gap-2">
                   Active Device Sessions
                   {!sessionsLoading && (
                     <span className="px-1.5 py-0.5 rounded-full text-[10px] font-semibold bg-zinc-100 dark:bg-zinc-800 text-zinc-500 dark:text-zinc-400">
@@ -311,7 +311,7 @@ export default function SecuritySettings({
                     </span>
                   )}
                 </h3>
-                <p className="text-xs text-zinc-500 dark:text-zinc-400 truncate">
+                <p className="text-xs text-zinc-500 dark:text-zinc-400 wrap-anywhere sm:truncate">
                   Devices currently signed in to your account.
                 </p>
               </div>
@@ -323,7 +323,7 @@ export default function SecuritySettings({
                 size="sm"
                 onClick={handleRevokeAllOtherSessions}
                 disabled={revokingAll}
-                className="shrink-0 h-7 rounded-lg text-xs border-destructive/20 text-destructive hover:bg-destructive/10"
+                className="shrink-0 h-7 max-md:min-h-9 rounded-lg text-xs border-destructive/20 text-destructive hover:bg-destructive/10"
               >
                 {revokingAll ? (
                   <Loader2 className="h-3 w-3 animate-spin mr-1.5" />
@@ -355,9 +355,9 @@ export default function SecuritySettings({
                     <div className="p-2 bg-white dark:bg-zinc-800 border border-zinc-200/70 dark:border-zinc-700 text-zinc-500 dark:text-zinc-400 rounded-lg mt-0.5 shrink-0">
                       {renderDeviceIcon(session)}
                     </div>
-                    <div className="min-w-0 max-md:break-words space-y-0.5">
+                    <div className="min-w-0 wrap-anywhere space-y-0.5">
                       <div className="flex items-center gap-2 flex-wrap">
-                        <span className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">{session.device}</span>
+                        <span className="text-sm font-semibold text-zinc-900 dark:text-zinc-100 wrap-anywhere">{session.device}</span>
                         {session.is_current && (
                           <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
                             This device
@@ -369,10 +369,10 @@ export default function SecuritySettings({
                           </span>
                         )}
                       </div>
-                      <p className="text-xs text-zinc-500 dark:text-zinc-400">
+                      <p className="text-xs text-zinc-500 dark:text-zinc-400 wrap-anywhere">
                         {session.browser} • {session.ip_address}
                       </p>
-                      <p className="text-xs text-zinc-500 dark:text-zinc-400 flex items-center gap-1">
+                      <p className="text-xs text-zinc-500 dark:text-zinc-400 flex flex-wrap items-center gap-1 wrap-anywhere">
                         <Globe className="h-3 w-3 shrink-0" /> {session.location} • {session.last_active}
                       </p>
                     </div>

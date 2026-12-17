@@ -1,6 +1,5 @@
 // src/app/api/client/talent-search/explain/route.ts
 
-import { restricted } from "@/modules/trust-safety/server/safety";
 import { NextRequest, NextResponse } from "next/server";
 import { authenticateRequest, isClientSession } from "@/lib/authenticated-session";
 import { checkCompanyVerificationStatus } from "@/lib/status-validator";
@@ -100,9 +99,6 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Valid candidateId is required." }, { status: 400 });
     }
 
-    if (await restricted("PROFILE", candidateId)) {
-      return NextResponse.json({ error: "Profile unavailable." }, { status: 404 });
-    }
     const sanitizedKeyword =
       typeof body?.keyword === "string" ? body.keyword.trim().slice(0, 120) : "";
 

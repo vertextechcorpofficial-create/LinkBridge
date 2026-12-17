@@ -1,6 +1,5 @@
 // src/app/api/client/talent-search/route.ts
 
-import { hidden as restrictedIds } from "@/modules/trust-safety/server/safety";
 import { NextRequest, NextResponse } from "next/server";
 import { createHmac } from "node:crypto";
 import { authenticateRequest, canReadClientPortal } from "@/lib/authenticated-session";
@@ -350,8 +349,7 @@ export async function GET(req: NextRequest) {
 
     if (ranked) {
       const start = (page - 1) * limit;
-      const excluded = new Set(await restrictedIds("PROFILE"));
-      const pageIds = ranked.ids.filter(id => !excluded.has(Number(id))).slice(start, start + limit);
+      const pageIds = ranked.ids.slice(start, start + limit);
       layerLog("SLICE", `page ${page} is positions ${start + 1}-${start + pageIds.length} of the stored order`, {
         pageIds: pageIds.length,
         of: ranked.ids.length,
@@ -459,8 +457,7 @@ export async function GET(req: NextRequest) {
         role: basePool.taxonomy.resolved_role,
       });
 
-      const hiddenProfiles = new Set(await restrictedIds("PROFILE"));
-    let filtered = filterTalentResults(basePool.talents.filter(t => !hiddenProfiles.has(Number(t.user_id))), {
+      let filtered = filterTalentResults(basePool.talents, {
         locations,
         schools: schoolFilters,
         workSetups: workSetupFilters,
@@ -757,8 +754,7 @@ export async function GET(req: NextRequest) {
     // ────────────────────────────────────────────
     // 6. Filter & Rank
     // ────────────────────────────────────────────
-    const hiddenProfiles = new Set(await restrictedIds("PROFILE"));
-    let filtered = filterTalentResults(baseTalents.filter(t => !hiddenProfiles.has(Number(t.user_id))), {
+    let filtered = filterTalentResults(baseTalents, {
       locations,
       schools: schoolFilters,
       workSetups: workSetupFilters,

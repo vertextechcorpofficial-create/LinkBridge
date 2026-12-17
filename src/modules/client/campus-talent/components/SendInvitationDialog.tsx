@@ -106,7 +106,7 @@ export default function SendInvitationDialog({
         >
             {/* Dialog */}
             <motion.div
-              className="bg-background border border-border rounded-xl shadow-2xl w-full max-w-md p-6 space-y-5 wrap-anywhere"
+              className="bg-background border border-border rounded-xl shadow-2xl w-full max-w-md max-h-[90dvh] overflow-y-auto p-4 sm:p-6 space-y-5 wrap-anywhere"
               initial={{
                 opacity: 0,
                 scale: 0.95,
@@ -132,7 +132,7 @@ export default function SendInvitationDialog({
               aria-label="Send campus invitation"
             >
               {/* Header */}
-              <div className="flex items-start justify-between">
+              <div className="flex items-start justify-between gap-2">
                 <div>
                   <h3 className="font-semibold text-foreground text-lg">
                     Send Invitation
@@ -250,7 +250,7 @@ export default function SendInvitationDialog({
               </div>
 
               {/* Actions */}
-              <div className="flex gap-2 justify-end">
+              <div className="flex flex-wrap gap-2 justify-end">
                 <Button
                   variant="outline"
                   onClick={onClose}

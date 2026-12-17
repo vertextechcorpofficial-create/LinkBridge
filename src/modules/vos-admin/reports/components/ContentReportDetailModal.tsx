@@ -44,7 +44,7 @@ const SNAPSHOT_LABELS: Record<string, string> = {
   user_position: "Position",
   headline: "Headline",
   summary: "Summary",
-  portfolio_url: "Portfolio URL",
+  expected_salary: "Expected salary",
   profile_visibility: "Visibility",
   school_name: "School",
   account_status: "Account status",

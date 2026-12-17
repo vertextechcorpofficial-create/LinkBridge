@@ -170,15 +170,30 @@ export async function captureProfileSnapshot(userId: number): Promise<{
   const [user] = await directusItems<Record<string, unknown>>("vs_user", {
     query: new URLSearchParams({
       filter: JSON.stringify({ user_id: { _eq: userId } }),
-      fields: "user_id,role_id,user_fname,user_lname,user_email,user_position,status",
+      fields: "user_id,role_id,role,isAdmin,user_fname,user_lname,user_email,user_position,status",
       limit: "1",
     }).toString(),
   });
   if (!user) return null;
-  const roleId = Number(user.role_id);
-  if (![1, 2, 4].includes(roleId)) return null;
+  const roleId = user.role_id != null ? Number(user.role_id) : null;
+  const roleUpper = typeof user.role === "string" ? user.role.trim().toUpperCase() : "";
+  const isAdminAccount =
+    Boolean(user.isAdmin) ||
+    roleId === 3 ||
+    roleId === 5 ||
+    roleUpper === "ADMIN" ||
+    roleUpper === "ADMINISTRATOR";
+  if (isAdminAccount) return null;
 
-  const subtype: ProfileSubtype = roleId === 1 ? "FREELANCER" : roleId === 2 ? "CLIENT" : "SCHOOL_ADMIN";
+  const subtype: ProfileSubtype =
+    roleId === 2 || roleUpper === "CLIENT" || roleUpper === "EMPLOYER"
+      ? "CLIENT"
+      : roleId === 4 ||
+          roleUpper === "SCHOOL_ADMIN" ||
+          roleUpper === "SCH_ADMIN" ||
+          roleUpper === "SCHOOL"
+        ? "SCHOOL_ADMIN"
+        : "FREELANCER";
   const fullName = [user.user_fname, user.user_lname].filter(Boolean).join(" ").trim() || `User #${userId}`;
 
   const snapshot: Record<string, unknown> = {
@@ -194,14 +209,14 @@ export async function captureProfileSnapshot(userId: number): Promise<{
     const [profile] = await directusItems<Record<string, unknown>>("vs_job_seeker_profile", {
       query: new URLSearchParams({
         filter: JSON.stringify({ user_id: { _eq: userId } }),
-        fields: "profile_headline,professional_summary,portfolio_url,profile_visibility",
+        fields: "profile_headline,professional_summary,profile_visibility,expected_salary",
         limit: "1",
       }).toString(),
-    });
+    }).catch(() => []);
     if (profile) {
       snapshot.headline = trimText(profile.profile_headline, 255);
       snapshot.summary = trimText(profile.professional_summary, 3000);
-      snapshot.portfolio_url = trimText(profile.portfolio_url, 500);
+      snapshot.expected_salary = profile.expected_salary ?? null;
       snapshot.profile_visibility = profile.profile_visibility ?? null;
     }
   } else if (subtype === "CLIENT") {
@@ -211,7 +226,7 @@ export async function captureProfileSnapshot(userId: number): Promise<{
         fields: "company_id",
         limit: "1",
       }).toString(),
-    });
+    }).catch(() => []);
     if (link?.company_id) {
       companyId = Number(link.company_id);
       const [company] = await directusItems<{ company_name: string; company_code: string }>("vs_company", {
@@ -220,7 +235,7 @@ export async function captureProfileSnapshot(userId: number): Promise<{
           fields: "company_name,company_code",
           limit: "1",
         }).toString(),
-      });
+      }).catch(() => []);
       snapshot.company_id = companyId;
       snapshot.company_name = company?.company_name ?? null;
       snapshot.company_code = company?.company_code ?? null;
@@ -232,7 +247,7 @@ export async function captureProfileSnapshot(userId: number): Promise<{
         fields: "school_id",
         limit: "1",
       }).toString(),
-    });
+    }).catch(() => []);
     if (admin?.school_id) {
       const [school] = await directusItems<{ school_name: string }>("vs_school", {
         query: new URLSearchParams({
@@ -240,7 +255,7 @@ export async function captureProfileSnapshot(userId: number): Promise<{
           fields: "school_name",
           limit: "1",
         }).toString(),
-      });
+      }).catch(() => []);
       snapshot.school_id = Number(admin.school_id);
       snapshot.school_name = school?.school_name ?? null;
     }

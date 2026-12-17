@@ -171,10 +171,10 @@ export default function JobDetailPage({ jobId }: Props) {
   useEffect(() => {
     async function loadJob() {
       try {
-        const res = await fetch("/api/freelancer/jobs");
+        const res = await fetch(`/api/freelancer/jobs?job_id=${jobId}`);
         const json = await res.json();
         if (!res.ok) throw new Error(json.error || "Failed to load jobs.");
-        const matched = (json.jobs as PublicJobPosting[]).find((j) => j.job_id === jobId);
+        const matched = (json.jobs as PublicJobPosting[]).find((j) => Number(j.job_id) === jobId);
         if (!matched) throw new Error("Job listing not found.");
         setJob(matched);
 

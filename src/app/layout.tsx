@@ -89,8 +89,11 @@ export default async function RootLayout({
                         </RealtimeProvider>
                     </ThemeSettingsProvider>
 
-                    {/* Global toast host (Sonner / shadcn) */}
-                    <Toaster position="top-right" />
+                    {/* Global toast host (Sonner / shadcn) — offset below sticky mobile header */}
+                    <Toaster
+                        position="top-right"
+                        mobileOffset={{ top: "4.5rem", left: "1rem", right: "1rem" }}
+                    />
                 </ThemeProvider>
             </body>
         </html>

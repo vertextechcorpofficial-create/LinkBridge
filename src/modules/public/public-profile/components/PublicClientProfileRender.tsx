@@ -1,6 +1,7 @@
 /* eslint-disable @next/next/no-img-element */
 import React from "react";
 import { ReportContentButton } from "@/modules/shared/reports/components/ReportContentButton";
+import { ShareProfileButton } from "./ShareProfileButton";
 import { Badge } from "@/components/ui/badge";
 import {
   Building2,
@@ -110,7 +111,7 @@ export function PublicClientProfileRender({ profile }: Props) {
         </div>
 
         {/* Header Content */}
-        <div className="px-6 pb-6 pt-0 relative z-10">
+        <div className="px-4 pb-6 pt-0 relative z-10 sm:px-6">
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 -mt-10 mb-4">
             <div className="h-20 w-20 rounded-2xl border-4 border-white dark:border-zinc-900 bg-white dark:bg-zinc-900 shadow-md overflow-hidden flex items-center justify-center shrink-0">
               {logoUrl ? (
@@ -125,13 +126,13 @@ export function PublicClientProfileRender({ profile }: Props) {
             </div>
           </div>
 
-          <div className="flex flex-wrap items-start justify-between gap-2">
-            <div className="space-y-1">
-              <h1 className="text-2xl sm:text-3xl font-bold text-zinc-900 dark:text-zinc-50 leading-tight">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div className="min-w-0 space-y-1">
+              <h1 className="text-2xl sm:text-3xl font-bold text-zinc-900 dark:text-zinc-50 leading-tight wrap-anywhere">
                 {displayName}
               </h1>
               {legalName && legalName !== displayName && (
-                <p className="text-sm text-zinc-500">
+                <p className="text-sm text-zinc-500 wrap-anywhere">
                   {legalName}
                 </p>
               )}
@@ -141,11 +142,14 @@ export function PublicClientProfileRender({ profile }: Props) {
                 </p>
               )}
             </div>
-            <ReportContentButton
-              targetType="PROFILE"
-              targetId={profile.user_id}
-              title={[profile.user_fname, profile.user_lname].filter(Boolean).join(" ") || displayName}
-            />
+            <div className="flex flex-wrap items-center gap-2">
+              <ShareProfileButton path={`/client/${profile.user_id}`} />
+              <ReportContentButton
+                targetType="PROFILE"
+                targetId={profile.user_id}
+                title={[profile.user_fname, profile.user_lname].filter(Boolean).join(" ") || displayName}
+              />
+            </div>
           </div>
         </div>
       </div>

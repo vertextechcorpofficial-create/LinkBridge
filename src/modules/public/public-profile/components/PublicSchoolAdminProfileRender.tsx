@@ -2,6 +2,7 @@
 
 import React, { useState, useRef } from "react";
 import { ReportContentButton } from "@/modules/shared/reports/components/ReportContentButton";
+import { ShareProfileButton } from "./ShareProfileButton";
 import Image from "next/image";
 import { motion, AnimatePresence } from "framer-motion";
 import { Badge } from "@/components/ui/badge";
@@ -205,7 +206,7 @@ export function PublicSchoolAdminProfileRender({
             </div>
 
             {/* Right: Actions */}
-            <div className="flex items-center gap-2.5 self-start md:self-center pt-2 sm:pt-3.5">
+            <div className="flex flex-wrap items-center gap-2 self-start md:self-center pt-2 sm:pt-3.5">
               {website && (
                 <Button
                   variant="outline"
@@ -219,6 +220,10 @@ export function PublicSchoolAdminProfileRender({
                   </a>
                 </Button>
               )}
+              <ShareProfileButton
+                path={`/school-admin/${profile.user_id}`}
+                className="h-9 rounded-xl border-border font-medium"
+              />
               {profile.reportable_user_id && (
                 <ReportContentButton
                   targetType="PROFILE"

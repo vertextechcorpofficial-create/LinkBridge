@@ -22,6 +22,7 @@ function ProgressBarInner() {
   const trickleRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const hideRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const firstRender = useRef(true);
+  const activeRef = useRef(false);
 
   const clearTimers = () => {
     if (trickleRef.current) clearInterval(trickleRef.current);
@@ -32,6 +33,7 @@ function ProgressBarInner() {
 
   const start = useCallback(() => {
     clearTimers();
+    activeRef.current = true;
     setVisible(true);
     setProgress(8);
     trickleRef.current = setInterval(() => {
@@ -45,6 +47,7 @@ function ProgressBarInner() {
 
   const done = useCallback(() => {
     clearTimers();
+    activeRef.current = false;
     setProgress(100);
     hideRef.current = setTimeout(() => {
       setVisible(false);
@@ -52,16 +55,16 @@ function ProgressBarInner() {
     }, 400);
   }, []);
 
-  // Route committed -> finish the bar (and play the first-load sweep).
+  // Route committed -> finish the bar only when a navigation was active.
   useEffect(() => {
     if (firstRender.current) {
       firstRender.current = false;
-      start();
-      const t = setTimeout(done, 300);
-      return () => clearTimeout(t);
+      return;
     }
-    done();
-  }, [routeKey, start, done]);
+    if (!activeRef.current) return;
+    const t = setTimeout(done, 0);
+    return () => clearTimeout(t);
+  }, [routeKey, done]);
 
   // Start on internal link clicks or manual trigger.
   useEffect(() => {
@@ -126,9 +129,9 @@ function ProgressBarInner() {
           aria-hidden="true"
         >
           <motion.div
-            className="relative h-full bg-gradient-to-r from-primary via-info to-sky-400 shadow-[0_0_10px_2px_rgba(56,189,248,0.55)]"
-            initial={{ width: "0%" }}
-            animate={{ width: `${progress}%` }}
+            className="relative h-full w-full origin-left bg-gradient-to-r from-primary via-info to-sky-400 shadow-[0_0_10px_2px_rgba(56,189,248,0.55)]"
+            initial={{ scaleX: 0 }}
+            animate={{ scaleX: progress / 100 }}
             transition={{ ease: "easeOut", duration: progress === 100 ? 0.2 : 0.35 }}
           >
             {/* Glowing tip */}

@@ -561,7 +561,7 @@ export async function createReviewReport(
     const headers = getHeaders();
     // Use the stored author before public anonymity redaction. Never trust the request body for either ID.
     const query = new URLSearchParams({
-      fields: "reviewer_user_id",
+      fields: "review_id,company_id,reviewer_user_id,review_title,review_text,overall_rating,pros,cons,job_title,employment_status,is_anonymous,status,created_at",
       "filter[review_id][_eq]": String(reviewId),
       "filter[company_id][company_code][_eq]": companyCode,
       "filter[status][_eq]": "PUBLISHED",
@@ -575,28 +575,53 @@ export async function createReviewReport(
     if (!Number.isSafeInteger(authorId) || authorId <= 0) return null;
     if (authorId === userId) return "OWN_REVIEW";
 
-    const payload = {
+    const contentSnapshot = {
+      review_id: reviewId,
+      company_id: Number(row.company_id),
+      review_title: row.review_title ?? null,
+      review_text: row.review_text ?? null,
+      overall_rating: row.overall_rating ?? null,
+      pros: row.pros ?? null,
+      cons: row.cons ?? null,
+      job_title: row.job_title ?? null,
+      employment_status: row.employment_status ?? null,
+      is_anonymous: Boolean(row.is_anonymous),
+      status: row.status ?? "PUBLISHED",
+      created_at: row.created_at ?? null,
+    };
+
+    const payload: Record<string, unknown> = {
       review_id: reviewId,
       reporter_user_id: userId,
       reason_code: data.reason_code,
       report_details: data.report_details || null,
+      content_snapshot: contentSnapshot,
       status: "PENDING",
     };
 
-    const res = await fetch(`${DIRECTUS_BASE}/items/vs_company_review_report`, {
-      method: "POST",
-      headers,
-      body: JSON.stringify(payload),
-    });
+    const submitInsert = () =>
+      fetch(`${DIRECTUS_BASE}/items/vs_company_review_report`, {
+        method: "POST",
+        headers,
+        body: JSON.stringify(payload),
+      });
 
+    let res = await submitInsert();
     if (!res.ok) {
-      const errText = await res.text();
-      if (/RECORD_NOT_UNIQUE|uq_company_review_reporter|Duplicate entry/i.test(errText)) {
-        console.warn("Review report rejected by a unique constraint. Check the repeat report migration.");
-        return "REPEAT_NOT_SUPPORTED";
+      let errText = await res.text();
+      if (/content_snapshot/i.test(errText) && !/RECORD_NOT_UNIQUE|Duplicate entry/i.test(errText)) {
+        delete payload.content_snapshot;
+        res = await submitInsert();
+        errText = res.ok ? "" : await res.text();
       }
-      console.error("Directus rejected review report submission", res.status);
-      return null;
+      if (!res.ok) {
+        if (/RECORD_NOT_UNIQUE|uq_company_review_reporter|Duplicate entry/i.test(errText)) {
+          console.warn("Review report rejected by a unique constraint. Check the repeat report migration.");
+          return "REPEAT_NOT_SUPPORTED";
+        }
+        console.error("Directus rejected review report submission", res.status);
+        return null;
+      }
     }
 
     const json = await res.json();

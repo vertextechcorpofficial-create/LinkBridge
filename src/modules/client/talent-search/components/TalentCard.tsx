@@ -150,7 +150,7 @@ export default function TalentCardComponent({ talent, onViewProfile, onToggleSav
           {talent.skills.slice(0, 5).map((skill) => (
             <span
               key={skill}
-              className="rounded-full border border-border/80 bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground transition-colors hover:border-primary/30"
+              className="max-w-full wrap-anywhere rounded-full border border-border/80 bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground transition-colors hover:border-primary/30"
             >
               {skill}
             </span>
@@ -191,7 +191,7 @@ export default function TalentCardComponent({ talent, onViewProfile, onToggleSav
 
       {/* Summary */}
       {talent.summary && (
-        <p className="line-clamp-2 text-xs leading-relaxed text-muted-foreground">
+        <p className="line-clamp-2 wrap-anywhere text-xs leading-relaxed text-muted-foreground">
           {truncate(talent.summary, 140)}
         </p>
       )}

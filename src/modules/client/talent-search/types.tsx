@@ -213,6 +213,15 @@ export const TALENT_SORT_LABELS: Record<TalentSort, string> = {
 
 export const TALENT_SORTS = Object.keys(TALENT_SORT_LABELS) as TalentSort[];
 
+/** Natural-language hints extracted by Layer A and used to soft-boost matching profiles. */
+export interface InferredSearchHints {
+  role: string | null;
+  location: string | null;
+  experience_level: ExperienceLevel | null;
+  work_setup: WorkSetup | null;
+  boosted_count: number;
+}
+
 /** The route clamps `limit` at 50, so nothing larger may be offered. */
 export const PAGE_SIZE_OPTIONS = [20, 30, 50];
 

@@ -514,7 +514,7 @@ export default function BestMatchesTab({
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* ── Left Column: Candidate List (Grid Span 7) ────── */}
         <div className="lg:col-span-7 space-y-3">
-          <div className="p-2.5 bg-muted/40 border border-border/80 rounded-xl flex items-center justify-between px-3.5">
+          <div className="p-2.5 bg-muted/40 border border-border/80 rounded-xl flex flex-wrap items-center justify-between gap-2 px-3.5">
             <span className="text-xs font-bold text-muted-foreground uppercase tracking-wider md:text-[11px]">
               Best Match Recommendations
             </span>
@@ -633,7 +633,7 @@ export default function BestMatchesTab({
                             </span>
                           )}
 
-                          <span className="h-3 w-px bg-border" />
+                          <span className="hidden sm:block h-3 w-px bg-border" />
                           <span className="flex items-center gap-1 font-medium">
                             <Briefcase className="h-3.5 w-3.5 text-muted-foreground/70" />
                             {applicantObj.experience_years} yrs exp
@@ -641,7 +641,7 @@ export default function BestMatchesTab({
 
                           {applicantObj.location && (
                             <>
-                              <span className="h-3 w-px bg-border" />
+                              <span className="hidden sm:block h-3 w-px bg-border" />
                               <span className="flex items-center gap-1 truncate max-w-[200px]">
                                 <MapPin className="h-3.5 w-3.5 text-muted-foreground/70 shrink-0" />
                                 <span className="truncate">{applicantObj.location}</span>
@@ -764,7 +764,7 @@ export default function BestMatchesTab({
                 <div className="space-y-4">
                   {/* Why this score? Transparent Weighted Breakdown */}
                   <div className="rounded-xl border border-border/70 bg-muted/30 p-3.5 space-y-2.5">
-                    <div className="flex items-center justify-between">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
                       <span className="text-xs font-bold text-foreground uppercase tracking-wider md:text-[10px]">
                         Why {selectedMatch.finalScore}%? Score Breakdown
                       </span>
@@ -849,7 +849,7 @@ export default function BestMatchesTab({
                   <div className="space-y-3 pt-2 border-t border-border/50">
                     {selectedRuleMatch.requiredSkillsCount > 0 && (
                       <div className="space-y-2">
-                        <div className="flex items-center justify-between">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
                           <span className="text-xs font-bold text-muted-foreground uppercase tracking-wider md:text-[10px]">
                             Job Required Skills ({selectedRuleMatch.matchingSkills.length} of{" "}
                             {selectedRuleMatch.requiredSkillsCount} matched)
@@ -916,14 +916,14 @@ export default function BestMatchesTab({
                 </div>
 
                 {/* Actions */}
-                <div className="flex gap-2.5 py-4 mt-auto border-t border-border/50">
+                <div className="flex flex-col sm:flex-row gap-2.5 py-4 mt-auto border-t border-border/50">
                   <Button
                     onClick={() => onViewDetails(selectedApplicant)}
                     variant="outline"
                     size="sm"
-                    className="flex-1 h-9 max-md:min-h-10 rounded-lg font-semibold text-sm gap-1.5 md:text-xs"
+                    className="w-full sm:flex-1 h-9 max-md:min-h-10 rounded-lg font-semibold text-sm gap-1.5 md:text-xs"
                   >
-                    <Eye className="h-4 w-4" />
+                    <Eye className="h-4 w-4 shrink-0" />
                     View Profile
                   </Button>
 
@@ -931,9 +931,9 @@ export default function BestMatchesTab({
                     <Button
                       onClick={() => onScheduleInterview(selectedApplicant)}
                       size="sm"
-                      className="flex-1 h-9 max-md:min-h-10 rounded-lg gap-1.5 font-semibold text-sm bg-emerald-600 hover:bg-emerald-700 text-white md:text-xs"
+                      className="w-full sm:flex-1 h-9 max-md:min-h-10 rounded-lg gap-1.5 font-semibold text-sm bg-emerald-600 hover:bg-emerald-700 text-white md:text-xs"
                     >
-                      <CalendarPlus className="h-4 w-4" />
+                      <CalendarPlus className="h-4 w-4 shrink-0" />
                       Schedule Interview
                     </Button>
                   )}

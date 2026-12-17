@@ -3,7 +3,7 @@ import { checkRestriction } from "@/lib/status-validator";
 import { getPHTimeString } from "@/lib/utils";
 import { encryptMessage, safeDecryptMessage, shouldEncryptMessageContent } from "@/lib/message-encryption";
 
-import { authenticateRequest, isFreelancerSession } from "@/lib/authenticated-session";
+import { authenticateRequest, canReadFreelancerPortal, isFreelancerSession } from "@/lib/authenticated-session";
 import { safeErrorMessage } from "@/lib/api-error";
 import { pageParams } from "@/lib/server/paging";
 import { json, toId } from "@/lib/server/route";
@@ -46,7 +46,7 @@ export async function GET(
     }
 
     const session = await authenticateRequest(req);
-    if (!session || !isFreelancerSession(session)) {
+    if (!session || !canReadFreelancerPortal(session)) {
       return json(
         { error: session ? "Forbidden: Freelancer access required." : "Unauthorized." }, session ? 403 : 401);
     }

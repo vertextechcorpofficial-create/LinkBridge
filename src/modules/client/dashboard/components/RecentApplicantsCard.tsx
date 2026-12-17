@@ -103,18 +103,18 @@ export default function RecentApplicantsCard({ applicants }: RecentApplicantsCar
     >
       <Card className="bg-card/80 backdrop-blur-md border border-border/70 shadow-panel hover:shadow-panel-hover hover:border-primary/30 transition-[box-shadow,border-color] duration-200 rounded-2xl overflow-hidden flex flex-col justify-between h-full py-0">
         <div>
-          <CardHeader className="p-5 pb-3 flex flex-row items-center justify-between border-b border-border/60">
-            <div className="flex items-center gap-2.5">
-              <div className="h-8 w-8 rounded-xl bg-gradient-to-br from-primary/15 to-sky-500/20 text-primary ring-1 ring-primary/15 flex items-center justify-center">
+          <CardHeader className="px-4 sm:px-5 py-4 pb-3 flex flex-row flex-wrap items-center justify-between gap-2 border-b border-border/60">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <div className="h-8 w-8 shrink-0 rounded-xl bg-gradient-to-br from-primary/15 to-sky-500/20 text-primary ring-1 ring-primary/15 flex items-center justify-center">
                 <Users className="h-4 w-4" />
               </div>
-              <CardTitle className="text-base font-bold text-foreground">Recent Applicants</CardTitle>
+              <CardTitle className="text-base font-bold text-foreground truncate">Recent Applicants</CardTitle>
             </div>
             <Button
               variant="ghost"
               size="sm"
               onClick={handleNavigateAll}
-              className="text-sm md:text-xs font-semibold text-primary hover:text-primary/90 h-8 max-md:min-h-10 px-2.5 flex items-center gap-1 group"
+              className="text-sm md:text-xs font-semibold text-primary hover:text-primary/90 h-8 max-md:min-h-10 px-2.5 flex items-center gap-1 group shrink-0"
             >
               Review Candidates
               <ArrowRight className="h-3.5 w-3.5 group-hover:translate-x-0.5 transition-transform" />
@@ -149,7 +149,7 @@ export default function RecentApplicantsCard({ applicants }: RecentApplicantsCar
                   <Link
                     key={candidate.id}
                     href={`/linkbridge/client/applicants?status=ALL&applicantId=${candidate.id}`}
-                    className="grid grid-cols-12 gap-3 items-center px-5 py-3.5 hover:bg-muted/40 transition-colors cursor-pointer group text-sm md:text-xs max-md:flex max-md:flex-col max-md:items-start max-md:gap-1 max-md:py-3"
+                    className="grid grid-cols-12 gap-3 items-center px-4 sm:px-5 py-3.5 hover:bg-muted/40 transition-colors cursor-pointer group text-sm md:text-xs max-md:flex max-md:flex-col max-md:items-start max-md:gap-1 max-md:py-3"
                   >
                     <div className="col-span-5 flex items-center gap-3 pr-2 min-w-0 max-md:w-full max-md:pr-0">
                       <Avatar className="h-8 w-8 border border-border/80 shrink-0">

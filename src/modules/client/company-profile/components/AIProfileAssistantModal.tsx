@@ -187,8 +187,8 @@ export default function AIProfileAssistantModal({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-3xl max-h-[90vh] overflow-y-auto flex flex-col p-0 gap-0 max-md:max-w-[calc(100vw-2rem)] max-md:max-h-[90dvh]">
-        <DialogHeader className="px-6 pt-6 pb-4 border-b border-zinc-100 dark:border-zinc-800 bg-linear-to-r from-emerald-500/10 via-teal-500/5 to-transparent">
-          <div className="flex items-center gap-2 mb-1">
+        <DialogHeader className="px-4 sm:px-6 pt-5 sm:pt-6 pb-4 border-b border-zinc-100 dark:border-zinc-800 bg-linear-to-r from-emerald-500/10 via-teal-500/5 to-transparent">
+          <div className="flex items-center gap-2 mb-1 pr-8">
  
             <div>
               <DialogTitle className="text-base font-bold text-zinc-900 dark:text-zinc-50">
@@ -201,12 +201,12 @@ export default function AIProfileAssistantModal({
           </div>
         </DialogHeader>
 
-        <div className="p-6 space-y-6 flex-1">
+        <div className="p-4 sm:p-6 space-y-6 flex-1">
           {/* Top Control Bar: Prompt / Guidance */}
           {!suggestions && !isGenerating && (
             <div className="space-y-4">
               <div className="bg-zinc-50 dark:bg-zinc-900/60 p-4 rounded-xl border border-zinc-200/80 dark:border-zinc-800 space-y-3">
-                <div className="flex items-center justify-between">
+                <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="text-sm md:text-xs font-semibold text-zinc-700 dark:text-zinc-300 flex items-center gap-1.5">
                     <SlidersHorizontal className="h-3.5 w-3.5 text-emerald-600" />
                     Custom Notes / Context (Optional)
@@ -279,8 +279,8 @@ export default function AIProfileAssistantModal({
           {/* Suggestions Review Layout */}
           {suggestions && !isGenerating && (
             <div className="space-y-6">
-              <div className="flex items-center justify-between bg-emerald-50/70 dark:bg-emerald-950/30 p-3.5 rounded-xl border border-emerald-200/60 dark:border-emerald-800/40">
-                <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center justify-between gap-2 bg-emerald-50/70 dark:bg-emerald-950/30 p-3.5 rounded-xl border border-emerald-200/60 dark:border-emerald-800/40">
+                <div className="flex items-center gap-2 min-w-0">
                   <CheckCircle2 className="h-4 w-4 text-emerald-600 shrink-0" />
                   <span className="text-sm md:text-xs font-semibold text-emerald-900 dark:text-emerald-200">
                     Recommendations Ready! Review proposals and uncheck anything you wish to skip.
@@ -301,7 +301,7 @@ export default function AIProfileAssistantModal({
                 {/* 1. Description */}
                 {suggestions.company_description && (
                   <div className="border border-zinc-200 dark:border-zinc-800 rounded-xl p-4 space-y-2 bg-white dark:bg-zinc-900">
-                    <div className="flex items-center justify-between">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
                       <label className="flex items-center gap-2 cursor-pointer select-none max-md:min-h-10 max-md:items-center">
                         <Checkbox
                           checked={selectedFields.company_description}
@@ -371,7 +371,7 @@ export default function AIProfileAssistantModal({
                   {/* Industry Suggestion */}
                   {suggestions.suggested_industry_name && (
                     <div className="border border-zinc-200 dark:border-zinc-800 rounded-xl p-4 space-y-2 bg-white dark:bg-zinc-900">
-                      <div className="flex items-center justify-between">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
                         <label className="flex items-center gap-2 cursor-pointer select-none max-md:min-h-10 max-md:items-center">
                           <Checkbox
                             checked={selectedFields.industry_id}
@@ -404,7 +404,7 @@ export default function AIProfileAssistantModal({
                   {/* Organization Type Suggestion */}
                   {suggestions.suggested_organization_type_name && (
                     <div className="border border-zinc-200 dark:border-zinc-800 rounded-xl p-4 space-y-2 bg-white dark:bg-zinc-900">
-                      <div className="flex items-center justify-between">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
                         <label className="flex items-center gap-2 cursor-pointer select-none max-md:min-h-10 max-md:items-center">
                           <Checkbox
                             checked={selectedFields.organization_type_id}
@@ -464,13 +464,13 @@ export default function AIProfileAssistantModal({
         </div>
 
         {suggestions && !isGenerating && (
-          <DialogFooter className="px-6 py-4 border-t border-zinc-100 dark:border-zinc-800 bg-zinc-50/50 dark:bg-zinc-900/20 flex items-center justify-between sm:justify-between">
+          <DialogFooter className="px-4 sm:px-6 py-4 border-t border-zinc-100 dark:border-zinc-800 bg-zinc-50/50 dark:bg-zinc-900/20 flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-2">
             <Button
               type="button"
               variant="outline"
               size="sm"
               onClick={() => onOpenChange(false)}
-              className="text-xs max-md:min-h-10"
+              className="w-full sm:w-auto text-xs max-md:min-h-10"
             >
               Cancel
             </Button>
@@ -478,9 +478,9 @@ export default function AIProfileAssistantModal({
               type="button"
               size="sm"
               onClick={handleApply}
-              className="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold rounded-xl flex items-center gap-1.5 shadow-sm max-md:min-h-10"
+              className="w-full sm:w-auto bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold rounded-xl flex items-center justify-center gap-1.5 shadow-sm max-md:min-h-10"
             >
-              <CheckCircle2 className="h-3.5 w-3.5" />
+              <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
               Apply Selected Suggestions to Draft
             </Button>
           </DialogFooter>

@@ -136,7 +136,8 @@ export function NetworkBackground({ interactive = true }: { interactive?: boolea
     if (!cv || !ctx) return;
 
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+    const dpr = 1;
+    const FRAME_INTERVAL_MS = 33; // ~30 FPS keeps ambient motion smooth while reducing main-thread/GPU work
 
     let nodes: Node[] = [];
     let packets: Packet[] = [];
@@ -410,10 +411,17 @@ export function NetworkBackground({ interactive = true }: { interactive?: boolea
       }
     };
 
-    fit();
+    let cancelled = false;
     let raf = 0;
     let last = performance.now();
+    let lastDraw = 0;
     const frame = (now: number) => {
+      if (cancelled || document.hidden) return;
+      if (lastDraw !== 0 && now - lastDraw < FRAME_INTERVAL_MS) {
+        raf = requestAnimationFrame(frame);
+        return;
+      }
+      lastDraw = now;
       const dt = Math.min((now - last) / 1000, 0.05);
       last = now;
       // glide the theme mix towards its target (~0.5 s)
@@ -423,10 +431,30 @@ export function NetworkBackground({ interactive = true }: { interactive?: boolea
       draw(now / 1000, dt);
       raf = requestAnimationFrame(frame);
     };
-    if (reduce) {
-      redrawRef.current = () => draw(0, 0);
-      draw(0, 0);
-    } else raf = requestAnimationFrame(frame);
+
+    const startTimer = window.setTimeout(() => {
+      if (cancelled) return;
+      fit();
+      last = performance.now();
+      lastDraw = 0;
+      if (reduce) {
+        redrawRef.current = () => draw(0, 0);
+        draw(0, 0);
+      } else if (!document.hidden) {
+        raf = requestAnimationFrame(frame);
+      }
+    }, 400);
+
+    const onVisibility = () => {
+      if (cancelled || reduce) return;
+      if (document.hidden) {
+        cancelAnimationFrame(raf);
+      } else {
+        last = performance.now();
+        lastDraw = 0;
+        raf = requestAnimationFrame(frame);
+      }
+    };
 
     resetScrollRef.current = () => {
       lastScrollY = typeof window !== "undefined" ? window.scrollY : 0;
@@ -487,14 +515,18 @@ export function NetworkBackground({ interactive = true }: { interactive?: boolea
     };
     window.addEventListener("resize", onResize);
     window.addEventListener("scroll", onScroll, { passive: true });
+    document.addEventListener("visibilitychange", onVisibility);
     if (interactive && !reduce) window.addEventListener("pointerdown", onDown, { passive: true });
     return () => {
+      cancelled = true;
+      window.clearTimeout(startTimer);
       cancelAnimationFrame(raf);
       window.clearTimeout(timer);
       redrawRef.current = null;
       resetScrollRef.current = null;
       window.removeEventListener("resize", onResize);
       window.removeEventListener("scroll", onScroll);
+      document.removeEventListener("visibilitychange", onVisibility);
       window.removeEventListener("pointerdown", onDown);
     };
   }, [interactive]);

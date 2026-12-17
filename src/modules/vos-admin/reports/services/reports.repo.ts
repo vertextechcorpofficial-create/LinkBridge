@@ -3,7 +3,11 @@ import { badRequest, HttpError, notFound, toId } from "@/lib/server/route";
 import { MESSAGE_REASON_META, REPORT_STATUS_META, REVIEW_REASON_META } from "./reports.helpers";
 import type { ReportCounts, ReportFilters, ReportKind, ReportRow, ReportStatus, ReportUser } from "../types/reports.types";
 
-export const collections = { messages: "vs_message_report", reviews: "vs_company_review_report" };
+export const collections: Record<ReportKind, string> = {
+  messages: "vs_message_report",
+  reviews: "vs_company_review_report",
+  content: "vs_content_report",
+};
 
 export function listParams(query: URLSearchParams, kind: ReportKind): ReportFilters {
   function option(key: string, choices: object) {
@@ -102,15 +106,34 @@ export async function readReport<T extends ReportRow>(kind: ReportKind, id: numb
 }
 
 export type ReportUpdate = Pick<ReportRow, "status" | "reviewed_by_user_id" | "reviewed_at" |
-  "resolution_reason" | "updated_at"> & { resolution_action: string | null };
+  "resolution_reason" | "updated_at"> & {
+    resolution_action: string | null;
+    review_decision?: ReportRow["review_decision"];
+    admin_response?: string | null;
+  };
 
 export async function patchReport(kind: ReportKind, row: ReportRow, data: ReportUpdate) {
   // Only transition from the state we read. In particular a late detail load
   // must never move a resolved report back to UNDER_REVIEW.
-  const updated = await directusItems<ReportRow>(collections[kind], {
-    method: "PATCH", query: "fields=report_id,status",
-    body: { query: { filter: { report_id: { _eq: row.report_id }, status: { _eq: row.status } } }, data },
-  });
+  const apply = (payload: Record<string, unknown>) =>
+    directusItems<ReportRow>(collections[kind], {
+      method: "PATCH", query: "fields=report_id,status",
+      body: { query: { filter: { report_id: { _eq: row.report_id }, status: { _eq: row.status } } }, data: payload },
+    });
+
+  let updated: ReportRow[];
+  try {
+    updated = await apply({ ...data });
+  } catch (err) {
+    if (err instanceof DirectusError && /review_decision|admin_response/i.test(err.message)) {
+      const fallback = { ...data };
+      delete fallback.review_decision;
+      delete fallback.admin_response;
+      updated = await apply(fallback);
+    } else {
+      throw err;
+    }
+  }
   if (updated.length !== 1 || updated[0].status !== data.status) {
     throw new HttpError(409, "This report changed. Refresh the queue before continuing.");
   }

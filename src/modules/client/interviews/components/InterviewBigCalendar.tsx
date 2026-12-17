@@ -611,7 +611,7 @@ export default function InterviewBigCalendar({
       {/* Calendar Main Grid Container */}
       <div className={`border border-zinc-200 dark:border-zinc-800 rounded-2xl overflow-hidden bg-white dark:bg-zinc-950 shadow-sm ${isFullscreen ? "flex-1 flex flex-col" : ""}`}>
         {/* Days of Week Header */}
-        <div className="grid grid-cols-7 border-b border-zinc-200 dark:border-zinc-800 bg-zinc-100/70 dark:bg-zinc-900/60 text-center text-xs font-semibold text-zinc-600 dark:text-zinc-400 py-2.5 shrink-0">
+        <div className="grid grid-cols-7 border-b border-zinc-200 dark:border-zinc-800 bg-zinc-100/70 dark:bg-zinc-900/60 text-center text-[11px] sm:text-xs font-semibold text-zinc-600 dark:text-zinc-400 py-2 sm:py-2.5 shrink-0">
           <div>Sun</div>
           <div>Mon</div>
           <div>Tue</div>
@@ -634,6 +634,21 @@ export default function InterviewBigCalendar({
             const overflowCount = dayInterviews.length - visibleCount;
             const visibleInterviews = dayInterviews.slice(0, visibleCount);
 
+            const getMobileDotColor = (item: Interview) => {
+              if (needsFeedback(item)) return "bg-amber-500 ring-1 ring-amber-400";
+              switch (item.interview_status) {
+                case "COMPLETED":
+                  return "bg-purple-500";
+                case "CANCELLED":
+                case "NO_SHOW":
+                  return "bg-rose-500";
+                case "RESCHEDULED":
+                  return "bg-sky-500";
+                default:
+                  return "bg-indigo-500";
+              }
+            };
+
             return (
               <div
                 key={dateKey}
@@ -645,8 +660,8 @@ export default function InterviewBigCalendar({
                 }
                 className={`${
                   isFullscreen
-                    ? "min-h-[150px] sm:min-h-[180px] p-2 sm:p-2.5"
-                    : "min-h-[120px] sm:min-h-[140px] p-1.5 sm:p-2"
+                    ? "min-h-[60px] md:min-h-[150px] lg:min-h-[180px] p-1 md:p-2 lg:p-2.5"
+                    : "min-h-[60px] md:min-h-[120px] lg:min-h-[140px] p-1 md:p-1.5 lg:p-2"
                 } flex flex-col justify-between transition-colors relative group cursor-pointer hover:bg-zinc-50/90 dark:hover:bg-zinc-900/60 ${
                   !isCurrentMonthDay
                     ? "bg-zinc-100/40 dark:bg-zinc-900/20 text-zinc-400 dark:text-zinc-600"
@@ -654,7 +669,7 @@ export default function InterviewBigCalendar({
                 } ${isTodayDate ? "ring-2 ring-indigo-500/40 dark:ring-indigo-500/50 z-10" : ""}`}
               >
                 {/* Day Header Row */}
-                <div className="flex items-center justify-between mb-1">
+                <div className="flex items-center justify-between max-md:justify-center mb-1">
                   <div className="flex items-center gap-1">
                   <span
                     className={`text-xs font-bold h-6 w-6 rounded-full flex items-center justify-center transition-all ${
@@ -669,13 +684,13 @@ export default function InterviewBigCalendar({
                   </span>
                   {dayInterviews.some(needsFeedback) && (
                     <span
-                      className="h-1.5 w-1.5 rounded-full bg-amber-500 shrink-0"
+                      className="hidden md:inline-block h-1.5 w-1.5 rounded-full bg-amber-500 shrink-0"
                       title="Contains interviews awaiting feedback"
                     />
                   )}
                 </div>
 
-                  {/* Add Interview Quick Action Button */}
+                  {/* Add Interview Quick Action Button (desktop hover; mobile taps cell -> agenda sheet) */}
                   {(onScheduleDate || onCreateInterview) && (
                     <button
                       onClick={(e) => {
@@ -687,15 +702,36 @@ export default function InterviewBigCalendar({
                         }
                       }}
                       title={`Schedule interview on ${format(day, "MMM d, yyyy")}`}
-                      className="opacity-0 group-hover:opacity-100 max-md:opacity-100 max-md:size-10 transition-opacity p-1 text-zinc-400 hover:text-indigo-600 dark:hover:text-indigo-400 rounded-md hover:bg-zinc-100 dark:hover:bg-zinc-800"
+                      className="hidden md:inline-flex opacity-0 group-hover:opacity-100 transition-opacity p-1 text-zinc-400 hover:text-indigo-600 dark:hover:text-indigo-400 rounded-md hover:bg-zinc-100 dark:hover:bg-zinc-800"
                     >
                       <Plus className="h-3.5 w-3.5" />
                     </button>
                   )}
                 </div>
 
-                {/* Day Events Stack */}
-                <div className={`flex-1 space-y-1 overflow-y-auto ${isFullscreen ? "max-h-[140px]" : "max-h-[100px]"} scrollbar-none`}>
+                {/* Mobile Compact Dot Indicators (tap cell to open Day Agenda) */}
+                <div className="flex md:hidden flex-1 flex-col items-center justify-center gap-1 min-h-[20px]">
+                  {dayInterviews.length > 0 && (
+                    <>
+                      <div className="flex items-center justify-center gap-1 flex-wrap">
+                        {dayInterviews.slice(0, 3).map((item) => (
+                          <span
+                            key={item.interview_id}
+                            className={`h-1.5 w-1.5 rounded-full shrink-0 ${getMobileDotColor(item)}`}
+                          />
+                        ))}
+                      </div>
+                      {dayInterviews.length > 3 && (
+                        <span className="text-[9px] leading-none font-bold text-indigo-600 dark:text-indigo-400">
+                          +{dayInterviews.length - 3}
+                        </span>
+                      )}
+                    </>
+                  )}
+                </div>
+
+                {/* Desktop Day Events Stack */}
+                <div className={`hidden md:block flex-1 space-y-1 overflow-y-auto ${isFullscreen ? "max-h-[140px]" : "max-h-[100px]"} scrollbar-none`}>
                   {visibleInterviews
                     .map((item) => {
                       const startTime = format(
@@ -914,9 +950,9 @@ export default function InterviewBigCalendar({
                 transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
                 className="relative z-10 bg-card text-card-foreground border border-zinc-200 dark:border-zinc-800 rounded-2xl shadow-2xl max-w-xl md:max-w-2xl w-full max-md:max-w-none max-md:w-full max-md:h-[100dvh] max-md:max-h-none max-md:rounded-none max-md:border-0 p-5 sm:p-6 max-md:p-4 space-y-4 max-h-[88vh] flex flex-col"
               >
-                <div className="flex items-center justify-between border-b pb-3 border-zinc-100 dark:border-zinc-800 shrink-0">
-                  <div>
-                    <h3 className="font-bold text-base text-zinc-900 dark:text-white">
+                <div className="flex items-start justify-between gap-2 border-b pb-3 border-zinc-100 dark:border-zinc-800 shrink-0">
+                  <div className="min-w-0 flex-1">
+                    <h3 className="font-bold text-base text-zinc-900 dark:text-white wrap-anywhere">
                       Interviews on {format(selectedDayInterviews.date, "MMMM d, yyyy")}
                     </h3>
                     <p className="text-sm md:text-xs text-zinc-500 mt-0.5">
@@ -925,17 +961,38 @@ export default function InterviewBigCalendar({
                         : `${selectedDayInterviews.interviews.length} interview${selectedDayInterviews.interviews.length !== 1 ? "s" : ""} scheduled`}
                     </p>
                   </div>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    className="h-8 w-8 max-md:size-10 p-0 text-zinc-400 hover:text-zinc-600 dark:hover:text-zinc-200 rounded-lg"
-                    onClick={() => setSelectedDayInterviews(null)}
-                  >
-                    <X className="h-4 w-4" />
-                  </Button>
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    {(onScheduleDate || onCreateInterview) && selectedDayInterviews.interviews.length > 0 && (
+                      <Button
+                        size="sm"
+                        onClick={() => {
+                          const dateStr = format(selectedDayInterviews.date, "yyyy-MM-dd");
+                          setSelectedDayInterviews(null);
+                          if (isFullscreen) {
+                            openFullscreenSchedule(dateStr);
+                          } else if (onScheduleDate) {
+                            onScheduleDate(dateStr);
+                          }
+                        }}
+                        className="h-8 max-md:min-h-10 px-2.5 text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg gap-1"
+                      >
+                        <Plus className="h-3.5 w-3.5" />
+                        <span>Schedule</span>
+                      </Button>
+                    )}
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      aria-label="Close day agenda"
+                      className="h-8 w-8 max-md:size-10 p-0 text-zinc-400 hover:text-zinc-600 dark:hover:text-zinc-200 rounded-lg"
+                      onClick={() => setSelectedDayInterviews(null)}
+                    >
+                      <X className="h-4 w-4" />
+                    </Button>
+                  </div>
                 </div>
 
-                <div className="space-y-3 overflow-y-auto pr-1 flex-1 max-h-[62vh]">
+                <div className="space-y-3 overflow-y-auto pr-1 flex-1 min-h-0 md:max-h-[62vh]">
                   {selectedDayInterviews.interviews.length > 0 ? (
                     selectedDayInterviews.interviews.map((item) => {
                       const isOverdue = needsFeedback(item);
@@ -944,8 +1001,8 @@ export default function InterviewBigCalendar({
                         key={item.interview_id}
                         className="p-4 rounded-xl border border-zinc-200/80 dark:border-zinc-800 bg-zinc-50/70 dark:bg-zinc-900/50 space-y-3 transition-all hover:border-zinc-300 dark:hover:border-zinc-700"
                       >
-                        <div className="flex items-center justify-between gap-2">
-                          <div className="flex items-center gap-2">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 min-w-0">
                             <Clock className="h-4 w-4 text-indigo-500 shrink-0" />
                             <span className="font-bold text-sm text-zinc-900 dark:text-white">
                               {format(parseISO(item.scheduled_at), "h:mm a")}
@@ -957,7 +1014,7 @@ export default function InterviewBigCalendar({
                           {isOverdue ? (
                             <Badge
                               variant="outline"
-                              className="text-xs md:text-[11px] font-semibold px-2 py-0.5 rounded-full gap-1 bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950/30 dark:text-amber-400 dark:border-amber-900/50"
+                              className="text-xs md:text-[11px] font-semibold px-2 py-0.5 rounded-full gap-1 bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950/30 dark:text-amber-400 dark:border-amber-900/50 shrink-0"
                             >
                               <AlertCircle className="h-3 w-3" />
                               Awaiting feedback
@@ -971,7 +1028,7 @@ export default function InterviewBigCalendar({
                           )}
                         </div>
 
-                        <div className="text-sm font-semibold text-zinc-800 dark:text-zinc-200">
+                        <div className="text-sm font-semibold text-zinc-800 dark:text-zinc-200 wrap-anywhere">
                           {getCandidateLabel(item)}
                         </div>
 

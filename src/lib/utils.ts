@@ -145,6 +145,43 @@ export function formatAssetUrl(pathOrUrl?: string | null): string | null {
   return `/api/assets/${encodeURIComponent(basePart)}${query}`;
 }
 
+export interface ImageAssetTransformOptions {
+  width?: number;
+  height?: number;
+  fit?: "cover" | "contain" | "inside" | "outside";
+  quality?: number;
+  format?: "webp" | "avif" | "jpg" | "png" | "auto";
+}
+
+/**
+ * Normalizes a Directus asset URL to `/api/assets/[id]` and appends Directus
+ * image transformation query parameters for responsive, compressed delivery.
+ */
+export function formatImageAssetUrl(
+  pathOrUrl?: string | null,
+  options?: ImageAssetTransformOptions,
+): string | null {
+  const base = formatAssetUrl(pathOrUrl);
+  if (!base) return null;
+
+  // Unify legacy /api/client/assets/ or /api/freelancer/assets/ paths to /api/assets/
+  const unified = base.replace(/^\/api\/(?:client|freelancer)\/assets\//u, "/api/assets/");
+  if (!unified.startsWith("/api/assets/") || !options) {
+    return unified;
+  }
+
+  const [pathname, existingQuery = ""] = unified.split("?");
+  const params = new URLSearchParams(existingQuery);
+  if (options.width && !params.has("width")) params.set("width", String(options.width));
+  if (options.height && !params.has("height")) params.set("height", String(options.height));
+  if (options.fit && !params.has("fit")) params.set("fit", options.fit);
+  if (options.quality && !params.has("quality")) params.set("quality", String(options.quality));
+  if (!params.has("format")) params.set("format", options.format ?? "webp");
+
+  const qs = params.toString();
+  return qs ? `${pathname}?${qs}` : pathname;
+}
+
 /**
  * Safe clipboard copy with fallback for non-secure contexts (HTTP, LAN IPs, older browsers)
  */

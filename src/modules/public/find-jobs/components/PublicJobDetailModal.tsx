@@ -3,6 +3,7 @@
 
 import React from "react";
 import Link from "next/link";
+import { ReportContentButton } from "@/modules/shared/reports/components/ReportContentButton";
 import {
   Dialog,
   DialogContent,
@@ -207,6 +208,14 @@ export function PublicJobDetailModal({ job, isOpen, onClose }: Props) {
           </div>
 
           {/* Dynamic Role-Aware CTA Card */}
+          <div className="flex justify-end">
+            <ReportContentButton
+              targetType="JOB"
+              targetId={job.job_id}
+              companyId={job.company_id}
+              title={job.job_title}
+            />
+          </div>
           {session.isJobSeeker ? (
             /* Logged-in Job Seeker View */
             <div className="p-5 rounded-2xl border border-primary/20 bg-gradient-to-br from-primary/10 via-primary/5 to-transparent space-y-4">

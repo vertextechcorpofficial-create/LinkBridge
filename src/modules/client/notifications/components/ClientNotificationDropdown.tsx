@@ -132,15 +132,15 @@ export function ClientNotificationDropdown({
     <div
       role="dialog"
       aria-label="Notifications"
-      className="absolute right-0 z-50 mt-2 w-80 overflow-hidden rounded-2xl border border-[#E6EAF2] bg-white shadow-xl dark:border-[#1E2942] dark:bg-[#121A2E] sm:w-96 max-md:fixed max-md:inset-x-2 max-md:top-[60px] max-md:mt-0 max-md:w-auto max-md:max-w-none"
+      className="absolute right-0 z-50 mt-2 flex max-h-[calc(100dvh-5rem)] w-80 flex-col overflow-hidden rounded-2xl border border-[#E6EAF2] bg-white shadow-xl dark:border-[#1E2942] dark:bg-[#121A2E] sm:w-96 max-md:fixed max-md:inset-x-2 max-md:top-14 sm:max-md:top-16 max-md:mt-1 max-md:w-auto max-md:max-w-none"
     >
       {/* Header */}
-      <div className="flex items-center justify-between border-b border-[#E6EAF2] bg-muted/20 px-4 py-3 dark:border-[#1E2942]">
-        <div className="flex items-center gap-2">
-          <Bell className="h-4 w-4 text-primary" />
-          <h3 className="text-xs font-bold text-foreground dark:text-[#E6EAF5]">Notifications</h3>
+      <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-[#E6EAF2] bg-muted/20 px-4 py-3 dark:border-[#1E2942]">
+        <div className="flex min-w-0 items-center gap-2">
+          <Bell className="h-4 w-4 shrink-0 text-primary" />
+          <h3 className="truncate text-xs font-bold text-foreground dark:text-[#E6EAF5]">Notifications</h3>
           {unreadCount > 0 && (
-            <span className="rounded-full bg-primary/10 px-1.5 py-0.5 text-[10px] font-bold leading-none text-primary">
+            <span className="shrink-0 rounded-full bg-primary/10 px-1.5 py-0.5 text-[10px] font-bold leading-none text-primary">
               {unreadCount > 99 ? "99+" : unreadCount} new
             </span>
           )}
@@ -149,7 +149,7 @@ export function ClientNotificationDropdown({
           type="button"
           onClick={onMarkAllRead}
           disabled={unreadCount === 0}
-          className="flex items-center gap-1 text-[11px] font-semibold text-primary hover:underline disabled:pointer-events-none disabled:opacity-40 max-md:min-h-10"
+          className="flex shrink-0 items-center gap-1 text-[11px] font-semibold text-primary hover:underline disabled:pointer-events-none disabled:opacity-40 max-md:min-h-10"
         >
           <CheckCheck className="h-3 w-3" />
           Mark all as read
@@ -157,7 +157,7 @@ export function ClientNotificationDropdown({
       </div>
 
       {/* Body */}
-      <div className="max-h-[380px] overflow-y-auto">
+      <div className="min-h-0 flex-1 overflow-y-auto md:max-h-[380px]">
         {isLoading && latestItems.length === 0 ? (
           <div className="divide-y divide-border/40" aria-busy="true">
             {Array.from({ length: 3 }).map((_, i) => (
@@ -184,7 +184,7 @@ export function ClientNotificationDropdown({
       </div>
 
       {/* Footer */}
-      <div className="border-t border-[#E6EAF2] bg-muted/10 p-2.5 dark:border-[#1E2942]">
+      <div className="shrink-0 border-t border-[#E6EAF2] bg-muted/10 p-2.5 dark:border-[#1E2942]">
         <Button
           variant="ghost"
           size="sm"

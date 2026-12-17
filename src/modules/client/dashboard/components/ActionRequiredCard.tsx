@@ -56,15 +56,15 @@ export default function ActionRequiredCard({ initialActions: actions = [] }: Act
     >
       <Card className="bg-card/80 backdrop-blur-md border border-border/70 shadow-panel hover:shadow-panel-hover hover:border-primary/30 transition-[box-shadow,border-color] duration-200 rounded-2xl py-0 overflow-hidden flex flex-col justify-between h-full">
         <div>
-          <CardHeader className="p-4 md:p-5 md:pb-3 flex flex-row items-center justify-between border-b border-border/60">
-            <div className="flex items-center gap-2.5">
-              <div className="h-8 w-8 rounded-xl bg-amber-500/10 text-amber-600 dark:text-amber-400 flex items-center justify-center">
+          <CardHeader className="p-4 md:p-5 md:pb-3 flex flex-row flex-wrap items-center justify-between gap-2 border-b border-border/60">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <div className="h-8 w-8 shrink-0 rounded-xl bg-amber-500/10 text-amber-600 dark:text-amber-400 flex items-center justify-center">
                 <AlertTriangle className="h-4 w-4" />
               </div>
-              <div className="flex items-center gap-2">
-                <CardTitle className="text-base font-bold text-foreground dark:text-[#E6EAF5]">Needs Attention</CardTitle>
+              <div className="flex items-center gap-2 min-w-0">
+                <CardTitle className="text-base font-bold text-foreground dark:text-[#E6EAF5] truncate">Needs Attention</CardTitle>
                 {actions.length > 0 && (
-                  <span className="px-2 py-0.5 rounded-full text-xs md:text-[10px] font-bold bg-amber-500/15 text-amber-700 dark:text-amber-400 border border-amber-500/20">
+                  <span className="shrink-0 px-2 py-0.5 rounded-full text-xs md:text-[10px] font-bold bg-amber-500/15 text-amber-700 dark:text-amber-400 border border-amber-500/20">
                     {actions.length}
                   </span>
                 )}
@@ -74,7 +74,7 @@ export default function ActionRequiredCard({ initialActions: actions = [] }: Act
               variant="ghost"
               size="sm"
               onClick={() => router.push("/linkbridge/client/notifications")}
-              className="text-sm md:text-xs font-semibold text-primary hover:text-primary/90 h-8 max-md:min-h-10 px-2.5 flex items-center gap-1 group"
+              className="text-sm md:text-xs font-semibold text-primary hover:text-primary/90 h-8 max-md:min-h-10 px-2.5 flex items-center gap-1 group shrink-0"
             >
               Notification Center
               <ArrowRight className="h-3.5 w-3.5 group-hover:translate-x-0.5 transition-transform" />
@@ -112,7 +112,7 @@ export default function ActionRequiredCard({ initialActions: actions = [] }: Act
                           <div className="flex items-start gap-3 min-w-0">
                             <div className="mt-0.5">{getIcon(item)}</div>
                             <div className="min-w-0 space-y-0.5">
-                              <p className="text-sm md:text-xs font-bold text-foreground dark:text-[#E6EAF5] group-hover:text-primary transition-colors">
+                              <p className="text-sm md:text-xs font-bold text-foreground dark:text-[#E6EAF5] group-hover:text-primary transition-colors wrap-anywhere">
                                 {item.title}
                               </p>
                               {item.description && (

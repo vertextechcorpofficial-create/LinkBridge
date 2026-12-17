@@ -581,7 +581,7 @@ export default function CompanyProfileModule({
         <div className="max-w-2xl mx-auto py-8">
           <Card className="border border-zinc-200 dark:border-zinc-800 shadow-xl overflow-hidden bg-white dark:bg-zinc-900 rounded-2xl">
             <div className="h-2 bg-gradient-to-r from-emerald-500 to-teal-500" />
-            <CardHeader className="pt-8 pb-6 px-8 text-center space-y-2">
+            <CardHeader className="pt-6 sm:pt-8 pb-5 sm:pb-6 px-4 sm:px-8 text-center space-y-2">
               <div className="mx-auto w-12 h-12 rounded-full bg-emerald-50 dark:bg-emerald-950/40 flex items-center justify-center mb-2">
                 <Building2 className="h-6 w-6 text-emerald-600 dark:text-emerald-400" />
               </div>
@@ -592,7 +592,7 @@ export default function CompanyProfileModule({
                 Let&apos;s set up your company profile to start posting job listings, managing applications, and onboarding talent.
               </p>
             </CardHeader>
-            <CardContent className="px-8 pb-8">
+            <CardContent className="px-4 sm:px-8 pb-6 sm:pb-8">
               <form onSubmit={handleSetupSubmit} className="space-y-6">
                 {setupError && (
                   <div className="flex items-center gap-3 p-4 bg-rose-50 dark:bg-rose-950/30 border border-rose-200/50 rounded-xl text-rose-700 dark:text-rose-300 text-sm">
@@ -761,14 +761,14 @@ export default function CompanyProfileModule({
           {/* Card 1: Company Information */}
           <motion.div variants={itemVariants}>
             <Card className="rounded-2xl border border-primary/10 bg-card/80 backdrop-blur-xl shadow-sm hover:border-primary/20 transition-colors gap-0 py-0 overflow-hidden">
-              <CardHeader className="border-b border-border/60 px-6 py-4 bg-muted/30 flex flex-row justify-between items-center">
-                <div className="flex items-center gap-2">
-                  <Building className="h-5 w-5 text-primary" />
-                  <CardTitle className="text-sm font-semibold text-foreground uppercase tracking-wider">
+              <CardHeader className="border-b border-border/60 px-4 sm:px-6 py-4 bg-muted/30 flex flex-row justify-between items-center gap-2">
+                <div className="flex items-center gap-2 min-w-0">
+                  <Building className="h-5 w-5 shrink-0 text-primary" />
+                  <CardTitle className="text-sm font-semibold text-foreground uppercase tracking-wider truncate">
                     Company Information
                   </CardTitle>
                 </div>
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-2 shrink-0">
                   {isOwnerOrAdmin && isEditingInfo && (
                     <Button
                       variant="outline"
@@ -786,7 +786,7 @@ export default function CompanyProfileModule({
                   )}
                 </div>
               </CardHeader>
-              <CardContent className="p-6">
+              <CardContent className="p-4 sm:p-6">
                 <AnimatePresence mode="wait">
                   {isEditingInfo ? (
                     <motion.div
@@ -835,20 +835,20 @@ export default function CompanyProfileModule({
           {/* Card 2: Company Classification */}
           <motion.div variants={itemVariants}>
             <Card className="rounded-2xl border border-primary/10 bg-card/80 backdrop-blur-xl shadow-sm hover:border-primary/20 transition-colors py-0 gap-0 overflow-hidden">
-              <CardHeader className="border-b border-border/60 px-6 py-4 bg-muted/30 flex flex-row justify-between items-center">
-                <div className="flex items-center gap-2">
-                  <Layers className="h-5 w-5 text-primary" />
-                  <CardTitle className="text-sm font-semibold text-foreground uppercase tracking-wider">
+              <CardHeader className="border-b border-border/60 px-4 sm:px-6 py-4 bg-muted/30 flex flex-row justify-between items-center gap-2">
+                <div className="flex items-center gap-2 min-w-0">
+                  <Layers className="h-5 w-5 shrink-0 text-primary" />
+                  <CardTitle className="text-sm font-semibold text-foreground uppercase tracking-wider truncate">
                     Company Classification
                   </CardTitle>
                 </div>
                 {isOwnerOrAdmin && !isEditingClassification && (
-                  <Button variant="ghost" size="sm" className="h-8 max-md:size-10 text-primary font-medium hover:bg-primary/10 transition-colors" onClick={handleEditClassification}>
+                  <Button variant="ghost" size="sm" className="h-8 max-md:size-10 shrink-0 text-primary font-medium hover:bg-primary/10 transition-colors" onClick={handleEditClassification}>
                     <Pencil />
                   </Button>
                 )}
               </CardHeader>
-              <CardContent className="p-6">
+              <CardContent className="p-4 sm:p-6">
                 <AnimatePresence mode="wait">
                   {isEditingClassification ? (
                     <motion.div
@@ -897,20 +897,20 @@ export default function CompanyProfileModule({
           {/* Card 3: Company Address */}
           <motion.div variants={itemVariants}>
             <Card className="rounded-2xl border border-primary/10 bg-card/80 backdrop-blur-xl shadow-sm hover:border-primary/20 transition-colors py-0 gap-0 overflow-hidden">
-              <CardHeader className="border-b border-border/60 px-6 py-4 bg-muted/30 flex flex-row justify-between items-center">
-                <div className="flex items-center gap-2">
-                  <MapPin className="h-5 w-5 text-primary" />
-                  <CardTitle className="text-sm font-semibold text-foreground uppercase tracking-wider">
+              <CardHeader className="border-b border-border/60 px-4 sm:px-6 py-4 bg-muted/30 flex flex-row justify-between items-center gap-2">
+                <div className="flex items-center gap-2 min-w-0">
+                  <MapPin className="h-5 w-5 shrink-0 text-primary" />
+                  <CardTitle className="text-sm font-semibold text-foreground uppercase tracking-wider truncate">
                     Company Address
                   </CardTitle>
                 </div>
                 {isOwnerOrAdmin && !isEditingAddress && (
-                  <Button variant="ghost" size="sm" className="h-8 max-md:size-10 text-primary font-medium hover:bg-primary/10 transition-colors" onClick={handleEditAddress}>
+                  <Button variant="ghost" size="sm" className="h-8 max-md:size-10 shrink-0 text-primary font-medium hover:bg-primary/10 transition-colors" onClick={handleEditAddress}>
                     <Pencil />
                   </Button>
                 )}
               </CardHeader>
-              <CardContent className="p-6">
+              <CardContent className="p-4 sm:p-6">
                 <AnimatePresence mode="wait">
                   {isEditingAddress ? (
                     <motion.div
@@ -975,7 +975,7 @@ export default function CompanyProfileModule({
         </div>
 
         {/* ── Right Column ─────────────────────────────────────────── */}
-        <div className="lg:col-span-1 space-y-6 max-md:flex max-md:flex-col lg:sticky lg:top-24">
+        <div className="lg:col-span-1 flex flex-col gap-6 lg:sticky lg:top-24">
           {/* Mobile-only section tabs (desktop keeps every section stacked) */}
           <div className="md:hidden max-md:order-1 flex items-center gap-1 rounded-xl border bg-card p-1">
             {["Profile Status", "Documents", "Public Profile"].map((label, i) => (
@@ -993,7 +993,7 @@ export default function CompanyProfileModule({
           {/* Profile Completion */}
           <motion.div variants={itemVariants} className={mobileSectionClass(0)}>
             <Card className="rounded-2xl border border-primary/10 bg-card/80 backdrop-blur-xl shadow-sm hover:border-primary/20 transition-colors py-0 gap-0 overflow-hidden">
-              <CardContent className="p-6">
+              <CardContent className="p-4 sm:p-6">
                 <CompanyCompletionBar percent={completionPercent} missingSections={missingSections} />
               </CardContent>
             </Card>
@@ -1003,13 +1003,13 @@ export default function CompanyProfileModule({
           {company?.verification_status && (
             <motion.div variants={itemVariants} className={mobileSectionClass(0)}>
               <Card className="rounded-2xl border border-primary/10 bg-card/80 backdrop-blur-xl shadow-sm hover:border-primary/20 transition-colors py-0 gap-0 overflow-hidden">
-                <CardHeader className="border-b border-border/60 px-6 py-4 bg-muted/30 flex flex-row items-center gap-2">
+                <CardHeader className="border-b border-border/60 px-4 sm:px-6 py-4 bg-muted/30 flex flex-row items-center gap-2">
                   <ShieldCheck className="h-5 w-5 text-primary" />
                   <CardTitle className="text-sm font-semibold text-foreground uppercase tracking-wider">
                     Verification Status
                   </CardTitle>
                 </CardHeader>
-                <CardContent className="p-6">
+                <CardContent className="p-4 sm:p-6">
                   <CompanyStatus
                     status={displayStatus}
                     remarks={company.rejection_reason || company.verification_remarks}
@@ -1023,13 +1023,13 @@ export default function CompanyProfileModule({
           {/* Verification Documents */}
           <motion.div variants={itemVariants} className={mobileSectionClass(1)}>
             <Card className="rounded-2xl border border-primary/10 bg-card/80 backdrop-blur-xl shadow-sm hover:border-primary/20 transition-colors py-0 gap-0 overflow-hidden">
-              <CardHeader className="border-b border-border/60 px-6 py-4 bg-muted/30 flex flex-row items-center gap-2">
+              <CardHeader className="border-b border-border/60 px-4 sm:px-6 py-4 bg-muted/30 flex flex-row items-center gap-2">
                 <FileText className="h-5 w-5 text-primary" />
                 <CardTitle className="text-sm font-semibold text-foreground uppercase tracking-wider">
                   Verification Documents
                 </CardTitle>
               </CardHeader>
-              <CardContent className="p-6">
+              <CardContent className="p-4 sm:p-6">
                 <CompanyDocuments
                   companyId={company?.company_id}
                   verificationStatus={displayStatus}
@@ -1046,13 +1046,13 @@ export default function CompanyProfileModule({
               needsRevision) && (
               <motion.div variants={itemVariants} className="max-md:order-3">
                 <Card className="rounded-2xl border border-primary/10 bg-card/80 backdrop-blur-xl shadow-sm hover:border-primary/20 transition-colors py-0 gap-0 overflow-hidden">
-                  <CardHeader className="border-b border-border/60 px-6 py-4 bg-muted/30 flex flex-row items-center gap-2">
+                  <CardHeader className="border-b border-border/60 px-4 sm:px-6 py-4 bg-muted/30 flex flex-row items-center gap-2">
                     <Send className="h-5 w-5 text-primary" />
                     <CardTitle className="text-sm font-semibold text-foreground uppercase tracking-wider">
                       {isResubmission ? "Resubmit Profile" : "Submit for Verification"}
                     </CardTitle>
                   </CardHeader>
-                  <CardContent className="p-6 space-y-4">
+                  <CardContent className="p-4 sm:p-6 space-y-4">
                     {!canSubmit && (
                       <p className="text-sm md:text-xs text-muted-foreground leading-relaxed">
                         Your profile must be at least{" "}
@@ -1098,13 +1098,13 @@ export default function CompanyProfileModule({
           {company && (
             <motion.div variants={itemVariants} className={mobileSectionClass(2)}>
               <Card className="rounded-2xl border border-primary/10 bg-card/80 backdrop-blur-xl shadow-sm hover:border-primary/20 transition-colors py-0 gap-0 overflow-hidden">
-                <CardHeader className="border-b border-border/60 px-6 py-4 bg-muted/30 flex flex-row items-center gap-2">
+                <CardHeader className="border-b border-border/60 px-4 sm:px-6 py-4 bg-muted/30 flex flex-row items-center gap-2">
                   <Eye className="h-5 w-5 text-primary" />
                   <CardTitle className="text-sm font-semibold text-foreground uppercase tracking-wider">
                     Public Profile
                   </CardTitle>
                 </CardHeader>
-                <CardContent className="p-6 space-y-3">
+                <CardContent className="p-4 sm:p-6 space-y-3">
                   <p className="text-sm md:text-xs text-muted-foreground leading-relaxed">
                     Preview how job seekers will see your company profile once it goes public.
                   </p>
@@ -1124,15 +1124,15 @@ export default function CompanyProfileModule({
           {/* Public Visibility */}
           <motion.div variants={itemVariants} className={mobileSectionClass(2)}>
             <Card className="shadow-sm border bg-card rounded-xl py-0 gap-0 overflow-hidden">
-              <CardHeader className="border-b border-zinc-100 dark:border-zinc-800 px-6 py-4 bg-zinc-50/50 dark:bg-zinc-900/10 flex flex-row items-center gap-2">
+              <CardHeader className="border-b border-zinc-100 dark:border-zinc-800 px-4 sm:px-6 py-4 bg-zinc-50/50 dark:bg-zinc-900/10 flex flex-row items-center gap-2">
                 <Globe className="h-5 w-5 text-primary" />
                 <CardTitle className="text-sm font-semibold text-zinc-800 dark:text-zinc-200 uppercase tracking-wider">
                   Public Visibility
                 </CardTitle>
               </CardHeader>
-              <CardContent className="p-6 space-y-4">
-                <div className="flex items-center justify-between">
-                  <div>
+              <CardContent className="p-4 sm:p-6 space-y-4">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div className="min-w-0">
                     <p className="text-sm font-semibold text-zinc-800 dark:text-zinc-200">
                       {company?.is_public ? "Public Profile" : "Private Profile"}
                     </p>
@@ -1152,7 +1152,7 @@ export default function CompanyProfileModule({
                         const nextVal = company?.is_public ? 0 : 1;
                         await updateProfile({ is_public: nextVal });
                       }}
-                      className="h-9 max-md:min-h-10 px-4 text-xs font-semibold rounded-xl transition-colors hover:border-primary/50"
+                      className="h-9 max-md:min-h-10 w-full sm:w-auto shrink-0 px-4 text-xs font-semibold rounded-xl transition-colors hover:border-primary/50"
                     >
                       Change Visibility
                     </Button>

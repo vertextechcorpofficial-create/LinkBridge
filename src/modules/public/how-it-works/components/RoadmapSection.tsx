@@ -26,7 +26,7 @@ export function RoadmapSection({ guide }: Props) {
         <h2 className="text-2xl sm:text-4xl font-extrabold text-foreground tracking-tight">{guide.heading}</h2>
         <p className="text-sm sm:text-base text-muted-foreground max-w-2xl mx-auto leading-relaxed">{guide.introduction}</p>
 
-        <nav aria-label="Jump to step" className="pt-4 flex items-center justify-center gap-2">
+        <nav aria-label="Jump to step" className="pt-4 flex flex-wrap items-center justify-center gap-2">
           {guide.steps.map((s, i) => (
             <a
               key={s.title}

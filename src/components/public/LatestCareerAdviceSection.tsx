@@ -11,6 +11,7 @@ import {
   GlassSpotlightCard,
   ParallaxDepth,
 } from "@/components/public/ParallaxMotion";
+import { formatImageAssetUrl } from "@/lib/utils";
 import type { PublicCareerArticlePreview } from "@/modules/public/landing-content/types";
 
 export interface LatestCareerAdviceConfig {
@@ -36,20 +37,24 @@ const COVER_GRADIENTS = [
 
 function ArticleCover({
   src,
-  title,
   category,
   coverTagline,
   index,
 }: {
   src: string | null;
-  title: string;
   category: string;
   coverTagline: string;
   index: number;
 }) {
   const [failed, setFailed] = useState(false);
+  const optimizedSrc = formatImageAssetUrl(src, {
+    width: 640,
+    height: 352,
+    fit: "cover",
+    quality: 80,
+  });
 
-  if (!src || failed) {
+  if (!optimizedSrc || failed) {
     const gradient = COVER_GRADIENTS[index % COVER_GRADIENTS.length];
     return (
       <div
@@ -71,12 +76,16 @@ function ArticleCover({
     <div className="w-full h-44 relative overflow-hidden bg-muted">
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
-        src={src}
-        alt={title}
+        src={optimizedSrc}
+        alt=""
+        width={640}
+        height={352}
+        loading="lazy"
+        decoding="async"
         onError={() => setFailed(true)}
         className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
       />
-      <Badge className="absolute top-3 left-3 bg-background/85 backdrop-blur-md text-foreground border border-border/80 text-[11px]">
+      <Badge className="absolute top-3 left-3 bg-background/90 text-foreground border border-border/80 text-[11px]">
         {category}
       </Badge>
     </div>
@@ -143,11 +152,10 @@ export function LatestCareerAdviceSection({
               <GlassSpotlightCard className="rounded-2xl h-full">
                 <Link
                   href={`/career-advice/${encodeURIComponent(article.slug)}`}
-                  className="group bg-white/85 dark:bg-card/75 backdrop-blur-xl border border-border/80 rounded-2xl overflow-hidden shadow-[0_4px_20px_rgba(0,0,0,0.04)] dark:shadow-[0_4px_20px_rgba(0,0,0,0.28)] hover:border-primary/40 hover:shadow-[0_10px_30px_rgba(37,99,235,0.12)] transition-all duration-300 flex flex-col h-full wrap-anywhere"
+                  className="group bg-white/95 dark:bg-card/90 border border-border/80 rounded-2xl overflow-hidden shadow-[0_4px_20px_rgba(0,0,0,0.04)] dark:shadow-[0_4px_20px_rgba(0,0,0,0.28)] hover:border-primary/40 hover:shadow-[0_10px_30px_rgba(37,99,235,0.12)] transition-all duration-300 flex flex-col h-full wrap-anywhere"
                 >
                   <ArticleCover
                     src={article.featuredImageUrl}
-                    title={article.title}
                     category={article.category}
                     coverTagline={config.coverTagline}
                     index={idx}

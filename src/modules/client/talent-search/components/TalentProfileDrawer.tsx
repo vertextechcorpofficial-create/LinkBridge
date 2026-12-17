@@ -24,6 +24,7 @@ import { TalentProfile, MatchBreakdown, } from "../types";
 import { formatExperienceYears, formatDateRange, getInitials, getPlatformIcon, getImageUrl } from "../utils/talentUtils";
 import { getCachedExplanation, setCachedExplanation } from "@/lib/gemini/useExplanationCache";
 import { orderEducation } from "@/modules/client/education/order-education";
+import { ReportContentButton } from "@/modules/shared/reports/components/ReportContentButton";
 
 interface TalentProfileDrawerProps {
   open: boolean;
@@ -105,7 +106,7 @@ const skillBadgeVariants = {
 };
 
 const tabTrigger =
-  "rounded-lg text-sm max-md:px-1.5 max-md:text-xs md:text-xs focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary/40";
+  "rounded-lg text-sm max-md:px-2.5 max-md:text-xs md:text-xs shrink-0 whitespace-nowrap focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary/40";
 
 // Taxonomy names often arrive verbose ("Structure query language SQL"); show the short form.
 const SKILL_ALIASES: Record<string, string> = {
@@ -434,13 +435,13 @@ export default function TalentProfileDrawer({
     <Sheet open={open} onOpenChange={(o) => !o && onClose()}>
       <SheetContent
         side="right"
-        className="flex h-full w-full flex-col gap-0 border-l border-border bg-background p-0 sm:max-w-2xl lg:max-w-[760px] max-md:max-h-[90dvh]"
+        className="flex h-full w-full flex-col gap-0 border-l border-border bg-background p-0 sm:max-w-2xl lg:max-w-[760px] max-md:h-dvh max-md:max-h-dvh"
       >
         {/* Loading */}
         {loading && (
           <>
             <SheetTitle className="sr-only">Loading candidate profile</SheetTitle>
-            <div className="animate-pulse space-y-5 p-6" aria-busy="true">
+            <div className="animate-pulse space-y-5 p-4 sm:p-6" aria-busy="true">
               <div className="flex items-start gap-4">
                 <div className="h-16 w-16 shrink-0 rounded-2xl bg-muted" />
                 <div className="flex-1 space-y-2.5 pt-1">
@@ -489,7 +490,7 @@ export default function TalentProfileDrawer({
             <motion.div
               key={`head-${profile.user_id}`}
               {...drawerHeadMotion}
-              className="shrink-0 border-b border-border bg-muted/30 px-6 pb-4 pt-6"
+              className="shrink-0 border-b border-border bg-muted/30 px-4 pb-4 pt-5 sm:px-6 sm:pt-6"
             >
               <SheetHeader className="space-y-3 p-0">
                 <div className="flex items-start gap-4 pr-8">
@@ -509,12 +510,12 @@ export default function TalentProfileDrawer({
                   )}
 
                   <div className="min-w-0 flex-1">
-                    <SheetTitle className="text-lg font-bold leading-tight text-foreground">
+                    <SheetTitle className="text-lg font-bold leading-tight text-foreground wrap-anywhere">
                       {profile.name}
                     </SheetTitle>
                     {/* Fall back to the current role so the header is never name-only */}
                     {(profile.headline || currentRole) && (
-                      <p className="mt-0.5 text-sm leading-snug text-muted-foreground">
+                      <p className="mt-0.5 text-sm leading-snug text-muted-foreground wrap-anywhere">
                         {profile.headline ??
                           `${currentRole?.job_title}${currentRole?.company_name ? ` at ${currentRole.company_name}` : ""}`}
                       </p>
@@ -533,7 +534,7 @@ export default function TalentProfileDrawer({
 
             {/* Tabs */}
             <Tabs value={tab} onValueChange={setTab} className="flex min-h-0 flex-1 flex-col">
-              <TabsList className="mx-6 mt-3 grid h-9 shrink-0 grid-cols-4 rounded-xl bg-muted p-1 max-md:min-h-10">
+              <TabsList className="mx-4 sm:mx-6 mt-3 flex w-auto max-w-full overflow-x-auto sm:grid h-auto sm:h-9 shrink-0 sm:grid-cols-4 gap-1 sm:gap-0 rounded-xl bg-muted p-1 max-md:min-h-10">
                 <TabsTrigger value="overview" className={tabTrigger}>
                   Overview
                 </TabsTrigger>
@@ -553,7 +554,7 @@ export default function TalentProfileDrawer({
                 </TabsTrigger>
               </TabsList>
 
-              <div className="flex-1 overflow-y-auto px-6 pb-6">
+              <div className="flex-1 overflow-y-auto px-4 sm:px-6 pb-6">
                 <AnimatePresence mode="wait">
                   {/* ── OVERVIEW ── */}
                   {tab === "overview" && (
@@ -612,10 +613,10 @@ export default function TalentProfileDrawer({
 
                         {/* At a glance */}
                         {(currentRole || profile.experience_years > 0 || salaryLabel || profile.work_setup) && (
-                          <motion.div variants={listStaggerItem} className="grid grid-cols-2 gap-2.5">
+                          <motion.div variants={listStaggerItem} className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                             {currentRole && (
                               <GlanceCard
-                                className="col-span-2"
+                                className="sm:col-span-2"
                                 icon={<Building2 className="h-3 w-3" />}
                                 label={Boolean(currentRole.is_current_role) ? "Current role" : "Latest role"}
                                 value={currentRole.job_title}
@@ -662,7 +663,7 @@ export default function TalentProfileDrawer({
                         {matchBreakdown && (
                           <motion.div variants={listStaggerItem} className="space-y-4 rounded-xl border border-primary/15 bg-primary/5 p-4">
                             <div className="flex flex-wrap items-center justify-between gap-2">
-                              <div className="flex items-center gap-2">
+                              <div className="flex flex-wrap items-center gap-2 min-w-0">
                                 <h4 className="text-sm font-bold uppercase tracking-wider text-foreground md:text-xs">
                                   Compatibility analysis
                                 </h4>
@@ -751,7 +752,7 @@ export default function TalentProfileDrawer({
                                   {matchBreakdown.evidence.map((ev, idx) => (
                                     <span
                                       key={idx}
-                                      className="inline-flex items-center gap-1 rounded-lg border border-primary/20 bg-background px-2.5 py-1 text-sm font-semibold text-foreground shadow-xs md:text-[11px]"
+                                      className="inline-flex max-w-full flex-wrap items-center gap-1 rounded-lg border border-primary/20 bg-background px-2.5 py-1 text-sm font-semibold text-foreground shadow-xs md:text-[11px] wrap-anywhere"
                                     >
                                       <Check className="h-3 w-3 text-emerald-500" />
                                       {ev.label}: <span className="font-normal text-muted-foreground">{ev.value}</span>
@@ -821,7 +822,7 @@ export default function TalentProfileDrawer({
                                     initial="hidden"
                                     animate="visible"
                                     key={skill}
-                                    className="rounded-full border border-primary/20 bg-primary/10 px-2.5 py-1 text-xs font-medium text-primary"
+                                    className="max-w-full wrap-anywhere rounded-full border border-primary/20 bg-primary/10 px-2.5 py-1 text-xs font-medium text-primary"
                                   >
                                     {displaySkill(skill)}
                                   </motion.span>
@@ -1238,7 +1239,7 @@ export default function TalentProfileDrawer({
             {/* Sticky actions */}
             <motion.div
               {...drawerFootMotion}
-              className="flex shrink-0 items-center gap-3 border-t border-border bg-background/95 px-6 py-3 backdrop-blur-sm"
+              className="flex shrink-0 items-center gap-2 sm:gap-3 border-t border-border bg-background/95 px-4 sm:px-6 py-3 backdrop-blur-sm"
             >
               <Button
                 id={`drawer-save-${profile.user_id}`}
@@ -1270,6 +1271,13 @@ export default function TalentProfileDrawer({
                 <Send className="h-4 w-4" />
                 Send invitation
               </Button>
+              <ReportContentButton
+                targetType="PROFILE"
+                targetId={profile.user_id}
+                title={profile.name || "Freelancer profile"}
+                iconOnly
+                className="h-9 w-9 shrink-0 rounded-xl border border-border/60"
+              />
             </motion.div>
           </>
         )}

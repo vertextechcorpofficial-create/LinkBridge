@@ -159,6 +159,13 @@ const DEFAULT_WORKLOAD_ROUTING: Record<string, WorkloadRoutingRule> = {
     enableFailover: true,
     notes: "Comprehensive job generation from brief title",
   },
+  JOB_SAFETY_SCREENING: {
+    feature: "JOB_SAFETY_SCREENING",
+    primaryModelId: "gemini-3.5-flash-lite",
+    fallbackModelId: "gemini-3.1-flash-lite",
+    enableFailover: true,
+    notes: "Trust & Safety policy screening on new and edited job postings",
+  },
   COMPANY_PROFILE_AI: {
     feature: "COMPANY_PROFILE_AI",
     primaryModelId: "gemini-3.5-flash-lite",

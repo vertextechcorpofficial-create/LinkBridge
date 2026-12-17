@@ -4,8 +4,17 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Table, TableHeader, TableBody, TableHead, TableRow, TableCell } from "@/components/ui/table";
 import { cn } from "@/lib/utils";
-import type { ReportFilters, ReportPage, ReportRow, ReportStatus, ReportUser } from "../types/reports.types";
+import type {
+  ContentReportSource,
+  ReportFilters,
+  ReportPage,
+  ReportRow,
+  ReportSeverity,
+  ReportStatus,
+  ReportUser,
+} from "../types/reports.types";
 import { REPORT_STATUS_META } from "../services/reports.helpers";
+import { REPORT_SEVERITY_META, REPORT_SOURCE_META } from "../services/report-catalog";
 
 export const selectStyle = "rounded-md border border-input bg-background px-3 py-2 text-sm shadow-xs focus-visible:ring-2 focus-visible:ring-ring";
 export function userName(user: ReportUser | null, id: number | null) {
@@ -28,6 +37,32 @@ export function StatusBadge({ status }: { status: ReportStatus }) {
 export function Tag({ children }: { children: ReactNode }) {
   return <span className="inline-flex rounded-lg border bg-muted/40 px-2 py-1 text-xs font-medium">{children}</span>;
 }
+const severityStyle: Record<ReportSeverity, string> = {
+  LOW: "bg-sky-500/10 text-sky-700 dark:text-sky-300",
+  MEDIUM: "bg-amber-500/10 text-amber-700 dark:text-amber-300",
+  HIGH: "bg-red-500/10 text-red-700 dark:text-red-300",
+};
+export function SeverityBadge({ severity }: { severity: ReportSeverity }) {
+  return (
+    <span className={cn("inline-flex rounded-full px-2.5 py-1 text-xs font-medium", severityStyle[severity])}>
+      {REPORT_SEVERITY_META[severity]}
+    </span>
+  );
+}
+export function SourceBadge({ source }: { source: ContentReportSource }) {
+  return (
+    <span
+      className={cn(
+        "inline-flex rounded-full px-2.5 py-1 text-xs font-medium",
+        source === "AI_POLICY_CHECK"
+          ? "bg-purple-500/10 text-purple-700 dark:text-purple-300"
+          : "bg-muted text-muted-foreground",
+      )}
+    >
+      {REPORT_SOURCE_META[source]}
+    </span>
+  );
+}
 
 interface QueueProps<T extends ReportRow> {
   queue: {
@@ -38,10 +73,22 @@ interface QueueProps<T extends ReportRow> {
   reasons: Record<string, string>;
   columns: string[];
   messages?: boolean;
+  showSeverity?: boolean;
+  showSource?: boolean;
+  searchPlaceholder?: string;
   children: (item: T) => ReactNode;
 }
 
-export function ReportQueue<T extends ReportRow>({ queue, reasons, columns, messages, children }: QueueProps<T>) {
+export function ReportQueue<T extends ReportRow>({
+  queue,
+  reasons,
+  columns,
+  messages,
+  showSeverity,
+  showSource,
+  searchPlaceholder,
+  children,
+}: QueueProps<T>) {
   const { data, loading, error, filters, filter } = queue;
   const counts = data?.counts;
   const pages = Math.max(1, Math.ceil((data?.total || 0) / filters.pageSize));
@@ -74,11 +121,24 @@ export function ReportQueue<T extends ReportRow>({ queue, reasons, columns, mess
             <div className="relative flex-1">
               <Search className="absolute top-2.5 left-3 size-4 text-muted-foreground" />
               <Input aria-label="Search reports" className="pl-9" maxLength={150}
-                placeholder={messages ? "Search by name, email, job, details or report ID" : "Search by company, title, reporter, details or report ID"}
+                placeholder={
+                  searchPlaceholder ||
+                  (messages
+                    ? "Search by name, email, job, details or report ID"
+                    : "Search by company, title, reporter, details or report ID")
+                }
                 value={queue.search} onChange={e => queue.setSearch(e.target.value)} />
             </div>
             {messages && <select aria-label="Scope" className={selectStyle} value={filters.scope} onChange={e => filter({ scope: e.target.value })}>
               <option value="">All scopes</option><option value="MESSAGE">Chat bubble</option><option value="CONVERSATION">Conversation</option>
+            </select>}
+            {showSeverity && <select aria-label="Severity" className={selectStyle} value={filters.severity || ""} onChange={e => filter({ severity: e.target.value })}>
+              <option value="">All severities</option>
+              {Object.entries(REPORT_SEVERITY_META).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
+            </select>}
+            {showSource && <select aria-label="Source" className={selectStyle} value={filters.source || ""} onChange={e => filter({ source: e.target.value })}>
+              <option value="">All sources</option>
+              {Object.entries(REPORT_SOURCE_META).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
             </select>}
             <select aria-label="Report reason" className={selectStyle} value={filters.reason} onChange={e => filter({ reason: e.target.value })}>
               <option value="">All reasons</option>

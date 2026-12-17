@@ -43,6 +43,7 @@ import {
   Copy,
   Check,
   Gauge,
+  X,
 } from "lucide-react";
 import dynamic from "next/dynamic";
 import AssessmentReviewSection from "@/modules/client/assessment-review/components/AssessmentReviewSection";
@@ -453,14 +454,14 @@ export default function ApplicantDetailsModal({
 
   return (
     <Dialog open={open} onOpenChange={(isOpen) => { if (!isOpen) onClose(); }}>
-      <DialogContent showCloseButton={false} className="w-[95vw] !max-w-[1300px] h-[90vh] p-0 overflow-hidden flex flex-col border-border/80 bg-background max-md:max-w-[calc(100vw-2rem)] max-md:max-h-[90dvh]">
+      <DialogContent showCloseButton={false} className="w-[calc(100vw-1rem)] sm:w-[95vw] sm:!max-w-[1300px] h-[90dvh] sm:h-[90vh] max-h-[92dvh] p-0 overflow-hidden flex flex-col border-border/80 bg-background">
         {/* ── Header ─────────────────────────────────────────── */}
-        <div className="shrink-0 border-b border-border bg-card/90 backdrop-blur-md px-6 py-4">
+        <div className="shrink-0 border-b border-border bg-card/90 backdrop-blur-md px-4 sm:px-6 py-3.5 sm:py-4">
           <DialogHeader>
-            <div className="flex items-center justify-between gap-4">
-              <div className="flex min-w-0 items-center gap-4">
+            <div className="flex items-start justify-between gap-3 sm:gap-4">
+              <div className="flex min-w-0 flex-1 items-center gap-3 sm:gap-4">
                 {/* Avatar with image and fallback */}
-                <div className="relative flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-full border-2 border-border bg-muted shadow-sm">
+                <div className="relative flex h-12 w-12 sm:h-14 sm:w-14 shrink-0 items-center justify-center overflow-hidden rounded-full border-2 border-border bg-muted shadow-sm">
                   {avatarUrl && !imageError ? (
                     <Image
                       key={avatarUrl}
@@ -486,8 +487,8 @@ export default function ApplicantDetailsModal({
 
                 {/* Candidate title & meta */}
                 <div className="min-w-0 flex-1">
-                  <DialogTitle className="flex flex-wrap items-center gap-2.5 text-lg font-bold text-foreground">
-                    <span className="truncate">{name}</span>
+                  <DialogTitle className="flex flex-wrap items-center gap-2 text-base sm:text-lg font-bold text-foreground">
+                    <span className="wrap-anywhere">{name}</span>
                     <Badge
                       variant="outline"
                       className={cn(
@@ -499,33 +500,42 @@ export default function ApplicantDetailsModal({
                     </Badge>
                   </DialogTitle>
 
-                  <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground md:text-xs">
-                    <span className="flex items-center gap-1.5 font-medium text-foreground/80">
-                      <Briefcase className="h-3.5 w-3.5 text-muted-foreground/70" />
-                      Applied for {jobTitle}
+                  <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs sm:text-sm text-muted-foreground md:text-xs">
+                    <span className="flex items-center gap-1.5 font-medium text-foreground/80 min-w-0">
+                      <Briefcase className="h-3.5 w-3.5 shrink-0 text-muted-foreground/70" />
+                      <span className="wrap-anywhere">Applied for {jobTitle}</span>
                     </span>
                     <span className="flex items-center gap-1.5">
-                      <Clock className="h-3.5 w-3.5 text-muted-foreground/70" />
+                      <Clock className="h-3.5 w-3.5 shrink-0 text-muted-foreground/70" />
                       {timeAgo(appliedAt)}
                     </span>
                     {detail?.location && (
-                      <span className="flex items-center gap-1.5">
-                        <MapPin className="h-3.5 w-3.5 text-muted-foreground/70" />
-                        {detail.location}
+                      <span className="flex items-center gap-1.5 min-w-0">
+                        <MapPin className="h-3.5 w-3.5 shrink-0 text-muted-foreground/70" />
+                        <span className="wrap-anywhere">{detail.location}</span>
                       </span>
                     )}
                   </div>
                 </div>
               </div>
 
-
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                onClick={onClose}
+                aria-label="Close applicant details"
+                className="h-9 w-9 shrink-0 rounded-lg text-muted-foreground hover:text-foreground"
+              >
+                <X className="h-4 w-4" />
+              </Button>
             </div>
           </DialogHeader>
         </div>
 
         {/* ── Quick-facts strip ──────────────────────────────── */}
         {detail && (
-          <div className="shrink-0 border-b border-border bg-muted/30 px-6 py-3">
+          <div className="shrink-0 border-b border-border bg-muted/30 px-4 sm:px-6 py-2.5 sm:py-3">
             <div className="flex gap-2.5 overflow-x-auto pb-0.5 [scrollbar-width:thin]">
               <QuickFact icon={Briefcase} label="Experience">
                 {experienceYears} {experienceYears === 1 ? "yr" : "yrs"}
@@ -568,7 +578,7 @@ export default function ApplicantDetailsModal({
             wrap-anywhere (overflow-wrap: anywhere) is inherited by every text
             node below, so one unbreakable token wraps inside its card instead of
             painting past it. (Tailwind 4 renamed break-anywhere -> wrap-anywhere.) */}
-        <div className="flex-1 overflow-y-auto scroll-smooth bg-muted/20 p-6 wrap-anywhere [scrollbar-gutter:stable]">
+        <div className="flex-1 overflow-y-auto scroll-smooth bg-muted/20 p-4 sm:p-6 wrap-anywhere [scrollbar-gutter:stable]">
           {error && (
             <div className="mb-5 flex items-center gap-2 rounded-lg border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive md:text-xs">
               <AlertCircle className="h-3.5 w-3.5 shrink-0" />
@@ -1015,41 +1025,40 @@ export default function ApplicantDetailsModal({
         </div>
 
         {/* ── Footer ─────────────────────────────────────────── */}
-        <DialogFooter className="sticky bottom-0 z-20 flex shrink-0 flex-row items-center justify-between gap-2.5 border-t border-border bg-card/90 px-6 py-3.5 backdrop-blur-md max-md:flex-col-reverse max-md:items-stretch">
-
-
-          <div className="flex flex-row items-center gap-2.5 max-md:flex-col max-md:items-stretch">
-            <Button asChild variant="outline" className="gap-1.5 border-border font-medium hover:bg-muted max-md:min-h-10 max-md:w-full">
+        <DialogFooter className="sticky bottom-0 z-20 flex shrink-0 flex-row items-center justify-end gap-2 border-t border-border bg-card/90 px-4 sm:px-6 py-2.5 sm:py-3.5 backdrop-blur-md">
+          <div className="grid grid-cols-2 sm:flex sm:flex-row sm:items-center gap-2 sm:gap-2.5 w-full sm:w-auto">
+            <Button asChild variant="outline" size="sm" className="gap-1.5 border-border font-medium hover:bg-muted h-9 sm:h-9 text-xs sm:text-sm">
               <Link href={`/linkbridge/client/messaging?freelancer_id=${activeApplicant?.user_id ?? ""}&job_id=${activeApplicant?.job_id ?? ""}`}>
-                <MessageSquare className="h-4 w-4 text-primary" />
+                <MessageSquare className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-primary shrink-0" />
                 Message
               </Link>
             </Button>
 
             {!isTerminal && !isAssessmentStage && (
-              <Button variant="outline" onClick={onUpdateStatus} className="border-border max-md:min-h-10 max-md:w-full">
+              <Button variant="outline" size="sm" onClick={onUpdateStatus} className="border-border h-9 sm:h-9 text-xs sm:text-sm">
                 Update Stage
               </Button>
             )}
 
             {isInterviewEligible &&
               (interviewId ? (
-                <Button asChild variant="outline" className="gap-1.5 border-border font-medium hover:bg-muted max-md:min-h-10 max-md:w-full">
+                <Button asChild variant="outline" size="sm" className="gap-1.5 border-border font-medium hover:bg-muted h-9 sm:h-9 text-xs sm:text-sm">
                   <Link href="/linkbridge/client/interviews">
-                    <CalendarPlus className="h-4 w-4 text-primary" />
+                    <CalendarPlus className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-primary shrink-0" />
                     View Interview
                   </Link>
                 </Button>
               ) : (
                 <Button
+                  size="sm"
                   onClick={onScheduleInterview}
-                  className="gap-1.5 bg-primary font-medium text-primary-foreground hover:bg-primary/90 max-md:min-h-10 max-md:w-full"
+                  className="gap-1.5 bg-primary font-medium text-primary-foreground hover:bg-primary/90 h-9 sm:h-9 text-xs sm:text-sm col-span-2 sm:col-span-1"
                 >
-                  <CalendarPlus className="h-4 w-4" />
+                  <CalendarPlus className="h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0" />
                   Schedule Interview
                 </Button>
               ))}
-            <Button variant="ghost" onClick={onClose} className="max-md:min-h-10 max-md:w-full">
+            <Button variant="ghost" size="sm" onClick={onClose} className="hidden sm:inline-flex h-9">
               Close
             </Button>
           </div>
@@ -1065,33 +1074,33 @@ export default function ApplicantDetailsModal({
 
       {/* Nested Document Preview Modal */}
       <Dialog open={!!previewDoc} onOpenChange={(openState) => !openState && setPreviewDoc(null)}>
-        <DialogContent showCloseButton={false} className="!w-[96vw] !max-w-[1600px] sm:!max-w-[1600px] !h-[92vh] max-md:max-h-[90dvh] p-0 flex flex-col z-[100] gap-0 overflow-hidden border-border bg-background">
-          <DialogHeader className="flex shrink-0 flex-row items-center justify-between space-y-0 border-b border-border bg-card px-6 py-3.5">
-            <div className="flex min-w-0 flex-1 items-center gap-2.5 pr-4">
+        <DialogContent showCloseButton={false} className="w-[calc(100vw-1rem)] sm:!w-[96vw] sm:!max-w-[1600px] h-[90dvh] sm:!h-[92vh] max-h-[92dvh] p-0 flex flex-col z-[100] gap-0 overflow-hidden border-border bg-background">
+          <DialogHeader className="flex shrink-0 flex-row flex-wrap items-center justify-between gap-2 space-y-0 border-b border-border bg-card px-4 sm:px-6 py-3">
+            <div className="flex min-w-0 flex-1 items-center gap-2 pr-2">
               <FileText className="h-5 w-5 shrink-0 text-primary" />
               <DialogTitle className="truncate text-sm font-bold">
                 {previewDoc?.fileName || "Document Preview"}
               </DialogTitle>
             </div>
-            <div className="flex shrink-0 items-center gap-2">
+            <div className="flex flex-wrap shrink-0 items-center gap-1.5 sm:gap-2">
               {previewDoc?.fileUrl && (
                 <>
                   <a
                     href={previewDoc.fileUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-sm font-medium text-foreground transition-colors hover:bg-muted max-md:min-h-10 md:text-xs"
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-border px-2.5 sm:px-3 py-1.5 text-xs font-medium text-foreground transition-colors hover:bg-muted min-h-9 sm:min-h-0"
                   >
-                    <ExternalLink className="h-3.5 w-3.5" />
-                    Open Original
+                    <ExternalLink className="h-3.5 w-3.5 shrink-0" />
+                    <span>Open Original</span>
                   </a>
                   <a
                     href={previewDoc.fileUrl}
                     download={previewDoc.fileName}
-                    className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-3 py-1.5 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90 max-md:min-h-10 md:text-xs"
+                    className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-2.5 sm:px-3 py-1.5 text-xs font-medium text-primary-foreground transition-colors hover:bg-primary/90 min-h-9 sm:min-h-0"
                   >
-                    <Download className="h-3.5 w-3.5" />
-                    Download
+                    <Download className="h-3.5 w-3.5 shrink-0" />
+                    <span>Download</span>
                   </a>
                 </>
               )}
@@ -1099,7 +1108,7 @@ export default function ApplicantDetailsModal({
                 variant="ghost"
                 size="sm"
                 onClick={() => setPreviewDoc(null)}
-                className="h-8 px-3 text-xs text-muted-foreground hover:text-foreground"
+                className="h-9 sm:h-8 px-2.5 sm:px-3 text-xs text-muted-foreground hover:text-foreground"
               >
                 Close
               </Button>

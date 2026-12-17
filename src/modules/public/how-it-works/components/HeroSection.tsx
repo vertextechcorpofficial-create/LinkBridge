@@ -36,7 +36,7 @@ export function HeroSection({
     Array.isArray(ecosystemFlow) && ecosystemFlow.length > 0 ? ecosystemFlow : fallbackFlow;
 
   return (
-    <header className="border-b border-border/60 pt-6 pb-10 md:pt-10 md:pb-12 px-4 sm:px-6 lg:px-8">
+    <header className="border-b border-border/60 pt-6 max-md:pt-16 pb-10 md:pt-10 md:pb-12 px-4 sm:px-6 lg:px-8">
       <div className="max-w-5xl mx-auto text-center space-y-4">
         <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-primary/10 border border-primary/20 text-primary text-xs font-semibold">
           <Layers className="h-3.5 w-3.5" />

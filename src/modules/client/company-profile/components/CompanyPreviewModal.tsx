@@ -158,7 +158,7 @@ export default function CompanyPreviewModal({
     <Sheet open={open} onOpenChange={(v) => !v && onClose()}>
       <SheetContent
         side="right"
-        className="w-full sm:max-w-2xl p-0 overflow-y-auto flex flex-col gap-0 max-md:h-[90dvh] max-md:max-h-[90dvh]"
+        className="w-full sm:max-w-2xl p-0 overflow-y-auto flex flex-col gap-0 max-md:h-dvh max-md:max-h-dvh"
       >
         {/* Cover + Logo Header */}
         <div className="relative shrink-0">
@@ -178,7 +178,7 @@ export default function CompanyPreviewModal({
             )}
           </div>
           {/* Logo */}
-          <div className="absolute -bottom-5 left-6 h-16 w-16 rounded-xl border-2 border-white dark:border-zinc-900 bg-white dark:bg-zinc-900 shadow-md overflow-hidden flex items-center justify-center z-10 relative">
+          <div className="absolute -bottom-5 left-4 sm:left-6 h-16 w-16 rounded-xl border-2 border-white dark:border-zinc-900 bg-white dark:bg-zinc-900 shadow-md overflow-hidden flex items-center justify-center z-10">
             {company.company_logo ? (
               <Image
                 src={getImageUrl(company.company_logo)}
@@ -195,10 +195,10 @@ export default function CompanyPreviewModal({
 
 
         {/* Content */}
-        <div className="flex-1 px-6 pt-10 pb-8 space-y-6">
+        <div className="flex-1 px-4 sm:px-6 pt-10 pb-8 space-y-6 wrap-anywhere">
           <SheetHeader className="text-left space-y-1 pb-0">
-            <div className="flex items-start justify-between gap-3">
-              <div>
+            <div className="flex flex-wrap items-start justify-between gap-2 sm:gap-3">
+              <div className="min-w-0">
                 <SheetTitle className="text-xl font-bold text-zinc-900 dark:text-zinc-50 leading-tight">
                   {company.company_name || "—"}
                 </SheetTitle>

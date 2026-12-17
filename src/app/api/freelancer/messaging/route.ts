@@ -3,7 +3,7 @@
 import { NextRequest } from "next/server";
 import { json } from "@/lib/server/route";
 import { safeDecryptMessage } from "@/lib/message-encryption";
-import { authenticateRequest, isFreelancerSession } from "@/lib/authenticated-session";
+import { authenticateRequest, canReadFreelancerPortal } from "@/lib/authenticated-session";
 import { safeErrorMessage } from "@/lib/api-error";
 import {
   DirectusError,
@@ -48,7 +48,7 @@ function formatAvatarUrl(url?: string | null): string | null {
 export async function GET(req: NextRequest) {
   try {
     const session = await authenticateRequest(req);
-    if (!session || !isFreelancerSession(session)) {
+    if (!session || !canReadFreelancerPortal(session)) {
       return json(
         { error: session ? "Forbidden: Freelancer access required." : "Unauthorized." },
         session ? 403 : 401

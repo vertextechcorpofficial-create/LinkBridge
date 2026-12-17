@@ -535,58 +535,64 @@ export default function ChatPanel({
 
       {/* In-conversation search bar */}
       {searchOpen && (
-        <div className="flex shrink-0 items-center gap-2 border-b border-zinc-200 bg-white px-4 py-2 dark:border-zinc-800 dark:bg-zinc-900">
-          <Search className="h-4 w-4 shrink-0 text-zinc-400" />
-          <input
-            ref={searchInputRef}
-            value={query}
-            onChange={(e) => {
-              setQuery(e.target.value);
-              setMatchIndex(Number.MAX_SAFE_INTEGER); // clamps to the newest match
-            }}
-            onKeyDown={(e) => {
-              if (e.key === "Escape") {
-                e.preventDefault();
-                closeSearch();
-              } else if (e.key === "Enter") {
-                e.preventDefault();
-                stepMatch(e.shiftKey ? -1 : 1);
-              }
-            }}
-            placeholder="Search in this conversation"
-            aria-label="Search in this conversation"
-            className="min-w-0 flex-1 bg-transparent text-sm text-zinc-800 outline-none placeholder:text-zinc-400 max-md:text-base dark:text-zinc-100"
-          />
-          <span className="shrink-0 text-xs tabular-nums text-zinc-500" aria-live="polite">
-            {trimmedQuery
-              ? matchIds.length > 0
-                ? `${activeIdx + 1} of ${matchIds.length}`
-                : "No matches"
-              : hasMore
-              ? "Loaded messages only"
-              : ""}
-          </span>
-          <button
-            type="button"
-            onClick={() => stepMatch(-1)}
-            disabled={matchIds.length === 0}
-            aria-label="Previous match"
-            className={cn(iconButton, "disabled:opacity-30")}
-          >
-            <ChevronUp className="h-4 w-4" />
-          </button>
-          <button
-            type="button"
-            onClick={() => stepMatch(1)}
-            disabled={matchIds.length === 0}
-            aria-label="Next match"
-            className={cn(iconButton, "disabled:opacity-30")}
-          >
-            <ChevronDown className="h-4 w-4" />
-          </button>
-          <button type="button" onClick={closeSearch} aria-label="Close search" className={iconButton}>
-            <X className="h-4 w-4" />
-          </button>
+        <div className="flex shrink-0 flex-wrap items-center gap-2 border-b border-zinc-200 bg-white px-4 py-2 dark:border-zinc-800 dark:bg-zinc-900">
+          <div className="flex min-w-[160px] flex-1 items-center gap-2 max-md:basis-full">
+            <Search className="h-4 w-4 shrink-0 text-zinc-400" />
+            <input
+              ref={searchInputRef}
+              value={query}
+              onChange={(e) => {
+                setQuery(e.target.value);
+                setMatchIndex(Number.MAX_SAFE_INTEGER); // clamps to the newest match
+              }}
+              onKeyDown={(e) => {
+                if (e.key === "Escape") {
+                  e.preventDefault();
+                  closeSearch();
+                } else if (e.key === "Enter") {
+                  e.preventDefault();
+                  stepMatch(e.shiftKey ? -1 : 1);
+                }
+              }}
+              placeholder="Search in this conversation"
+              aria-label="Search in this conversation"
+              className="min-w-0 flex-1 bg-transparent text-sm text-zinc-800 outline-none placeholder:text-zinc-400 max-md:text-base dark:text-zinc-100"
+            />
+          </div>
+          <div className="flex shrink-0 items-center gap-1 max-md:w-full max-md:justify-between">
+            <span className="shrink-0 text-xs tabular-nums text-zinc-500" aria-live="polite">
+              {trimmedQuery
+                ? matchIds.length > 0
+                  ? `${activeIdx + 1} of ${matchIds.length}`
+                  : "No matches"
+                : hasMore
+                ? "Loaded messages only"
+                : ""}
+            </span>
+            <div className="flex items-center gap-1">
+              <button
+                type="button"
+                onClick={() => stepMatch(-1)}
+                disabled={matchIds.length === 0}
+                aria-label="Previous match"
+                className={cn(iconButton, "disabled:opacity-30")}
+              >
+                <ChevronUp className="h-4 w-4" />
+              </button>
+              <button
+                type="button"
+                onClick={() => stepMatch(1)}
+                disabled={matchIds.length === 0}
+                aria-label="Next match"
+                className={cn(iconButton, "disabled:opacity-30")}
+              >
+                <ChevronDown className="h-4 w-4" />
+              </button>
+              <button type="button" onClick={closeSearch} aria-label="Close search" className={iconButton}>
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+          </div>
         </div>
       )}
 

@@ -89,15 +89,14 @@ export function PortalPageHeader(_props?: PortalPageHeaderProps) {
         grid h-14 shrink-0 items-center gap-3 px-4 sm:h-16 md:gap-4 md:px-6
         grid-cols-2
         border-b border-border/60
-        bg-gradient-to-r from-background/95 via-background/80 to-background/95
-        backdrop-blur-xl backdrop-saturate-150
         shadow-[0_1px_0_0_hsl(var(--background)/0.6)_inset,0_4px_20px_-12px_hsl(var(--foreground)/0.25)]
       "
     >
-      {/* Decorative background layers */}
+      {/* Decorative background layers — backdrop-filter lives here so <header>
+          does not create a containing block that traps fixed-position overlays. */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 -z-10 overflow-hidden"
+        className="pointer-events-none absolute inset-0 -z-10 overflow-hidden bg-gradient-to-r from-background/95 via-background/80 to-background/95 backdrop-blur-xl backdrop-saturate-150"
       >
         {/* soft brand glow, top-left */}
         <div className="absolute -left-24 -top-24 h-48 w-72 rounded-full bg-primary/10 blur-3xl" />

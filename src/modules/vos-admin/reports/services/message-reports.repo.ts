@@ -6,6 +6,7 @@ import type {
 } from "../types/reports.types";
 import { buildConversationContextWindow } from "./reports.helpers";
 import { countRows, countsFor, fetchUsers, patchReport, readReport, reportRows, type ReportUpdate } from "./reports.repo";
+import { decryptMessageReportSnapshot } from "./snapshot.service";
 
 const messageFields = "message_id,conversation_id,sender_id,message_content,message_type,is_deleted,created_at";
 async function enrich(rows: MessageRow[]) {
@@ -76,6 +77,7 @@ export async function fetchMessageReportDetailRepo(id: number, limit = 50, offse
   const context = buildConversationContextWindow(messages, row.message_id, limit, safeDecryptMessage);
   return {
     ...item, context_offset: start, context_total: total, has_more_context: start > 0 || start + messages.length < total,
+    snapshot_messages: decryptMessageReportSnapshot(row.content_snapshot, row.conversation_id),
     context_messages: context.map(m => ({
       ...m, attachments: files.filter(f => f.message_id === m.message_id).map(f => f.file_name),
     })),

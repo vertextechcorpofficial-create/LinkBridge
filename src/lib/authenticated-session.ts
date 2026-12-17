@@ -259,6 +259,21 @@ export function isSchoolAdminSession(
   ]);
 }
 
+export function canReadSchoolAdminPortal(
+  session: Pick<AuthenticatedSession, "roleId" | "roleName">,
+): boolean {
+  return isSchoolAdminSession(session) || isAdministratorSession(session);
+}
+
+export function getRoleDashboardPath(
+  session: Pick<AuthenticatedSession, "roleId" | "roleName">,
+): string {
+  if (isAdministratorSession(session)) return "/linkbridge/admin";
+  if (isClientSession(session)) return "/linkbridge/client/dashboard";
+  if (isSchoolAdminSession(session)) return "/linkbridge/school-admin";
+  return "/linkbridge/freelancer/dashboard";
+}
+
 /**
  * Administrator gate for /api/vos-admin/** handlers. A failed signature check,
  * an expired token or a non-admin role all return null so callers can 401; an

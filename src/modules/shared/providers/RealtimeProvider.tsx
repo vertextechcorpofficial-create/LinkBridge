@@ -46,13 +46,6 @@ function getRouteMode(path: string | null): RouteMode {
     return "disabled";
   }
 
-  if (
-    lower === "/linkbridge/freelancer/jobs" ||
-    lower.startsWith("/linkbridge/freelancer/jobs/")
-  ) {
-    return "public";
-  }
-
   const isProtected = PROTECTED_PREFIXES.some(
     (p) => lower === p || lower.startsWith(`${p}/`)
   );

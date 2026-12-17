@@ -12,13 +12,7 @@ const PUBLIC_FILE = /\.(.*)$/;
 
 function isProtectedPath(pathname: string) {
     const pathLower = pathname.toLowerCase();
-    if (
-        pathLower === "/linkbridge/freelancer/jobs" ||
-        pathLower.startsWith("/linkbridge/freelancer/jobs/")
-    ) {
-        return false;
-    }
-    return PROTECTED_PREFIXES.some((p) => pathname === p || pathname.startsWith(`${p}/`));
+    return PROTECTED_PREFIXES.some((p) => pathLower === p || pathLower.startsWith(`${p}/`));
 }
 
 export async function proxy(req: NextRequest) {
@@ -134,8 +128,11 @@ export async function proxy(req: NextRequest) {
         const secret = getJwtVerificationSecret();
         const { payload } = await jose.jwtVerify(token, secret);
 
-        const userRoleName = typeof payload.role_name === "string" ? payload.role_name.toUpperCase() : "";
+        const userRoleName = typeof payload.role_name === "string"
+            ? payload.role_name.toUpperCase()
+            : (typeof payload.role === "string" ? payload.role.toUpperCase() : "");
         const pathLower = pathname.toLowerCase();
+        let dbRoleId: number | null = null;
 
         // Exclude suspended page, appeal API, and logout routes from redirection checks
         if (
@@ -153,7 +150,7 @@ export async function proxy(req: NextRequest) {
             if (DIRECTUS_TOKEN) headers["Authorization"] = `Bearer ${DIRECTUS_TOKEN}`;
 
             try {
-                const fields = "user_id,status,otp_verified,is_blocked,lock_until,session_epoch";
+                const fields = "user_id,role_id,status,otp_verified,is_blocked,lock_until,session_epoch";
                 const statusRes = await fetch(`${DIRECTUS_BASE}/items/vs_user/${userId}?fields=${fields}`, {
                     headers,
                     cache: "no-store",
@@ -177,6 +174,11 @@ export async function proxy(req: NextRequest) {
                         } else if (isSessionEpochStale(dbUser.session_epoch, payload.iat)) {
                             return redirectToLogin(req);
                         }
+
+                        const parsedDbRoleId = Number(dbUser.role_id);
+                        if (Number.isSafeInteger(parsedDbRoleId) && parsedDbRoleId > 0) {
+                            dbRoleId = parsedDbRoleId;
+                        }
                     } else {
                         return redirectToLogin(req);
                     }
@@ -193,26 +195,45 @@ export async function proxy(req: NextRequest) {
         }
 
         let isAuthorized = true;
-        const userRoleId = Number(payload.role_id);
-        const isAdminRole = userRoleName === "ADMIN" || userRoleName === "ADMINISTRATOR" || userRoleId === 3;
+        const userRoleId = dbRoleId ?? Number(payload.role_id);
+        const allowRoleNameFallback = dbRoleId === null;
+        const isAdminRole =
+            userRoleId === 3 ||
+            (allowRoleNameFallback && (userRoleName === "ADMIN" || userRoleName === "ADMINISTRATOR"));
+        const isFreelancerRole =
+            userRoleId === 1 ||
+            (allowRoleNameFallback && userRoleName === "FREELANCER");
+        const isClientRole =
+            userRoleId === 2 ||
+            (allowRoleNameFallback && (userRoleName === "CLIENT" || userRoleName === "EMPLOYER"));
+        const isSchoolAdminRole =
+            userRoleId === 4 ||
+            (allowRoleNameFallback &&
+                (userRoleName === "SCHOOL_ADMIN" ||
+                    userRoleName === "SCH_ADMIN" ||
+                    userRoleName === "SCHOOL ADMINISTRATOR" ||
+                    userRoleName === "SCHOOLADMIN" ||
+                    userRoleName === "SCHOOL"));
 
-        if (pathLower.startsWith("/linkbridge/freelancer") && !isAdminRole && userRoleName !== "FREELANCER" && userRoleId !== 1) {
+        if (pathLower.startsWith("/linkbridge/freelancer") && !isAdminRole && !isFreelancerRole) {
             isAuthorized = false;
         } else if (pathLower.startsWith("/linkbridge/admin") && !isAdminRole) {
             isAuthorized = false;
-        } else if (pathLower.startsWith("/linkbridge/client") && !isAdminRole && userRoleName !== "CLIENT" && userRoleName !== "EMPLOYER" && userRoleId !== 2) {
+        } else if (pathLower.startsWith("/linkbridge/client") && !isAdminRole && !isClientRole) {
             isAuthorized = false;
-        } else if (pathLower.startsWith("/linkbridge/school-admin") && userRoleName !== "SCHOOL_ADMIN" && userRoleName !== "SCH_ADMIN" && userRoleName !== "SCHOOL" && userRoleId !== 4) {
+        } else if (pathLower.startsWith("/linkbridge/school-admin") && !isAdminRole && !isSchoolAdminRole) {
+            isAuthorized = false;
+        } else if ((pathLower === "/main-dashboard" || pathLower.startsWith("/main-dashboard/")) && !isAdminRole) {
             isAuthorized = false;
         }
 
         if (!isAuthorized) {
             let roleDashboard = "/linkbridge/freelancer/dashboard";
-            if (userRoleId === 2 || userRoleName === "CLIENT" || userRoleName === "EMPLOYER") {
+            if (isClientRole) {
                 roleDashboard = "/linkbridge/client/dashboard";
-            } else if (userRoleId === 3 || userRoleName === "ADMIN" || userRoleName === "ADMINISTRATOR") {
+            } else if (isAdminRole) {
                 roleDashboard = "/linkbridge/admin";
-            } else if (userRoleId === 4 || userRoleName === "SCHOOL_ADMIN" || userRoleName === "SCH_ADMIN" || userRoleName === "SCHOOL") {
+            } else if (isSchoolAdminRole) {
                 roleDashboard = "/linkbridge/school-admin";
             }
             const url = req.nextUrl.clone();

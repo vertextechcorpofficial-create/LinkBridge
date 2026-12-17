@@ -128,13 +128,13 @@ export function FeedbackQueue({ interviews, onEvaluate }: {
         <div className="max-h-80 divide-y overflow-auto">
           {visible.map(({ app, interview, due, reviewer }) => (
             <div key={app.interview_application_id} className="flex flex-wrap items-center justify-between gap-2 py-3 text-xs">
-              <div className="min-w-0">
+              <div className="min-w-0 flex-1">
                 <p className="truncate text-sm font-medium">{app.applicant_name} · {app.job_title}</p>
-                <p className="mt-1 text-muted-foreground">{interview.scheduled_at.slice(0, 10)} · {reviewer?.name || "Unassigned"}
+                <p className="mt-1 text-muted-foreground wrap-anywhere">{interview.scheduled_at.slice(0, 10)} · {reviewer?.name || "Unassigned"}
                   {due && <span className={due < today ? "text-destructive" : ""}> · {due < today ? "Overdue" : "Due"} {due}</span>}
                 </p>
               </div>
-              <div className="flex gap-2">
+              <div className="flex shrink-0 gap-2">
                 <Button size="sm" variant="outline" onClick={() => setEditing(app)}>{due ? "Reassign" : "Assign"}</Button>
                 <Button size="sm" variant="secondary" onClick={() => onEvaluate({ ...interview, applications: [app] })}>Evaluate</Button>
               </div>
@@ -143,10 +143,10 @@ export function FeedbackQueue({ interviews, onEvaluate }: {
         </div>
       </div>}
       <Dialog open={!!current} onOpenChange={(open) => { if (!open) setEditing(null); }}>
-        {current && <DialogContent className="sm:max-w-md">
+        {current && <DialogContent className="sm:max-w-md max-md:max-w-[calc(100vw-1rem)] max-md:max-h-[90dvh] overflow-y-auto">
           <DialogHeader>
-            <DialogTitle>Assign feedback</DialogTitle>
-            <DialogDescription>{current.app.applicant_name} · {current.app.job_title}</DialogDescription>
+            <DialogTitle className="pr-8">Assign feedback</DialogTitle>
+            <DialogDescription className="wrap-anywhere">{current.app.applicant_name} · {current.app.job_title}</DialogDescription>
           </DialogHeader>
           <form className="space-y-4" onSubmit={(e) => {
             e.preventDefault();
@@ -154,16 +154,16 @@ export function FeedbackQueue({ interviews, onEvaluate }: {
             void save({ evaluationId: current.app.interview_application_id, reviewerId: Number(form.get("reviewer")), due: String(form.get("due")) });
           }}>
             <label className="block text-sm">Reviewer
-              <select required name="reviewer" className="mt-1 block w-full rounded-lg border bg-background p-2" defaultValue={current.reviewer?.id ?? queue.userId}>
+              <select required name="reviewer" className="mt-1 block w-full rounded-lg border bg-background p-2 max-md:min-h-10 max-md:text-base" defaultValue={current.reviewer?.id ?? queue.userId}>
                 {queue.team.map((member) => <option key={member.id} value={member.id}>{member.name}{member.id === queue.userId ? " (me)" : ""}</option>)}
               </select>
             </label>
             <label className="block text-sm">Due date (Manila)
               <input required name="due" type="date" defaultValue={current.due || today}
-                className="mt-1 block w-full rounded-lg border bg-background p-2" />
+                className="mt-1 block w-full rounded-lg border bg-background p-2 max-md:min-h-10 max-md:text-base" />
             </label>
             <p className="text-xs text-muted-foreground">Visible to your hiring team. No email or candidate message is sent.</p>
-            <div className="flex justify-end gap-2">
+            <div className="flex flex-wrap justify-end gap-2">
               {current.assignment && <Button disabled={saving} type="button" variant="outline"
                 onClick={() => void save({ evaluationId: current.app.interview_application_id, remove: true })}>Unassign</Button>}
               <Button type="submit" disabled={saving || !queue.team.length}>Save assignment</Button>

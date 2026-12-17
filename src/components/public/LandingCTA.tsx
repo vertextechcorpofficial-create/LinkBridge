@@ -55,7 +55,7 @@ export function LandingCTA({
   return (
     <section className="py-14 md:py-20">
       <ParallaxScaleReveal className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="bg-white/85 dark:bg-card/75 backdrop-blur-xl rounded-3xl p-8 md:p-14 text-center text-foreground relative overflow-hidden border border-border/80 shadow-[0_12px_40px_rgba(0,0,0,0.06)] dark:shadow-[0_12px_40px_rgba(0,0,0,0.4)] wrap-anywhere">
+        <div className="bg-white/95 dark:bg-card/90 rounded-3xl p-8 md:p-14 text-center text-foreground relative overflow-hidden border border-border/80 shadow-[0_12px_40px_rgba(0,0,0,0.06)] dark:shadow-[0_12px_40px_rgba(0,0,0,0.4)] wrap-anywhere">
           <ParallaxDepth offset={32} className="absolute top-0 right-0 -mr-20 -mt-20 pointer-events-none">
             <div className="w-64 h-64 bg-primary/15 dark:bg-primary/20 rounded-full blur-3xl" />
           </ParallaxDepth>

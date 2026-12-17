@@ -57,7 +57,7 @@ export interface ConversationDetailsSidebarProps {
 
 export default function ConversationDetailsSidebar({
   isOpen,
-
+  onClose,
   otherPartyName,
   otherPartyAvatar,
   otherPartySubtitle,
@@ -153,10 +153,25 @@ export default function ConversationDetailsSidebar({
             animate={{ width: "auto", opacity: 1 }}
             exit={{ width: 0, opacity: 0 }}
             transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
-            className="relative flex h-full w-80 md:w-88 max-w-[20rem] md:max-w-[22rem] shrink-0 flex-col border-l border-border/80 bg-card/95 backdrop-blur-xl text-card-foreground shadow-xl overflow-hidden z-20"
+            className="absolute inset-0 z-30 flex h-full w-full max-w-none shrink-0 flex-col border-l-0 border-border/80 bg-background backdrop-blur-xl text-card-foreground shadow-xl overflow-hidden lg:relative lg:inset-auto lg:z-20 lg:w-88 lg:max-w-[22rem] lg:border-l lg:bg-card/95"
             aria-label="Conversation details"
           >
-            <div className="w-80 md:w-88 max-w-[20rem] md:max-w-[22rem] flex h-full flex-col overflow-hidden">
+            <div className="flex h-full w-full max-w-none flex-col overflow-hidden lg:w-88 lg:max-w-[22rem]">
+              {/* Header with close button */}
+              <div className="flex shrink-0 items-center justify-between border-b border-border/60 px-4 py-2.5">
+                <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                  Conversation details
+                </span>
+                <button
+                  type="button"
+                  onClick={onClose}
+                  aria-label="Close conversation details"
+                  className="flex items-center justify-center rounded-lg p-1.5 text-muted-foreground transition hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary max-md:size-10 max-md:p-0"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+
               {/* Scrollable details content */}
               <div className="flex-1 overflow-y-auto [scrollbar-gutter:stable] pr-2 pl-4 py-5 space-y-6">
                 {/* Identity & Status */}
@@ -248,7 +263,12 @@ export default function ConversationDetailsSidebar({
                                           >
                                             <button
                                               type="button"
-                                              onClick={() => onJumpToMessage?.(pm.message_id)}
+                                              onClick={() => {
+                                                onJumpToMessage?.(pm.message_id);
+                                                if (typeof window !== "undefined" && window.innerWidth < 1024) {
+                                                  onClose();
+                                                }
+                                              }}
                                               className="min-w-0 flex-1 text-left"
                                             >
                                               <span className="block text-[10px] font-semibold text-primary">

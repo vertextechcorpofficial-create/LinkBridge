@@ -246,7 +246,7 @@ export default function ApplicantFilters({
             aria-label="Search candidates"
             autoComplete="off"
             placeholder="Search by candidate name, email, job title, or skill..."
-            className="h-10 pl-9 pr-9 text-xs sm:text-sm bg-background/70 border-border/80 focus-visible:ring-primary/20 rounded-xl"
+            className="h-10 pl-9 pr-9 max-md:text-base text-xs sm:text-sm bg-background/70 border-border/80 focus-visible:ring-primary/20 rounded-xl"
           />
           {search ? (
             <button

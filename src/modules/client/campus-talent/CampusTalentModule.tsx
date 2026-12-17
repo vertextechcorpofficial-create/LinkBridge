@@ -239,10 +239,10 @@ function MatchPipelineLoadingState({
       </div>
 
       {/* Target Info Pill */}
-      <div className="mt-4 flex items-center gap-2 text-xs text-muted-foreground bg-muted/60 border border-border/80 px-4 py-1.5 rounded-full shadow-2xs">
-        <span className="font-semibold text-foreground">{schoolName}</span>
-        <span>•</span>
-        <span className="truncate max-w-[240px] font-medium text-foreground/85">{jobTitle}</span>
+      <div className="mt-4 flex max-w-full flex-wrap items-center justify-center gap-x-2 gap-y-1 text-xs text-muted-foreground bg-muted/60 border border-border/80 px-3 sm:px-4 py-1.5 rounded-2xl sm:rounded-full shadow-2xs">
+        <span className="max-w-full truncate font-semibold text-foreground">{schoolName}</span>
+        <span aria-hidden="true">•</span>
+        <span className="truncate max-w-full sm:max-w-[240px] font-medium text-foreground/85">{jobTitle}</span>
       </div>
 
       {/* Compositor-friendly Progress Bar */}
@@ -624,12 +624,12 @@ export default function CampusTalentModule() {
       <div className="flex flex-col min-h-screen bg-background wrap-anywhere">
         {/* Header */}
         {view === "SCHOOLS" ? (
-          <div className="border-b border-border px-6 py-5">
-            <div className="flex items-center gap-3">
-              <div className="h-9 w-9 rounded-lg bg-primary/10 flex items-center justify-center">
+          <div className="border-b border-border px-4 sm:px-6 py-4 sm:py-5">
+            <div className="flex items-center gap-3 min-w-0">
+              <div className="h-9 w-9 rounded-lg bg-primary/10 flex items-center justify-center shrink-0">
                 <GraduationCap className="h-5 w-5 text-primary" />
               </div>
-              <div>
+              <div className="min-w-0">
                 <h1 className="text-xl font-semibold text-foreground">Campus Talent</h1>
                 <p className="text-sm text-muted-foreground">
                   Discover and match academic candidates from verified schools
@@ -638,11 +638,11 @@ export default function CampusTalentModule() {
             </div>
           </div>
         ) : (
-          <div className="border-b border-border px-6 py-3.5 bg-background">
-            <div className="flex items-center gap-2 text-sm text-muted-foreground">
+          <div className="border-b border-border px-4 sm:px-6 py-3.5 bg-background">
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted-foreground min-w-0">
               <button
                 onClick={() => { setView("SCHOOLS"); setSelectedSchool(null); }}
-                className="hover:text-foreground transition-colors font-medium text-xs sm:text-sm"
+                className="hover:text-foreground transition-colors font-medium text-xs sm:text-sm shrink-0"
               >
                 Schools
               </button>
@@ -655,7 +655,7 @@ export default function CampusTalentModule() {
                       setSchoolTab("about");
                     }}
                     className={cn(
-                      "hover:text-foreground transition-colors font-medium text-xs sm:text-sm",
+                      "min-w-0 max-w-full truncate text-left hover:text-foreground transition-colors font-medium text-xs sm:text-sm",
                       view === "STUDENTS" && schoolTab === "about" && "text-foreground font-semibold"
                     )}
                   >
@@ -664,13 +664,13 @@ export default function CampusTalentModule() {
                   {view === "STUDENTS" && schoolTab === "roster" && (
                     <>
                       <ChevronRight className="h-3.5 w-3.5 shrink-0" />
-                      <span className="text-foreground font-semibold text-xs sm:text-sm">Student Roster</span>
+                      <span className="text-foreground font-semibold text-xs sm:text-sm shrink-0">Student Roster</span>
                     </>
                   )}
                   {view === "STUDENTS" && schoolTab === "courses" && (
                     <>
                       <ChevronRight className="h-3.5 w-3.5 shrink-0" />
-                      <span className="text-foreground font-semibold text-xs sm:text-sm">Courses</span>
+                      <span className="text-foreground font-semibold text-xs sm:text-sm shrink-0">Courses</span>
                     </>
                   )}
                 </>
@@ -678,7 +678,7 @@ export default function CampusTalentModule() {
               {view === "MATCH" && selectedJob && (
                 <>
                   <ChevronRight className="h-3.5 w-3.5 shrink-0" />
-                  <span className="text-foreground font-semibold text-xs sm:text-sm">{selectedJob.job_title}</span>
+                  <span className="min-w-0 max-w-full truncate text-foreground font-semibold text-xs sm:text-sm">{selectedJob.job_title}</span>
                 </>
               )}
             </div>
@@ -686,7 +686,7 @@ export default function CampusTalentModule() {
         )}
 
         {/* Content */}
-        <div className={cn("flex-1", view === "STUDENTS" ? "" : "p-6")}>
+        <div className={cn("flex-1", view === "STUDENTS" ? "" : "p-4 sm:p-6")}>
           {/* ── School Discovery View ─────────────────────────────────────── */}
           {view === "SCHOOLS" && (
             <div className="space-y-6">
@@ -856,7 +856,7 @@ export default function CampusTalentModule() {
                         </div>
                       </div>
 
-                      <div className="mt-4 pt-4 border-t border-border/60 flex items-center justify-between text-xs text-muted-foreground">
+                      <div className="mt-4 pt-4 border-t border-border/60 flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
                         <div className="flex items-center gap-3">
                           <span className="flex items-center gap-1">
                             <Users className="h-3.5 w-3.5 text-primary/80" />
@@ -892,16 +892,16 @@ export default function CampusTalentModule() {
                   }}
                 />
               ) : profileError ? (
-                <div className="space-y-4">
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-2 text-destructive text-sm p-4 bg-destructive/10 rounded-xl flex-1 mr-4">
+                <div className="space-y-4 p-4 sm:p-6">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div className="flex items-center gap-2 text-destructive text-sm p-4 bg-destructive/10 rounded-xl flex-1 min-w-0">
                       <AlertCircle className="h-4 w-4 shrink-0" />
-                      <span>{profileError}</span>
+                      <span className="wrap-anywhere">{profileError}</span>
                     </div>
                     <Button
                       variant="outline"
                       size="sm"
-                      className="h-8 text-xs gap-1"
+                      className="h-8 text-xs gap-1 shrink-0 self-start sm:self-auto"
                       onClick={() => {
                         setView("SCHOOLS");
                         setSelectedSchool(null);
@@ -1028,16 +1028,16 @@ export default function CampusTalentModule() {
           {/* ── Match Results View ─────────────────────────────────────────── */}
           {view === "MATCH" && (
             <div className="w-full max-w-7xl mx-auto space-y-4">
-              <div className="flex items-center justify-between">
-                <div>
-                  <h2 className="text-base font-semibold text-foreground">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div className="min-w-0">
+                  <h2 className="text-base font-semibold text-foreground wrap-anywhere">
                     Match Results — {selectedJob?.job_title}
                   </h2>
                   <p className="text-sm text-muted-foreground mt-0.5">
                     {matchResults.filter((r) => r.eligibility.eligible).length} eligible of {matchResults.length} students ranked
                   </p>
                 </div>
-                <div className="flex gap-2">
+                <div className="flex flex-wrap gap-2 shrink-0">
                   <Button
                     variant="outline"
                     size="sm"

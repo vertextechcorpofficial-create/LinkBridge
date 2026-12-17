@@ -144,22 +144,22 @@ export default function ApplicantCard({
             {/* Candidate Info */}
             <div className="min-w-0 flex-1 space-y-1.5">
               {/* Row 1: Name, Target Job Title, Email, Referral */}
-              <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
-                <h3 className="font-semibold text-foreground text-sm group-hover:text-primary transition-colors">
+              <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 min-w-0">
+                <h3 className="font-semibold text-foreground text-sm group-hover:text-primary transition-colors wrap-anywhere">
                   {applicant.applicant_name ?? `Applicant #${applicant.application_id}`}
                 </h3>
 
                 {applicant.job_title && (
-                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium bg-primary/10 text-primary border border-primary/20">
-                    <Briefcase className="h-3 w-3" />
-                    {applicant.job_title}
+                  <span className="inline-flex min-w-0 max-w-full items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium bg-primary/10 text-primary border border-primary/20">
+                    <Briefcase className="h-3 w-3 shrink-0" />
+                    <span className="min-w-0 wrap-anywhere">{applicant.job_title}</span>
                   </span>
                 )}
 
                 {applicant.applicant_email && (
-                  <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
-                    <Mail className="h-3 w-3 text-muted-foreground/70" />
-                    {applicant.applicant_email}
+                  <span className="inline-flex min-w-0 max-w-full items-center gap-1 text-xs text-muted-foreground">
+                    <Mail className="h-3 w-3 shrink-0 text-muted-foreground/70" />
+                    <span className="min-w-0 wrap-anywhere">{applicant.applicant_email}</span>
                   </span>
                 )}
 
@@ -167,7 +167,7 @@ export default function ApplicantCard({
                   <Badge
                     variant="outline"
                     className={cn(
-                      "text-[11px] font-semibold py-0.5 px-2 gap-1 rounded-full",
+                      "text-[11px] font-semibold py-0.5 px-2 gap-1 rounded-full max-w-full whitespace-normal wrap-anywhere text-left h-auto",
                       applicant.referral_type === "SCHOOL_ADMIN"
                         ? "bg-purple-500/10 text-purple-600 border-purple-500/30 dark:bg-purple-950/40 dark:text-purple-300 dark:border-purple-800"
                         : "bg-blue-500/10 text-blue-600 border-blue-500/30 dark:bg-blue-950/40 dark:text-blue-300 dark:border-blue-800"
@@ -225,9 +225,9 @@ export default function ApplicantCard({
                       : [applicant.education_school, applicant.education_course].filter(Boolean).join(" · ") || "Education on file";
                     return (
                       <>
-                        <span className="inline-flex items-center gap-1.5 min-w-0 px-2 py-0.5 rounded-md bg-muted/30 border border-border/40">
+                        <span className="inline-flex items-center gap-1.5 min-w-0 max-w-full px-2 py-0.5 rounded-md bg-muted/30 border border-border/40">
                           <GraduationCap className="h-3 w-3 text-muted-foreground/70 shrink-0" />
-                          <span className="truncate max-w-[320px] sm:max-w-md">{label}</span>
+                          <span className="truncate min-w-0 max-w-full sm:max-w-md">{label}</span>
                         </span>
                         {total > 1 && (
                           <span className="px-1.5 py-0.5 rounded-full text-[10px] font-medium bg-muted text-muted-foreground">

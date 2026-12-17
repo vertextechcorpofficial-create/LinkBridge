@@ -9,6 +9,7 @@ import {
   TalentFilters,
   TalentSort,
   EMPTY_FILTERS,
+  InferredSearchHints,
   RoleTaxonomyContext,
 } from "../types";
 import {
@@ -65,6 +66,7 @@ export function useTalentSearch(initialQuery: string) {
   const [filters, setFilters] = useState<TalentFilters>(initial.filters);
   const [jobIdForMatch, setJobIdForMatch] = useState(() => new URLSearchParams(initialQuery).get("job_id") ?? "");
   const [searchContext, setSearchContext] = useState<RoleTaxonomyContext | null>(null);
+  const [inferredHints, setInferredHints] = useState<InferredSearchHints | null>(null);
 
   // Pager clicks and filter edits each start a request, and any of them can
   // answer last. Only the most recent one may write, otherwise the grid ends up
@@ -124,6 +126,7 @@ export function useTalentSearch(initialQuery: string) {
         });
         setTotal(json.total ?? 0);
         setSearchContext(json.search_context ?? null);
+        setInferredHints(json.inferred_hints ?? null);
         setAiReranked(Boolean(json.ai_reranked));
         setPage(activePage);
         setHasSearched(true);
@@ -148,6 +151,7 @@ export function useTalentSearch(initialQuery: string) {
           setTalents([]);
           setTotal(0);
           setSearchContext(null);
+          setInferredHints(null);
           setAiReranked(false);
           setError(msg);
         }
@@ -241,6 +245,7 @@ export function useTalentSearch(initialQuery: string) {
     setTalents([]);
     setTotal(0);
     setSearchContext(null);
+    setInferredHints(null);
     setAiReranked(false);
     setHasSearched(false);
     setLoadingMore(false);
@@ -290,6 +295,7 @@ export function useTalentSearch(initialQuery: string) {
     error,
     total,
     searchContext,
+    inferredHints,
     aiReranked,
     page,
     totalPages,

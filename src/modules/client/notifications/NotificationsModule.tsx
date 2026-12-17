@@ -444,12 +444,12 @@ export default function NotificationsModule() {
 
                 {/* Bulk Actions */}
                 {hasSelection && (
-                  <div className="flex items-center gap-1.5 animate-in fade-in duration-150">
+                  <div className="flex flex-wrap items-center gap-1.5 animate-in fade-in duration-150">
                     <Button
                       variant="outline"
                       size="sm"
                       onClick={handleBulkMarkRead}
-                      className="h-8 gap-1.5 cursor-pointer text-xs font-medium"
+                      className="h-8 max-md:min-h-9 gap-1.5 cursor-pointer text-xs font-medium"
                       title="Mark selected as read"
                     >
                       <MailOpen className="h-3.5 w-3.5 text-primary" />
@@ -460,7 +460,7 @@ export default function NotificationsModule() {
                       variant="outline"
                       size="sm"
                       onClick={handleBulkMarkUnread}
-                      className="h-8 gap-1.5 cursor-pointer text-xs font-medium"
+                      className="h-8 max-md:min-h-9 gap-1.5 cursor-pointer text-xs font-medium"
                       title="Mark selected as unread"
                     >
                       <Mail className="h-3.5 w-3.5 text-muted-foreground" />
@@ -471,7 +471,7 @@ export default function NotificationsModule() {
                       variant="outline"
                       size="sm"
                       onClick={handleBulkStar}
-                      className="h-8 gap-1.5 cursor-pointer text-xs font-medium"
+                      className="h-8 max-md:min-h-9 gap-1.5 cursor-pointer text-xs font-medium"
                       title="Star selected"
                     >
                       <Star className="h-3.5 w-3.5 text-amber-500 fill-amber-500" />
@@ -482,7 +482,7 @@ export default function NotificationsModule() {
                       variant="outline"
                       size="sm"
                       onClick={handleBulkDelete}
-                      className="h-8 gap-1.5 cursor-pointer text-xs font-medium text-destructive hover:text-destructive hover:bg-destructive/10"
+                      className="h-8 max-md:min-h-9 gap-1.5 cursor-pointer text-xs font-medium text-destructive hover:text-destructive hover:bg-destructive/10"
                       title="Delete selected"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
@@ -493,7 +493,7 @@ export default function NotificationsModule() {
                       variant="ghost"
                       size="sm"
                       onClick={handleSelectNone}
-                      className="h-8 px-2 cursor-pointer text-xs text-muted-foreground hover:text-foreground"
+                      className="h-8 max-md:min-h-9 px-2 cursor-pointer text-xs text-muted-foreground hover:text-foreground"
                       title="Clear selection"
                     >
                       <X className="h-3.5 w-3.5 sm:mr-1" />

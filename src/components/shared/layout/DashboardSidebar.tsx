@@ -187,7 +187,10 @@ export function DashboardSidebar({
     ...props
 }: DashboardSidebarProps) {
     const pathname = usePathname();
-    const { state, isMobile } = useSidebar();
+    const { state, isMobile, setOpenMobile } = useSidebar();
+    const closeMobileSidebar = React.useCallback(() => {
+        if (isMobile) setOpenMobile(false);
+    }, [isMobile, setOpenMobile]);
     const user = useUserProfile();
     const { subscribe } = useRealtime();
     const { theme, systemTheme } = useTheme();
@@ -494,7 +497,7 @@ export function DashboardSidebar({
             {(seasonalConfig || seasonalPalette) && (
                 <SeasonalSidebarAmbient config={seasonalConfig} palette={seasonalPalette} />
             )}
-            <SidebarHeader className="relative z-10 h-16 justify-center border-b border-border/60 px-2 py-0 overflow-visible">
+            <SidebarHeader className="relative z-10 h-16 max-md:h-auto max-md:min-h-14 max-md:py-1.5 max-md:pr-12 justify-center border-b border-border/60 px-2 py-0 overflow-visible">
                 <SidebarMenu>
                     <SidebarMenuItem>
                         <SidebarMenuButton
@@ -506,6 +509,7 @@ export function DashboardSidebar({
                             <Link
                                 href={config.homeUrl || "/main-dashboard"}
                                 prefetch={false}
+                                onClick={closeMobileSidebar}
                                 className={cn(
                                     "transition-[gap] overflow-visible",
                                     SIDEBAR_EASE,
@@ -621,7 +625,7 @@ export function DashboardSidebar({
                                                     isActive={isActive}
                                                     tooltip={item.label}
                                                     className={cn(
-                                                        "group/nav relative h-[38px] group-data-[collapsible=icon]:!size-8 text-muted-foreground transition-colors duration-150",
+                                                        "group/nav relative h-[38px] max-md:min-h-11 group-data-[collapsible=icon]:!size-8 text-muted-foreground transition-colors duration-150",
                                                         "hover:bg-primary/[0.06] hover:text-foreground",
                                                         "data-[active=true]:bg-primary/10 data-[active=true]:text-primary data-[active=true]:font-semibold",
                                                         "data-[active=true]:hover:bg-primary/15 data-[active=true]:hover:text-primary"
@@ -631,6 +635,7 @@ export function DashboardSidebar({
                                                         href={item.href}
                                                         prefetch={false}
                                                         aria-current={isActive ? "page" : undefined}
+                                                        onClick={closeMobileSidebar}
                                                         className="flex w-full items-center justify-between"
                                                     >
                                                         <div className="flex min-w-0 items-center gap-3">
@@ -687,7 +692,7 @@ export function DashboardSidebar({
                         )}
                     >
                         <Button asChild className="w-full justify-start whitespace-nowrap font-medium bg-[hsl(var(--success))] hover:bg-[hsl(var(--success))]/90 text-white" size="lg">
-                            <Link href={config.ctaButton.href} prefetch={false}>
+                            <Link href={config.ctaButton.href} prefetch={false} onClick={closeMobileSidebar}>
                                 {config.ctaButton.label}
                             </Link>
                         </Button>
@@ -702,7 +707,7 @@ export function DashboardSidebar({
                 {showUserCard && (
                     <div className="p-2 pt-0.5">
                         <DropdownMenu>
-                            <Tooltip open={state === "collapsed" ? undefined : false}>
+                            <Tooltip open={state === "collapsed" && !isMobile ? undefined : false}>
                                 <TooltipTrigger asChild>
                                     <DropdownMenuTrigger asChild>
                                         <button
@@ -762,13 +767,13 @@ export function DashboardSidebar({
                             >
                                 <DropdownMenuGroup>
                                     <DropdownMenuItem asChild>
-                                        <Link href={profileUrl} className="flex items-center gap-2 cursor-pointer text-xs py-2 rounded-lg">
+                                        <Link href={profileUrl} onClick={closeMobileSidebar} className="flex items-center gap-2 cursor-pointer text-xs py-2 rounded-lg">
                                             <UserIcon className="size-4 text-primary" />
                                             <span>My Profile</span>
                                         </Link>
                                     </DropdownMenuItem>
                                     <DropdownMenuItem asChild>
-                                        <Link href={settingsUrl} className="flex items-center gap-2 cursor-pointer text-xs py-2 rounded-lg">
+                                        <Link href={settingsUrl} onClick={closeMobileSidebar} className="flex items-center gap-2 cursor-pointer text-xs py-2 rounded-lg">
                                             <Settings2 className="size-4 text-muted-foreground" />
                                             <span>Settings</span>
                                         </Link>
@@ -805,11 +810,18 @@ export function DashboardSidebar({
                                         asChild
                                         tooltip={item.label}
                                         className={cn(
-                                            "text-muted-foreground hover:text-foreground",
+                                            "max-md:min-h-11 text-muted-foreground hover:text-foreground",
                                             isLogout && "hover:bg-rose-500/10 hover:text-rose-600 dark:hover:text-rose-400"
                                         )}
                                     >
-                                        <Link href={item.href} prefetch={false} onClick={(e) => handleFooterClick(e, item.href)}>
+                                        <Link
+                                            href={item.href}
+                                            prefetch={false}
+                                            onClick={(e) => {
+                                                closeMobileSidebar();
+                                                void handleFooterClick(e, item.href);
+                                            }}
+                                        >
                                             <item.icon className="size-4 shrink-0" />
                                             <span className={LABEL_FADE}>{item.label}</span>
                                         </Link>

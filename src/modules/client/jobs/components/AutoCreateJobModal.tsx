@@ -117,14 +117,14 @@ export function AutoCreateJobModal({
         onOpenChange(v);
       }}
     >
-      <DialogContent className="sm:max-w-3xl p-6 overflow-hidden max-md:max-w-[calc(100vw-2rem)] max-md:max-h-[90dvh] max-md:overflow-y-auto">
-        <DialogHeader className="pb-3 border-b border-border/80">
-          <div className="flex items-center gap-2.5">
+      <DialogContent className="sm:max-w-3xl w-[calc(100vw-1rem)] sm:w-full p-4 sm:p-6 max-h-[90dvh] overflow-y-auto">
+        <DialogHeader className="pb-3 pr-8 border-b border-border/80">
+          <div className="flex items-center gap-2.5 min-w-0">
    
-            <div>
-              <DialogTitle className="text-base font-bold flex items-center gap-2">
-                Auto Create Job with AI
-                <Badge variant="secondary" className="text-xs md:text-[10px] font-semibold bg-emerald-500/10 text-emerald-600 border-0">
+            <div className="min-w-0">
+              <DialogTitle className="text-base font-bold flex flex-wrap items-center gap-2">
+                <span>Auto Create Job with AI</span>
+                <Badge variant="secondary" className="text-xs md:text-[10px] font-semibold bg-emerald-500/10 text-emerald-600 border-0 shrink-0">
                   AI Generator
                 </Badge>
               </DialogTitle>
@@ -146,7 +146,7 @@ export function AutoCreateJobModal({
         {!isGenerating && !generatedDraft && (
           <div className="space-y-4 py-2">
             <div className="space-y-2">
-              <label className="text-sm font-semibold text-foreground flex items-center justify-between">
+              <label className="text-sm font-semibold text-foreground flex flex-wrap items-center justify-between gap-1">
                 <span>Describe the job you are hiring for</span>
                 <span className="text-sm md:text-xs text-muted-foreground font-normal">Min. 10 characters</span>
               </label>
@@ -189,7 +189,7 @@ export function AutoCreateJobModal({
         {/* 3. GENERATED DRAFT REVIEW STATE */}
         {!isGenerating && generatedDraft && (
           <div className="space-y-4 py-2 animate-fadeIn">
-            <div className="p-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/25 border border-emerald-200 dark:border-emerald-800/40 flex items-center justify-between">
+            <div className="p-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/25 border border-emerald-200 dark:border-emerald-800/40 flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2 text-sm md:text-xs font-semibold text-emerald-800 dark:text-emerald-300">
                 <CheckCircle2 className="h-4 w-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
                 <span>Job Draft Generated Successfully</span>
@@ -211,7 +211,7 @@ export function AutoCreateJobModal({
                 <span className="text-xs md:text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
                   Job Position
                 </span>
-                <h4 className="text-base font-bold text-foreground mt-0.5">
+                <h4 className="text-base font-bold text-foreground mt-0.5 wrap-anywhere">
                   {generatedDraft.job_title}
                 </h4>
               </div>
@@ -232,10 +232,10 @@ export function AutoCreateJobModal({
               )}
 
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 pt-2 border-t border-border/80 text-sm md:text-xs">
-                <div>
+                <div className="min-w-0">
                   <span className="text-xs md:text-[10px] text-muted-foreground block font-medium">Category</span>
                   <div className="flex items-center gap-1.5 flex-wrap">
-                    <span className="font-semibold text-emerald-600 dark:text-emerald-400">
+                    <span className="font-semibold text-emerald-600 dark:text-emerald-400 wrap-anywhere">
                       {generatedDraft.job_category || "Unassigned"}
                     </span>
                     {generatedDraft.is_new_category_suggested && (
@@ -245,41 +245,43 @@ export function AutoCreateJobModal({
                     )}
                   </div>
                 </div>
-                <div>
+                <div className="min-w-0">
                   <span className="text-xs md:text-[10px] text-muted-foreground block font-medium">Arrangement</span>
-                  <span className="font-semibold text-foreground flex items-center gap-1">
-                    <Briefcase className="h-3 w-3 text-muted-foreground" />
-                    {generatedDraft.work_arrangement}
+                  <span className="font-semibold text-foreground flex items-center gap-1 min-w-0">
+                    <Briefcase className="h-3 w-3 shrink-0 text-muted-foreground" />
+                    <span className="truncate">{generatedDraft.work_arrangement}</span>
                   </span>
                 </div>
-                <div>
+                <div className="min-w-0">
                   <span className="text-xs md:text-[10px] text-muted-foreground block font-medium">Experience Level</span>
-                  <span className="font-semibold text-foreground">
+                  <span className="font-semibold text-foreground block wrap-anywhere">
                     {generatedDraft.experience_level || "Mid Level"}
                   </span>
                 </div>
-                <div>
+                <div className="min-w-0">
                   <span className="text-xs md:text-[10px] text-muted-foreground block font-medium">Minimum Education</span>
-                  <span className="font-semibold text-foreground truncate" title={generatedDraft.education || "Bachelor's Degree Graduate"}>
+                  <span className="font-semibold text-foreground block truncate" title={generatedDraft.education || "Bachelor's Degree Graduate"}>
                     {generatedDraft.education || "Bachelor's Degree Graduate"}
                   </span>
                 </div>
-                <div>
+                <div className="min-w-0">
                   <span className="text-xs md:text-[10px] text-muted-foreground block font-medium">Location</span>
-                  <span className="font-semibold text-foreground flex items-center gap-1 truncate" title={generatedDraft.job_location}>
-                    <MapPin className="h-3 w-3 text-muted-foreground" />
-                    {generatedDraft.job_location || "Philippines"}
+                  <span className="font-semibold text-foreground flex items-center gap-1 min-w-0" title={generatedDraft.job_location}>
+                    <MapPin className="h-3 w-3 shrink-0 text-muted-foreground" />
+                    <span className="truncate">{generatedDraft.job_location || "Philippines"}</span>
                   </span>
                 </div>
-                <div>
+                <div className="min-w-0">
                   <span className="text-xs md:text-[10px] text-muted-foreground block font-medium">Compensation</span>
-                  <span className="font-semibold text-foreground flex items-center gap-1">
-                    <CircleDollarSign className="h-3 w-3 text-muted-foreground" />
-                    {generatedDraft.salary_negotiable
-                      ? "Negotiable / Undisclosed"
-                      : generatedDraft.salary_min
-                      ? `₱${Number(generatedDraft.salary_min).toLocaleString()}+`
-                      : "Negotiable / Undisclosed"}
+                  <span className="font-semibold text-foreground flex items-center gap-1 min-w-0">
+                    <CircleDollarSign className="h-3 w-3 shrink-0 text-muted-foreground" />
+                    <span className="wrap-anywhere">
+                      {generatedDraft.salary_negotiable
+                        ? "Negotiable / Undisclosed"
+                        : generatedDraft.salary_min
+                        ? `₱${Number(generatedDraft.salary_min).toLocaleString()}+`
+                        : "Negotiable / Undisclosed"}
+                    </span>
                   </span>
                 </div>
               </div>

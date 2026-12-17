@@ -248,14 +248,14 @@ export default function DashboardModule({ userName, initialData = null }: Dashbo
       {/* 5. Content Sections */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 md:gap-6 items-stretch">
         {/* Mobile-only switcher for the four content sections */}
-        <div role="group" aria-label="Dashboard section" className="md:hidden max-md:order-2 flex items-center gap-1 rounded-xl border bg-card p-1">
+        <div role="group" aria-label="Dashboard section" className="md:hidden max-md:order-2 flex items-center gap-1 rounded-xl border bg-card p-1 overflow-x-auto max-w-full min-w-0">
           {["Hiring Overview", "Job Performance", "Upcoming Interviews", "Recent Applicants"].map((label, i) => (
             <button
               key={label}
               type="button"
               onClick={() => setActiveSection(i)}
               aria-pressed={activeSection === i}
-              className={`flex-1 min-h-10 rounded-lg px-2 py-1 text-[11px] leading-tight text-center font-medium transition-colors ${activeSection === i ? "bg-primary text-primary-foreground" : "text-muted-foreground"}`}
+              className={`flex-1 min-w-[78px] shrink-0 min-h-10 rounded-lg px-2.5 py-1.5 text-[11px] leading-tight text-center font-medium transition-colors ${activeSection === i ? "bg-primary text-primary-foreground" : "text-muted-foreground"}`}
             >
               {label}
             </button>

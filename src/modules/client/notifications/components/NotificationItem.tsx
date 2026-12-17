@@ -95,7 +95,7 @@ export default function NotificationItem({
       onClick={handleOpen}
       onKeyDown={handleKeyDown}
       className={cn(
-        "group relative flex items-start gap-3.5 px-5 py-4 max-md:px-4 cursor-pointer select-none transition-colors duration-150",
+        "group relative flex flex-col sm:flex-row sm:items-start gap-2.5 sm:gap-3.5 px-5 py-4 max-md:px-4 cursor-pointer select-none transition-colors duration-150",
         "hover:bg-muted/40 focus-visible:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary/40",
         isNavigating && "pointer-events-none opacity-80 cursor-wait",
         isSelected
@@ -113,81 +113,84 @@ export default function NotificationItem({
         />
       )}
 
-      {/* Row Checkbox */}
-      {onToggleSelect && (
+      {/* Main row: checkbox + icon + content */}
+      <div className="flex items-start gap-3 sm:gap-3.5 min-w-0 flex-1">
+        {/* Row Checkbox */}
+        {onToggleSelect && (
+          <div
+            className="mt-2 shrink-0"
+            onClick={(e) => e.stopPropagation()}
+            onKeyDown={(e) => e.stopPropagation()}
+          >
+            <Checkbox
+              checked={isSelected}
+              onCheckedChange={() => onToggleSelect(notification.notification_id)}
+              aria-label={`Select notification: ${notification.title}`}
+              className="cursor-pointer"
+            />
+          </div>
+        )}
+
+        {/* Icon badge */}
         <div
-          className="mt-2 shrink-0"
-          onClick={(e) => e.stopPropagation()}
-          onKeyDown={(e) => e.stopPropagation()}
+          className={cn(
+            "mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border",
+            badge
+          )}
         >
-          <Checkbox
-            checked={isSelected}
-            onCheckedChange={() => onToggleSelect(notification.notification_id)}
-            aria-label={`Select notification: ${notification.title}`}
-            className="cursor-pointer"
-          />
+          {isNavigating ? (
+            <Loader2 className="h-[18px] w-[18px] animate-spin text-primary" />
+          ) : (
+            <Icon className="h-[18px] w-[18px]" />
+          )}
         </div>
-      )}
 
-      {/* Icon badge */}
-      <div
-        className={cn(
-          "mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border",
-          badge
-        )}
-      >
-        {isNavigating ? (
-          <Loader2 className="h-[18px] w-[18px] animate-spin text-primary" />
-        ) : (
-          <Icon className="h-[18px] w-[18px]" />
-        )}
-      </div>
+        {/* Content */}
+        <div className="min-w-0 flex-1">
+          <div className="flex items-start gap-2 min-w-0">
+            <p
+              className={cn(
+                "text-sm leading-snug line-clamp-2 wrap-anywhere",
+                unread ? "font-semibold text-foreground" : "font-medium text-muted-foreground"
+              )}
+            >
+              {notification.title}
+            </p>
+            {unread && (
+              <span
+                className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-primary"
+                aria-label="Unread"
+              />
+            )}
+          </div>
 
-      {/* Content */}
-      <div className="min-w-0 flex-1">
-        <div className="flex items-start gap-2">
           <p
             className={cn(
-              "text-sm leading-snug line-clamp-2",
-              unread ? "font-semibold text-foreground" : "font-medium text-muted-foreground"
+              "mt-1 text-sm md:text-[13px] leading-relaxed line-clamp-2 wrap-anywhere",
+              unread ? "text-muted-foreground" : "text-muted-foreground/75"
             )}
           >
-            {notification.title}
+            {notification.message}
           </p>
-          {unread && (
-            <span
-              className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-primary"
-              aria-label="Unread"
-            />
-          )}
-        </div>
 
-        <p
-          className={cn(
-            "mt-1 text-sm md:text-[13px] leading-relaxed line-clamp-2",
-            unread ? "text-muted-foreground" : "text-muted-foreground/75"
-          )}
-        >
-          {notification.message}
-        </p>
-
-        <div className="mt-2 flex items-center gap-2 text-xs md:text-[11px]">
-          <span className={cn("font-medium", text)}>{label}</span>
-          <span className="text-muted-foreground/40" aria-hidden>
-            •
-          </span>
-          <time
-            dateTime={notification.created_at}
-            title={formatFullDate(notification.created_at)}
-            className="text-muted-foreground whitespace-nowrap"
-          >
-            {formatRelativeTime(notification.created_at)}
-          </time>
+          <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs md:text-[11px]">
+            <span className={cn("font-medium", text)}>{label}</span>
+            <span className="text-muted-foreground/40" aria-hidden>
+              •
+            </span>
+            <time
+              dateTime={notification.created_at}
+              title={formatFullDate(notification.created_at)}
+              className="text-muted-foreground whitespace-nowrap"
+            >
+              {formatRelativeTime(notification.created_at)}
+            </time>
+          </div>
         </div>
       </div>
 
       {/* Actions */}
-      <div className="flex shrink-0 items-center gap-1 self-center">
+      <div className="flex shrink-0 items-center justify-end gap-1 sm:self-center max-sm:pl-13 max-sm:border-t max-sm:border-border/40 max-sm:pt-1.5">
         {/* Star Button */}
         {onToggleStar && (
           <Button

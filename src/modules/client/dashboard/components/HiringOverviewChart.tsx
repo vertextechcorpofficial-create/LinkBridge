@@ -159,6 +159,7 @@ export default function HiringOverviewChart({
                     tickLine={false}
                     axisLine={false}
                     dy={8}
+                    minTickGap={24}
                   />
                   <YAxis
                     stroke="#8A94AD"

@@ -380,13 +380,13 @@ export default function JobPipelineSection({
           ) : (
             <div className="flex flex-wrap items-center gap-1.5">
               {sortedPreviewStages.map((st, idx) => {
-                const colorClass =
+                const palette =
                   STAGE_COLOR_CLASSES[st.color] || STAGE_COLOR_CLASSES.sky;
                 return (
                   <React.Fragment key={st.id || idx}>
                     <Badge
                       variant="outline"
-                      className={`text-xs py-1 px-2.5 rounded-md font-semibold border ${colorClass}`}
+                      className={`text-xs py-1 px-2.5 rounded-md font-semibold border ${palette.badge}`}
                     >
                       {st.stage_name}
                     </Badge>
@@ -532,13 +532,13 @@ export default function JobPipelineSection({
 
       {/* If Mode is DEFAULT and not locked/readOnly, offer Reset button */}
       {!readOnly && !isLocked && mode === "DEFAULT" && (
-        <div className="flex items-center justify-between gap-3 p-3 rounded-lg bg-muted/30 border border-border/50 text-xs">
-          <span className="text-muted-foreground">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3 rounded-lg bg-muted/30 border border-border/50 text-xs">
+          <span className="text-muted-foreground min-w-0">
             {reSyncArmed
               ? "This replaces this job's stages, transitions and copied assessment tasks with the company template. Continue?"
               : "Want to re-synchronize with your latest company default template?"}
           </span>
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
             {reSyncArmed && (
               <Button
                 type="button"
@@ -546,7 +546,7 @@ export default function JobPipelineSection({
                 size="sm"
                 onClick={() => setReSyncArmed(false)}
                 disabled={saving}
-                className="h-7 text-xs font-semibold"
+                className="h-7 max-md:min-h-9 text-xs font-semibold"
               >
                 Cancel
               </Button>
@@ -564,9 +564,9 @@ export default function JobPipelineSection({
                 resetToCompanyDefault(pipeline?.source_pipeline_id ?? undefined);
               }}
               disabled={saving}
-              className="h-7 text-xs font-semibold gap-1.5"
+              className="h-7 max-md:min-h-9 text-xs font-semibold gap-1.5"
             >
-              <RotateCcw className="h-3 w-3" />
+              <RotateCcw className="h-3 w-3 shrink-0" />
               {reSyncArmed ? "Confirm re-sync" : "Re-sync from Company Default"}
             </Button>
           </div>
@@ -588,7 +588,7 @@ export default function JobPipelineSection({
               const showCategoryBadge =
                 st.stage_name.trim().toLowerCase() !== categoryLabel.trim().toLowerCase() &&
                 !(st.stage_type === "APPLIED" && st.stage_name.trim().toLowerCase() === "application received");
-              const colorClass =
+              const palette =
                 STAGE_COLOR_CLASSES[st.color] || STAGE_COLOR_CLASSES.sky;
               const allowedIds = st.allowed_next_stage_ids ?? [];
 
@@ -606,7 +606,7 @@ export default function JobPipelineSection({
                     <div className="flex items-center gap-2 flex-wrap">
                       <Badge
                         variant="outline"
-                        className={`text-xs py-0.5 px-2 rounded-md font-bold border ${colorClass}`}
+                        className={`text-xs py-0.5 px-2 rounded-md font-bold border ${palette.badge}`}
                       >
                         {st.stage_name}
                       </Badge>
@@ -677,14 +677,14 @@ export default function JobPipelineSection({
                             {allowedIds.map((targetId) => {
                               const target = stageMap.get(targetId);
                               if (!target) return null;
-                              const tColor =
+                              const tPalette =
                                 STAGE_COLOR_CLASSES[target.color] ||
                                 STAGE_COLOR_CLASSES.sky;
                               return (
                                 <Badge
                                   key={targetId}
                                   variant="outline"
-                                  className={`text-[9px] px-1.5 py-0 rounded font-medium border ${tColor}`}
+                                  className={`text-[9px] px-1.5 py-0 rounded font-medium border ${tPalette.badge}`}
                                 >
                                   → {target.stage_name}
                                 </Badge>

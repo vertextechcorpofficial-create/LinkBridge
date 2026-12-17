@@ -83,18 +83,18 @@ export default function UpcomingInterviewsCard({ interviews }: UpcomingInterview
     >
       <Card className="bg-card/80 backdrop-blur-md border border-border/70 shadow-panel hover:shadow-panel-hover hover:border-primary/30 transition-[box-shadow,border-color] duration-200 rounded-2xl overflow-hidden flex flex-col justify-between h-full py-0">
         <div>
-          <CardHeader className="p-4 md:p-5 md:pb-3 flex flex-row items-center justify-between border-b border-border/60">
-            <div className="flex items-center gap-2.5">
-              <div className="h-8 w-8 rounded-xl bg-gradient-to-br from-primary/15 to-sky-500/20 text-primary ring-1 ring-primary/15 flex items-center justify-center">
+          <CardHeader className="p-4 md:p-5 md:pb-3 flex flex-row flex-wrap items-center justify-between gap-2 border-b border-border/60">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <div className="h-8 w-8 shrink-0 rounded-xl bg-gradient-to-br from-primary/15 to-sky-500/20 text-primary ring-1 ring-primary/15 flex items-center justify-center">
                 <Calendar className="h-4 w-4" />
               </div>
-              <CardTitle className="text-base font-bold text-foreground">Upcoming Interviews</CardTitle>
+              <CardTitle className="text-base font-bold text-foreground truncate">Upcoming Interviews</CardTitle>
             </div>
             <Button
               variant="ghost"
               size="sm"
               onClick={handleNavigateSchedule}
-              className="text-sm md:text-xs font-semibold text-primary hover:text-primary/90 h-8 max-md:min-h-10 px-2.5 flex items-center gap-1 group"
+              className="text-sm md:text-xs font-semibold text-primary hover:text-primary/90 h-8 max-md:min-h-10 px-2.5 flex items-center gap-1 group shrink-0"
             >
               View Schedule
               <ArrowRight className="h-3.5 w-3.5 group-hover:translate-x-0.5 transition-transform" />
@@ -153,20 +153,20 @@ export default function UpcomingInterviewsCard({ interviews }: UpcomingInterview
                         <div
                           key={item.id}
                           onClick={() => handleNavigateInterview(item.id)}
-                          className="p-3 rounded-xl border border-border/80 bg-muted/20 hover:bg-muted/50 hover:border-primary/40 transition-all cursor-pointer flex items-center justify-between gap-3 group"
+                          className="p-3 rounded-xl border border-border/80 bg-muted/20 hover:bg-muted/50 hover:border-primary/40 transition-all cursor-pointer flex flex-wrap sm:flex-nowrap items-center justify-between gap-2.5 sm:gap-3 group"
                         >
-                          <div className="flex items-center gap-3 min-w-0">
-                            <div
-                              className={`px-2.5 py-1 rounded-lg text-xs font-bold shrink-0 flex items-center gap-1.5 ${
-                                section.category === "today"
-                                  ? "bg-primary/10 text-primary"
-                                  : "bg-muted text-muted-foreground font-semibold"
-                              }`}
-                            >
-                              <Clock className="h-3 w-3" />
-                              {item.displayTime}
-                            </div>
+                          <div
+                            className={`order-2 sm:order-1 px-2.5 py-1 rounded-lg text-xs font-bold shrink-0 flex items-center gap-1.5 ${
+                              section.category === "today"
+                                ? "bg-primary/10 text-primary"
+                                : "bg-muted text-muted-foreground font-semibold"
+                            }`}
+                          >
+                            <Clock className="h-3 w-3" />
+                            {item.displayTime}
+                          </div>
 
+                          <div className="order-1 sm:order-2 flex items-center gap-2.5 sm:gap-3 min-w-0 basis-full sm:basis-auto sm:flex-1">
                             <Avatar className="h-7 w-7 border border-border/80 shrink-0">
                               {item.candidateAvatar && (
                                 <AvatarImage src={item.candidateAvatar} alt={item.candidateName} />
@@ -176,7 +176,7 @@ export default function UpcomingInterviewsCard({ interviews }: UpcomingInterview
                               </AvatarFallback>
                             </Avatar>
 
-                            <div className="min-w-0">
+                            <div className="min-w-0 flex-1">
                               <p className="text-sm md:text-xs font-bold text-foreground group-hover:text-primary transition-colors truncate">
                                 {item.candidateName}
                               </p>
@@ -184,7 +184,7 @@ export default function UpcomingInterviewsCard({ interviews }: UpcomingInterview
                             </div>
                           </div>
 
-                          <div className="flex items-center gap-2 shrink-0">
+                          <div className="order-3 flex items-center gap-2 shrink-0">
                             <Badge
                               variant="outline"
                               className="text-xs md:text-[10px] font-medium border-border/70 hidden sm:inline-flex items-center gap-1 py-0.5"

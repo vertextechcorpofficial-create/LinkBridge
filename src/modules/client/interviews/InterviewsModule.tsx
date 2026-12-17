@@ -323,10 +323,10 @@ export default function InterviewsModule() {
               </div>
             </div>
 
-            <div className="flex items-center gap-3 max-md:gap-2 flex-wrap">
+            <div className="flex flex-col sm:flex-row sm:items-center gap-3 max-md:gap-2 sm:flex-wrap max-sm:w-full">
               {/* Search */}
-              <div className="relative w-full max-md:min-w-0 max-md:flex-1 sm:w-60">
-                <Search className="absolute left-3 top-2.5 h-3.5 w-3.5 text-zinc-400" />
+              <div className="relative w-full sm:w-60">
+                <Search className="absolute left-3 top-2.5 max-md:top-3 h-3.5 w-3.5 text-zinc-400" />
                 <Input
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
@@ -336,7 +336,7 @@ export default function InterviewsModule() {
               </div>
 
               {/* Filter */}
-              <div className="flex items-center min-w-[150px]">
+              <div className="flex items-center w-full sm:w-auto sm:min-w-[150px]">
                 <SearchableSelect
                   options={STATUS_FILTER_OPTIONS}
                   ariaLabel="Filter interviews"
@@ -346,7 +346,7 @@ export default function InterviewsModule() {
                     view: val === "upcoming" || val === "awaiting_outcome" ? "list" : viewMode,
                   })}
                   placeholder="All Statuses"
-                  className="h-8 max-md:min-h-10 max-md:text-xs md:text-xs rounded-lg border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-zinc-800 dark:text-zinc-200 px-2.5 shadow-2xs font-semibold"
+                  className="w-full h-8 max-md:min-h-10 max-md:text-xs md:text-xs rounded-lg border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-zinc-800 dark:text-zinc-200 px-2.5 shadow-2xs font-semibold"
                 />
               </div>
             </div>

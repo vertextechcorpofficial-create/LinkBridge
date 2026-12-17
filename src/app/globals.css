@@ -261,6 +261,11 @@
     @apply border-border outline-ring/50;
   }
 
+  html,
+  body {
+    overflow-x: clip;
+  }
+
   body {
     @apply bg-background text-foreground font-sans;
     /* Geist is used via font-sans; keep fallbacks safe */
@@ -361,16 +366,6 @@ html.theme-switching * {
   }
 }
 
-@layer base {
-  * {
-    @apply border-border outline-ring/50;
-  }
-
-  body {
-    @apply bg-background text-foreground;
-  }
-}
-
 /* ============================================================
    INFINITE SCROLL MARQUEE ANIMATIONS
 ============================================================ */
@@ -452,6 +447,12 @@ html.theme-switching * {
   --normal-text: hsl(var(--card-foreground)) !important;
   --normal-border: hsl(var(--primary) / 0.15) !important;
   --border-radius: var(--radius, 0.75rem) !important;
+}
+
+@media (max-width: 767px) {
+  [data-sonner-toaster] {
+    --offset-top: 4.5rem !important;
+  }
 }
 
 [data-sonner-toast] {

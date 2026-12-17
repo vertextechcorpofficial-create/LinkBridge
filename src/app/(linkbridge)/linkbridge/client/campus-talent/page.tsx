@@ -56,9 +56,9 @@ export default async function CampusTalentPage() {
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden wrap-anywhere">
       <PortalPageHeader user={headerUser} />
-      <main className="min-h-0 min-w-0 flex-1 overflow-y-auto overflow-x-hidden wrap-anywhere">
+      <div className="min-h-0 min-w-0 flex-1 overflow-y-auto overflow-x-hidden wrap-anywhere">
         <CampusTalentModule />
-      </main>
+      </div>
     </div>
   );
 }

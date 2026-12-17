@@ -326,7 +326,7 @@ function StudentMatchDrawerContent({
           >
             {/* Header: Sticky frosted header */}
             <motion.div
-              className="sticky top-0 z-20 backdrop-blur-md bg-background/95 border-b border-border p-6 flex items-start justify-between gap-4"
+              className="sticky top-0 z-20 backdrop-blur-md bg-background/95 border-b border-border p-4 sm:p-6 flex items-start justify-between gap-3 sm:gap-4"
               initial="hidden"
               animate="visible"
               variants={sectionVariants}
@@ -406,7 +406,7 @@ function StudentMatchDrawerContent({
 
             {/* Scrollable Body */}
             <motion.div
-              className="flex-1 overflow-y-auto p-6 space-y-6"
+              className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-6"
               initial={{
                 opacity: 0,
               }}
@@ -474,12 +474,12 @@ function StudentMatchDrawerContent({
                     duration: 0.25,
                   }}
                 >
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="flex items-center gap-3">
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div className="flex items-center gap-3 min-w-0">
                       <div className="h-10 w-10 rounded-xl bg-primary/15 text-primary border border-primary/20 flex items-center justify-center shrink-0">
                         <GraduationCap className="h-5 w-5" />
                       </div>
-                      <div>
+                      <div className="min-w-0">
                         <h3 className="text-base font-semibold text-foreground">
                           {result.isRegistered ? "Verified Student Candidate" : "Academic Roster Candidate"}
                         </h3>
@@ -614,7 +614,7 @@ function StudentMatchDrawerContent({
                     duration: 0.25,
                   }}
                 >
-                  <div className="flex items-center justify-between gap-2 border-b border-primary/10 pb-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-primary/10 pb-3">
                     <div className="flex items-center gap-2">
                       
                       <p className="text-sm font-bold text-foreground">
@@ -688,7 +688,7 @@ function StudentMatchDrawerContent({
                   duration: 0.25,
                 }}
               >
-                <div className="flex items-center justify-between border-b border-border/80 pb-2.5">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/80 pb-2.5">
                   <div className="flex items-center gap-2">
                     <Target className="h-4 w-4 text-primary" />
                     <h4 className="text-sm font-bold text-foreground">
@@ -704,12 +704,12 @@ function StudentMatchDrawerContent({
 
                 {/* 1. Technical Skills */}
                 <div className="space-y-2.5 rounded-xl border border-border/70 bg-card/60 p-4 shadow-2xs">
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-2 min-w-0">
                       <div className="h-7 w-7 rounded-lg bg-primary/10 text-primary border border-primary/20 flex items-center justify-center shrink-0">
                         <Code2 className="h-4 w-4" />
                       </div>
-                      <div>
+                      <div className="min-w-0">
                         <p className="text-xs font-semibold text-foreground">
                           Technical Skills &amp; Domain Proficiencies
                         </p>
@@ -760,12 +760,12 @@ function StudentMatchDrawerContent({
 
                 {/* 2. Soft Skills */}
                 <div className="space-y-2.5 rounded-xl border border-border/70 bg-card/60 p-4 shadow-2xs">
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-2 min-w-0">
                       <div className="h-7 w-7 rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 flex items-center justify-center shrink-0">
                         <Users className="h-4 w-4" />
                       </div>
-                      <div>
+                      <div className="min-w-0">
                         <p className="text-xs font-semibold text-foreground">
                           Soft Skills &amp; Core Competencies
                         </p>
@@ -857,7 +857,7 @@ function StudentMatchDrawerContent({
                 >
                   <Separator className="mb-4" />
 
-                  <div className="flex items-center justify-between">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
                     <p className="text-sm font-bold text-foreground">
                       Gaps & Qualification Checks
                     </p>
@@ -905,7 +905,7 @@ function StudentMatchDrawerContent({
                   duration: 0.25,
                 }}
               >
-                <div className="flex items-center justify-between border-b border-border/60 pb-3">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/60 pb-3">
                   <div className="flex items-center gap-2">
                     <ShieldCheck className="h-4 w-4 text-primary shrink-0" />
                     <h4 className="text-sm font-semibold text-foreground">
@@ -993,7 +993,7 @@ function StudentMatchDrawerContent({
                   duration: 0.25,
                 }}
               >
-                <div className="flex items-center justify-between">
+                <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
                     <Send className="h-4 w-4 text-primary shrink-0" />
                     <h4 className="text-sm font-semibold text-foreground">
@@ -1026,10 +1026,10 @@ function StudentMatchDrawerContent({
                 </p>
 
                 {canInvite && (
-                  <div className="pt-1 flex items-center justify-between gap-3 bg-muted/30 border border-border/60 rounded-lg p-3">
-                    <div className="text-xs">
+                  <div className="pt-1 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-muted/30 border border-border/60 rounded-lg p-3">
+                    <div className="text-xs min-w-0">
                       <p className="font-medium text-foreground">Invite to Join Talent Pool</p>
-                      <p className="text-muted-foreground text-[11px]">Sends invite to {result.email}</p>
+                      <p className="text-muted-foreground text-[11px] wrap-anywhere">Sends invite to {result.email}</p>
                     </div>
                     <Button
                       size="sm"
@@ -1046,7 +1046,7 @@ function StudentMatchDrawerContent({
 
             {/* Footer: Sticky action bar */}
             <motion.div
-              className="sticky bottom-0 z-20 backdrop-blur-md bg-background/95 border-t border-border p-4 px-6 flex items-center justify-between gap-4 shrink-0"
+              className="sticky bottom-0 z-20 backdrop-blur-md bg-background/95 border-t border-border p-4 sm:px-6 flex flex-wrap items-center justify-between gap-3 sm:gap-4 shrink-0"
               initial={{
                 opacity: 0,
                 y: 8,

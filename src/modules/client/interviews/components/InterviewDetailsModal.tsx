@@ -113,9 +113,9 @@ export default function InterviewDetailsModal({
 
   return (
     <Dialog open={open} onOpenChange={(next) => !next && onClose()}>
-      <DialogContent className="sm:max-w-3xl max-h-[90vh] overflow-y-auto max-md:max-w-[calc(100vw-2rem)] max-md:max-h-[90dvh]">
+      <DialogContent className="sm:max-w-3xl max-h-[90vh] overflow-y-auto max-md:max-w-[calc(100vw-1rem)] max-md:max-h-[90dvh]">
         <DialogHeader className="space-y-1">
-          <div className="flex items-center justify-between gap-3 pr-6">
+          <div className="flex flex-wrap items-center justify-between gap-2 pr-8 min-w-0">
             <DialogTitle className="text-base font-bold text-zinc-900 dark:text-zinc-100">
               Interview Details
             </DialogTitle>
@@ -134,7 +134,7 @@ export default function InterviewDetailsModal({
         <div className="space-y-5 py-1">
           {/* Cancellation reason comes first so it is never missed */}
           {interview.cancel_reason && (
-            <div className="p-3 bg-rose-50 dark:bg-rose-950/20 border border-rose-200/60 dark:border-rose-900/40 rounded-xl text-sm md:text-xs text-rose-700 dark:text-rose-300">
+            <div className="p-3 bg-rose-50 dark:bg-rose-950/20 border border-rose-200/60 dark:border-rose-900/40 rounded-xl text-sm md:text-xs text-rose-700 dark:text-rose-300 wrap-anywhere">
               <span className="font-bold">Cancellation reason: </span>
               {interview.cancel_reason}
             </div>
@@ -174,7 +174,7 @@ export default function InterviewDetailsModal({
 
             {interview.meeting_link && (
               <div className="flex items-center justify-between gap-3 flex-wrap text-sm md:text-xs">
-                <span className="text-indigo-600 dark:text-indigo-400 font-mono break-all min-w-0">
+                <span className="text-indigo-600 dark:text-indigo-400 font-mono wrap-anywhere min-w-0">
                   {interview.meeting_link}
                 </span>
                 <Button asChild size="sm" variant="outline" className="h-8 rounded-lg gap-1.5 text-xs font-semibold">
@@ -187,7 +187,7 @@ export default function InterviewDetailsModal({
             )}
 
             {interview.meeting_location && (
-              <div className="text-sm md:text-xs text-zinc-700 dark:text-zinc-300">
+              <div className="text-sm md:text-xs text-zinc-700 dark:text-zinc-300 wrap-anywhere">
                 <span className="text-zinc-400">Location: </span>
                 {interview.meeting_location}
               </div>
@@ -202,7 +202,7 @@ export default function InterviewDetailsModal({
             {interview.interview_notes && (
               <div className="pt-3 border-t border-zinc-100 dark:border-zinc-800 text-sm md:text-xs text-zinc-600 dark:text-zinc-400 flex gap-2">
                 <StickyNote className="h-3.5 w-3.5 mt-0.5 text-zinc-400 shrink-0" />
-                <div>
+                <div className="min-w-0 wrap-anywhere">
                   <span className="font-semibold text-zinc-500">Internal notes: </span>
                   {interview.interview_notes}
                 </div>
@@ -233,14 +233,14 @@ export default function InterviewDetailsModal({
                     key={app.interview_application_id || app.application_id}
                     className="p-4 bg-zinc-50 dark:bg-zinc-900/60 border border-zinc-200/80 dark:border-zinc-800 rounded-xl space-y-3"
                   >
-                    <div className="flex items-start justify-between gap-3">
-                      <div className="flex items-center gap-3 min-w-0">
+                    <div className="flex flex-wrap items-start justify-between gap-2 sm:gap-3">
+                      <div className="flex items-center gap-3 min-w-0 flex-1">
                         <CandidateAvatar name={app.applicant_name} avatar={app.applicant_avatar} />
                         <div className="min-w-0">
-                          <h5 className="text-sm font-bold text-zinc-900 dark:text-zinc-100 truncate">
+                          <h5 className="text-sm font-bold text-zinc-900 dark:text-zinc-100 wrap-anywhere sm:truncate">
                             {app.applicant_name}
                           </h5>
-                          <p className="text-sm md:text-xs text-zinc-500 truncate">
+                          <p className="text-sm md:text-xs text-zinc-500 wrap-anywhere sm:truncate">
                             {app.job_title || "Position not specified"}
                           </p>
                         </div>
@@ -259,7 +259,7 @@ export default function InterviewDetailsModal({
                         <span className="font-bold text-emerald-700 dark:text-emerald-400 flex items-center gap-1">
                           <MessageSquare className="h-3.5 w-3.5" /> Recruiter feedback
                         </span>
-                        <p className="text-zinc-700 dark:text-zinc-300 whitespace-pre-wrap">{app.feedback}</p>
+                        <p className="text-zinc-700 dark:text-zinc-300 whitespace-pre-wrap wrap-anywhere">{app.feedback}</p>
                       </div>
                     )}
 

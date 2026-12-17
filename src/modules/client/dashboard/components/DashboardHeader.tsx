@@ -55,7 +55,7 @@ export default function DashboardHeader({ company, userName }: DashboardHeaderPr
           </div>
           <div className="space-y-1.5 min-w-0">
             <div className="flex items-center gap-2.5 flex-wrap">
-              <h1 className="text-xl sm:text-3xl font-bold tracking-tight">
+              <h1 className="text-xl sm:text-3xl font-bold tracking-tight wrap-anywhere">
                 {greeting}, {displayName}
               </h1>
               {isVerified ? (

@@ -35,11 +35,13 @@ const PdfViewer = dynamic(
       return function PdfCanvas({
         data,
         pageNumber,
+        pageWidth,
         onLoadSuccess,
         onLoadError,
       }: {
         data: ArrayBuffer;
         pageNumber: number;
+        pageWidth?: number;
         onLoadSuccess: (numPages: number) => void;
         onLoadError: () => void;
       }) {
@@ -54,7 +56,7 @@ const PdfViewer = dynamic(
           >
             <mod.Page
               pageNumber={pageNumber}
-              scale={1.6}
+              {...(pageWidth ? { width: pageWidth } : { scale: 1.4 })}
               devicePixelRatio={
                 typeof window !== "undefined"
                   ? Math.max(window.devicePixelRatio || 1, 2)
@@ -109,6 +111,28 @@ export default function DocumentPreviewModal({
   const [pdfError, setPdfError] = useState<string | null>(null);
   const [pageNumber, setPageNumber] = useState<number>(1);
   const [numPages, setNumPages] = useState<number | null>(null);
+  const [viewportWidth, setViewportWidth] = useState<number>(0);
+
+  // Measure viewport container width so PDF fits inside mobile screens cleanly
+  useEffect(() => {
+    if (!isOpen) return;
+    const el = containerRef.current;
+    if (!el) return;
+
+    const update = () => {
+      const w = el.clientWidth;
+      if (w > 0) setViewportWidth(w);
+    };
+
+    const rafId = requestAnimationFrame(update);
+    const ro = new ResizeObserver(update);
+    ro.observe(el);
+
+    return () => {
+      cancelAnimationFrame(rafId);
+      ro.disconnect();
+    };
+  }, [isOpen]);
 
   // Reset transforms whenever a new doc opens or modal closes
   const resetView = useCallback(() => {
@@ -240,8 +264,8 @@ export default function DocumentPreviewModal({
     <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
       <DialogContent className="w-[96vw] sm:max-w-5xl md:max-w-6xl lg:max-w-7xl h-[92vh] max-h-[96vh] flex flex-col p-0 gap-0 overflow-hidden bg-background/95 backdrop-blur-xl border-primary/20 rounded-2xl shadow-2xl">
         {/* Header Bar */}
-        <DialogHeader className="px-5 py-3 border-b border-border/80 bg-muted/40 flex flex-row items-center justify-between space-y-0 shrink-0">
-          <div className="flex items-center gap-2.5 min-w-0 pr-4">
+        <DialogHeader className="px-4 sm:px-5 py-3 pr-12 border-b border-border/80 bg-muted/40 flex flex-row flex-wrap items-center justify-between gap-2 space-y-0 shrink-0">
+          <div className="flex items-center gap-2.5 min-w-0 flex-1">
             <div className="p-1.5 rounded-lg bg-primary/10 text-primary shrink-0">
               <FileText className="h-4 w-4" />
             </div>
@@ -254,7 +278,7 @@ export default function DocumentPreviewModal({
               </p>
             </div>
           </div>
-          <div className="flex items-center gap-2 mr-6 shrink-0">
+          <div className="flex items-center gap-2 shrink-0">
             <Button
               type="button"
               variant="outline"
@@ -264,14 +288,15 @@ export default function DocumentPreviewModal({
             >
               <a href={docUrl} target="_blank" rel="noopener noreferrer">
                 <ExternalLink className="h-3.5 w-3.5 text-primary" />
-                Open Original
+                <span className="max-sm:hidden">Open Original</span>
+                <span className="sm:hidden">Open</span>
               </a>
             </Button>
           </div>
         </DialogHeader>
 
         {/* Floating Toolbar Controls (both PDFs and Images) */}
-        <div className="px-5 py-2 bg-card/80 border-b border-border/60 flex items-center justify-between gap-3 shrink-0 flex-wrap">
+        <div className="px-4 sm:px-5 py-2 bg-card/80 border-b border-border/60 flex items-center justify-between gap-3 shrink-0 flex-wrap">
           <div className="flex items-center gap-1.5 flex-wrap">
             {/* Zoom Controls */}
             <div className="flex items-center gap-1 bg-muted/60 p-1 rounded-xl border border-border/60">
@@ -393,7 +418,7 @@ export default function DocumentPreviewModal({
           onTouchStart={handleTouchStart}
           onTouchMove={handleTouchMove}
           onTouchEnd={handleTouchEnd}
-          className={`flex-1 relative overflow-hidden bg-zinc-950/90 flex items-center justify-center select-none ${
+          className={`flex-1 relative overflow-hidden bg-zinc-950/90 flex items-center justify-center select-none touch-none ${
             isDragging ? "cursor-grabbing" : "cursor-grab"
           }`}
         >
@@ -432,6 +457,11 @@ export default function DocumentPreviewModal({
                   <PdfViewer
                     data={pdfData}
                     pageNumber={pageNumber}
+                    pageWidth={
+                      viewportWidth > 0
+                        ? Math.min(Math.max(viewportWidth - 32, 240), 860)
+                        : undefined
+                    }
                     onLoadSuccess={(pages) => setNumPages(pages)}
                     onLoadError={() => setPdfError("Failed to render PDF document.")}
                   />

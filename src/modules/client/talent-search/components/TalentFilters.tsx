@@ -26,6 +26,7 @@ interface TalentFiltersProps {
   onFilterChange: <K extends keyof TalentFiltersValue>(key: K, value: TalentFiltersValue[K]) => void;
   onApply: () => void;
   onClear: () => void;
+  onClose?: () => void;
 }
 
 interface FilterTag {
@@ -99,7 +100,7 @@ function TagChips({ tags, onRemove, removePrefix }: { tags: FilterTag[]; onRemov
   );
 }
 
-export default function TalentFiltersPanel({ filters, onFilterChange, onApply, onClear }: TalentFiltersProps) {
+export default function TalentFiltersPanel({ filters, onFilterChange, onApply, onClear, onClose }: TalentFiltersProps) {
   // The desktop sidebar and the mobile sheet can both be mounted, so the shared
   // highlight is scoped to one panel instance.
  
@@ -152,10 +153,10 @@ export default function TalentFiltersPanel({ filters, onFilterChange, onApply, o
 
   return (
     <div className="flex flex-col gap-4 h-full">
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-2">
-          <Filter className="h-4 w-4 text-muted-foreground" />
-          <span className="text-sm font-semibold text-foreground">Preferences</span>
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex items-center gap-2 min-w-0">
+          <Filter className="h-4 w-4 shrink-0 text-muted-foreground" />
+          <span className="text-sm font-semibold text-foreground truncate">Preferences</span>
           <AnimatePresence>
             {activeCount > 0 && (
               <motion.div
@@ -171,15 +172,29 @@ export default function TalentFiltersPanel({ filters, onFilterChange, onApply, o
             )}
           </AnimatePresence>
         </div>
-        {activeCount > 0 && (
-          <button
-            type="button"
-            onClick={onClear}
-            className="text-xs text-muted-foreground hover:text-destructive transition-colors max-md:min-h-10"
-          >
-            Clear
-          </button>
-        )}
+        <div className="flex items-center gap-1.5 shrink-0">
+          {activeCount > 0 && (
+            <button
+              type="button"
+              onClick={onClear}
+              className="px-2 text-xs text-muted-foreground hover:text-destructive transition-colors max-md:min-h-10 cursor-pointer"
+            >
+              Clear
+            </button>
+          )}
+          {onClose && (
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              aria-label="Close preferences"
+              className="h-7 w-7 max-md:size-10 p-0 rounded-full shrink-0"
+              onClick={onClose}
+            >
+              <X className="h-3.5 w-3.5" />
+            </Button>
+          )}
+        </div>
       </div>
 
       <div className="flex flex-col gap-3 overflow-y-auto flex-1 pr-1">

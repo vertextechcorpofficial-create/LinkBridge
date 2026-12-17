@@ -293,6 +293,24 @@ export async function POST(req: NextRequest) {
         console.error("[POST /api/client/jobs] Failed to snapshot pipeline for job:", pipeErr);
         warnings.push("The job was created but its review pipeline was not set up, so applicants cannot be advanced until you configure one.");
       }
+
+      if (targetStatus === "ACTIVE") {
+        const { runJobPolicyCheck } = await import(
+          "@/modules/vos-admin/reports/services/job-policy-check.service"
+        );
+        const policyCheck = await runJobPolicyCheck({
+          jobId: Number(createdJob.job_id),
+          actorUserId: userId,
+          companyId,
+          trigger: "CREATE",
+        });
+        if (policyCheck.heldAsDraft) {
+          createdJob.status = "DRAFT";
+        }
+        if (policyCheck.warning) {
+          warnings.push(policyCheck.warning);
+        }
+      }
     }
 
     const jobWithCompany = await attachCompanyToJob(createdJob);

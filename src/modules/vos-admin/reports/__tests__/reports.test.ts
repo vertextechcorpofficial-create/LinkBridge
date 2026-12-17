@@ -15,6 +15,11 @@ import {
   validateContentReportPatch,
   validateContentReportSubmission,
 } from "../services/report-catalog";
+import {
+  classifyJobPolicyRisk,
+  detectDeterministicJobRules,
+  parsePolicyAiReply,
+} from "../services/job-policy-rules";
 
 const resolution = { status: "ACTIONED", resolution_reason: "  Reviewed the evidence.  " };
 
@@ -146,6 +151,39 @@ test("content report moderation enforces target-specific actions and 500-char re
   assert.equal(defaultAdminResponseFor("ACTIONED", "WARN_USER", "VALID", []), "");
 });
 
+test("job policy check detects deterministic scam/OTP rules, parses fenced JSON, and fails safe on unavailable AI", () => {
+  assert.deepEqual(
+    detectDeterministicJobRules({
+      job_title: "Data Entry",
+      job_description: "Applicants must pay a processing fee before starting.",
+    }),
+    ["UPFRONT_PAYMENT"],
+  );
+  assert.deepEqual(
+    detectDeterministicJobRules({
+      job_title: "Assistant",
+      job_description: "Please share your bank PIN and OTP to verify payout.",
+    }),
+    ["CREDENTIAL_THEFT"],
+  );
+  assert.deepEqual(
+    detectDeterministicJobRules({
+      job_title: "Senior Frontend Engineer",
+      job_description: "Build React and TypeScript applications for our Manila team.",
+    }),
+    [],
+  );
+
+  const fenced = parsePolicyAiReply('```json\n{"score": 82, "category": "SCAM", "summary": "Requests upfront payment."}\n```');
+  assert.deepEqual(fenced, { score: 82, category: "SCAM", summary: "Requests upfront payment." });
+  assert.equal(parsePolicyAiReply("not json"), null);
+
+  assert.equal(classifyJobPolicyRisk(null, []), "UNAVAILABLE");
+  assert.equal(classifyJobPolicyRisk(null, ["UPFRONT_PAYMENT"]), "HIGH");
+  assert.equal(classifyJobPolicyRisk(15, []), "CLEAR");
+  assert.equal(classifyJobPolicyRisk(55, []), "MEDIUM");
+  assert.equal(classifyJobPolicyRisk(75, []), "HIGH");
+});
 
 test("response template validation enforces bounds, generates clean keys, and prefers active DB templates", () => {
   assert.equal(slugifyTemplateKey("Client–Freelancer Dispute!"), "client_freelancer_dispute");

@@ -319,6 +319,25 @@ export async function PATCH(
     }
 
     const { job: updatedJob, warnings } = await jobService.updateJob(id, safePayload);
+
+    if (!isAdmin && updatedJob?.job_id && updatedJob.status === "ACTIVE") {
+      const { runJobPolicyCheck } = await import(
+        "@/modules/vos-admin/reports/services/job-policy-check.service"
+      );
+      const policyCheck = await runJobPolicyCheck({
+        jobId: Number(updatedJob.job_id),
+        actorUserId: userId,
+        companyId: Number(updatedJob.company_id),
+        trigger: "UPDATE",
+      });
+      if (policyCheck.heldAsDraft) {
+        updatedJob.status = "DRAFT";
+      }
+      if (policyCheck.warning) {
+        warnings.push(policyCheck.warning);
+      }
+    }
+
     const jobWithCompany = await attachCompanyToJob(updatedJob);
 
     return NextResponse.json({ success: true, job: jobWithCompany, warnings });

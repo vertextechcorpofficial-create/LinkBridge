@@ -4,8 +4,9 @@
 
 import React, { useState, useCallback, useEffect, useRef } from "react";
 import {
-  Search, Users, Bookmark, 
+  Search, Users, Bookmark,
   SlidersHorizontal, X, ArrowUpDown, AlertTriangle, Loader2,
+  Sparkles, MapPin, Briefcase, Laptop,
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Button } from "@/components/ui/button";
@@ -22,7 +23,6 @@ import {
 import CompanyVerificationGuard from "../components/CompanyVerificationGuard";
 
 import TalentSearchBar from "./components/TalentSearchBar";
-import { SavedSearches } from "./components/SavedSearches";
 import TalentFiltersPanel from "./components/TalentFilters";
 import TalentCardComponent from "./components/TalentCard";
 import TalentProfileDrawer from "./components/TalentProfileDrawer";
@@ -30,10 +30,12 @@ import SavedTalentPanel from "./components/SavedTalentPanel";
 import InviteDialog from "./components/InviteDialog";
 
 import { useTalentSearch } from "./hooks/useTalentSearch";
+import { useRecentSearches, type RecentSearch } from "./hooks/useRecentSearches";
 import { useTalentProfile } from "./hooks/useTalentProfile";
 import { useSavedTalent } from "./hooks/useSavedTalent";
 
 import {
+  EXPERIENCE_LEVEL_LABELS,
   TalentCard,
   TalentProfile,
   TalentSort,
@@ -49,13 +51,13 @@ export default function TalentSearchModule({ initialQuery = "" }: { initialQuery
     error,
     total,
     searchContext,
+    inferredHints,
     // aiReranked,
     page,
     // totalPages,
     limit,
     sort,
     hasSearched,
-    snapshot,
     restoreSearch,
     hasMore,
     filters,
@@ -191,9 +193,36 @@ export default function TalentSearchModule({ initialQuery = "" }: { initialQuery
     [inviteTarget, sendInvitation]
   );
 
+  const {
+    recentSearches,
+    recordSearch,
+    touchRecent,
+    removeRecent,
+    clearRecent,
+  } = useRecentSearches();
+
   const handleSearch = useCallback(() => {
+    recordSearch(filters, jobIdForMatch, sort);
     search({ page: 1 });
-  }, [search]);
+  }, [filters, jobIdForMatch, sort, recordSearch, search]);
+
+  const handleSelectRecent = useCallback(
+    (item: RecentSearch) => {
+      touchRecent(item.query);
+      void restoreSearch(item.query);
+    },
+    [touchRecent, restoreSearch]
+  );
+
+  const handleSelectSuggestion = useCallback(
+    (value: string) => {
+      const nextFilters = { ...filters, keyword: value };
+      updateFilter("keyword", value);
+      recordSearch(nextFilters, jobIdForMatch, sort);
+      void search({ filters: nextFilters, page: 1 });
+    },
+    [filters, jobIdForMatch, sort, updateFilter, recordSearch, search]
+  );
 
   return (
     <CompanyVerificationGuard moduleName="Talent Search">
@@ -275,7 +304,7 @@ export default function TalentSearchModule({ initialQuery = "" }: { initialQuery
               {/* Results area */}
               <div className="flex-1 min-w-0 space-y-4">
                 {/* Search bar */}
-                <div className="bg-card/80 backdrop-blur-sm rounded-2xl border border-border p-4 max-md:p-3 shadow-sm space-y-3">
+                <div className="relative z-20 bg-card/80 backdrop-blur-sm rounded-2xl border border-border p-4 max-md:p-3 shadow-sm space-y-3">
                   <TalentSearchBar
                     keyword={filters.keyword}
                     jobIdForMatch={jobIdForMatch}
@@ -284,20 +313,12 @@ export default function TalentSearchModule({ initialQuery = "" }: { initialQuery
                     onSearch={handleSearch}
                     onReset={resetFilters}
                     loading={loading}
+                    recentSearches={recentSearches}
+                    onSelectRecent={handleSelectRecent}
+                    onSelectSuggestion={handleSelectSuggestion}
+                    onRemoveRecent={removeRecent}
+                    onClearRecent={clearRecent}
                   />
-
-                  <div className="flex flex-wrap items-center gap-2">
-                    <SavedSearches snapshot={snapshot} restore={restoreSearch} />
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() => setMobileFiltersOpen((v) => !v)}
-                      className="h-8 max-md:min-h-10 text-xs gap-1.5 rounded-lg lg:hidden"
-                    >
-                      <SlidersHorizontal className="h-3.5 w-3.5" />
-                      Preferences
-                    </Button>
-                  </div>
 
                   {/* Mobile filters panel */}
                   <AnimatePresence>
@@ -334,42 +355,109 @@ export default function TalentSearchModule({ initialQuery = "" }: { initialQuery
                   </AnimatePresence>
                 </div>
 
+                {/* Soft-boost visibility for natural-language hints (location, seniority, work setup) */}
+                {hasSearched &&
+                  !loading &&
+                  inferredHints &&
+                  (inferredHints.location ||
+                    inferredHints.experience_level ||
+                    inferredHints.work_setup) && (
+                    <motion.div
+                      initial={{ opacity: 0, y: -4 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
+                      title="Profiles matching these details from your search are shown first (Location, then Seniority, then Work setup); other matching profiles remain below."
+                      className="flex flex-wrap items-center gap-2 rounded-xl border border-primary/15 bg-primary/5 px-3 py-2 text-xs text-muted-foreground"
+                    >
+                      <span className="inline-flex items-center gap-1.5 font-medium text-foreground">
+                        <Sparkles className="size-3.5 shrink-0 text-primary" />
+                        Prioritizing matches for:
+                      </span>
+                      {inferredHints.location && (
+                        <span className="inline-flex items-center gap-1 rounded-full border border-border bg-card px-2.5 py-0.5 font-medium text-foreground shadow-2xs">
+                          <MapPin className="size-3 text-muted-foreground" />
+                          {inferredHints.location}
+                        </span>
+                      )}
+                      {inferredHints.experience_level && (
+                        <span className="inline-flex items-center gap-1 rounded-full border border-border bg-card px-2.5 py-0.5 font-medium text-foreground shadow-2xs">
+                          <Briefcase className="size-3 text-muted-foreground" />
+                          {EXPERIENCE_LEVEL_LABELS[inferredHints.experience_level]}
+                        </span>
+                      )}
+                      {inferredHints.work_setup && (
+                        <span className="inline-flex items-center gap-1 rounded-full border border-border bg-card px-2.5 py-0.5 font-medium text-foreground shadow-2xs">
+                          <Laptop className="size-3 text-muted-foreground" />
+                          {inferredHints.work_setup}
+                        </span>
+                      )}
+                      <span>
+                        {inferredHints.boosted_count > 0
+                          ? `· ${inferredHints.boosted_count} matching ${inferredHints.boosted_count === 1 ? "profile" : "profiles"} shown first`
+                          : "· No exact matches — showing best overall results"}
+                      </span>
+                    </motion.div>
+                  )}
 
-
-                {/* Results count + the two controls that change it */}
-                {hasSearched && !loading && (
-                  <motion.div
-                    // Re-keyed per query so a filter change re-plays the fade.
-                    key={`${page}-${talents.length}-${total}-${limit}-${sort}`}
-                    initial={{ opacity: 0, y: -4 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
-                    className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 text-sm text-muted-foreground"
-                  >
-                    <span>
-                      Showing <strong className="text-foreground">{talents.length}</strong> of{" "}
-                      <strong className="text-foreground">{total}</strong> profiles
-                    </span>
-                    <div className="flex items-center gap-2">
+                {/* Results summary + sort control (and mobile filters trigger) */}
+                <div className={hasSearched && !loading ? "flex flex-wrap items-center justify-between gap-x-3 gap-y-2" : "flex flex-wrap items-center gap-2 lg:hidden"}>
+                  <div className="flex flex-wrap items-center gap-2.5 min-w-0">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => setMobileFiltersOpen((v) => !v)}
+                      className="h-9 max-md:min-h-10 gap-1.5 rounded-xl border-border bg-card px-3 text-xs font-medium text-foreground shadow-2xs hover:border-primary/35 hover:bg-accent/50 lg:hidden cursor-pointer"
+                    >
+                      <SlidersHorizontal className="size-3.5 text-muted-foreground" />
+                      Preferences
+                    </Button>
+                    {hasSearched && !loading && (
+                      <motion.span
+                        // Re-keyed per query so a filter change re-plays the fade.
+                        key={`${page}-${talents.length}-${total}-${limit}-${sort}`}
+                        initial={{ opacity: 0, y: -4 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
+                        className="text-sm text-muted-foreground"
+                      >
+                        Showing <strong className="font-semibold text-foreground">{talents.length}</strong> of{" "}
+                        <strong className="font-semibold text-foreground">{total}</strong> profiles
+                      </motion.span>
+                    )}
+                  </div>
+                  {hasSearched && !loading && (
+                    <div className="flex items-center gap-2 ml-auto">
                       <Select value={sort} onValueChange={(v) => changeSort(v as TalentSort)}>
                         <SelectTrigger
                           aria-label="Sort results"
-                          className="h-8 w-44 shrink-0 gap-1.5 rounded-lg text-xs"
+                          title="Choose how matching profiles are ordered"
+                          className="h-9 max-md:min-h-10 w-auto min-w-[11.25rem] shrink-0 gap-2 rounded-xl border-border bg-card px-3 text-xs font-medium text-foreground shadow-2xs transition-colors hover:border-primary/35 hover:bg-accent/50 cursor-pointer"
                         >
-                          <ArrowUpDown className="h-3 w-3 shrink-0 text-muted-foreground" />
-                          <SelectValue />
+                          <span className="flex items-center gap-1.5 truncate">
+                            <ArrowUpDown className="size-3.5 shrink-0 text-muted-foreground" />
+                            <span className="font-normal text-muted-foreground">Sort:</span>
+                            <SelectValue />
+                          </span>
                         </SelectTrigger>
-                        <SelectContent>
+                        <SelectContent
+                          align="end"
+                          position="popper"
+                          className="min-w-[11.5rem] rounded-xl border-border shadow-md"
+                        >
                           {TALENT_SORTS.map((value) => (
-                            <SelectItem key={value} value={value} className="text-xs">
+                            <SelectItem
+                              key={value}
+                              value={value}
+                              className="rounded-lg text-xs font-medium cursor-pointer"
+                            >
                               {TALENT_SORT_LABELS[value]}
                             </SelectItem>
                           ))}
                         </SelectContent>
                       </Select>
                     </div>
-                  </motion.div>
-                )}
+                  )}
+                </div>
 
                 {/* State Transitions: Loading Skeleton, Empty State, Initial State, Results */}
                 <AnimatePresence mode="wait">

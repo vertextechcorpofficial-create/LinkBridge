@@ -3,7 +3,7 @@
 // employer surface. Never moves the application stage.
 
 import { NextRequest, NextResponse } from "next/server";
-import { authenticateRequest, isClientSession } from "@/lib/authenticated-session";
+import { authenticateRequest, canReadClientPortal, isClientSession } from "@/lib/authenticated-session";
 import {
   loadCompanyApplication,
   resolveAssessmentHistory,
@@ -35,7 +35,7 @@ function parseApplicationId(raw: string): number | null {
 export async function GET(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const session = await authenticateRequest(req);
   if (!session) return errorResponse("Unauthorized.", 401);
-  if (!isClientSession(session)) return errorResponse("Client account required.", 403);
+  if (!canReadClientPortal(session)) return errorResponse("Client account required.", 403);
 
   const { id } = await params;
   const applicationId = parseApplicationId(id);

@@ -3,7 +3,7 @@ import { checkRestrictionState, checkCompanyVerificationStatus } from "@/lib/sta
 import { getPHTimeString } from "@/lib/utils";
 import { encryptMessage, safeDecryptMessage, shouldEncryptMessageContent } from "@/lib/message-encryption";
 
-import { authenticateRequest, isClientSession } from "@/lib/authenticated-session";
+import { authenticateRequest, canReadClientPortal, isClientSession } from "@/lib/authenticated-session";
 import { safeErrorMessage } from "@/lib/api-error";
 import { pageParams } from "@/lib/server/paging";
 import { json, toId } from "@/lib/server/route";
@@ -46,7 +46,7 @@ export async function GET(
     }
 
     const session = await authenticateRequest(req);
-    if (!session || !isClientSession(session)) {
+    if (!session || !canReadClientPortal(session)) {
       return json(
         { error: session ? "Forbidden: Client access required." : "Unauthorized." }, session ? 403 : 401);
     }

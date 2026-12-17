@@ -4,7 +4,7 @@ import {
   getPipelineWithDetails,
   updateCompanyPipeline,
 } from "@/modules/client/pipeline/services/pipeline.service";
-import { authenticateRequest, isClientSession } from "@/lib/authenticated-session";
+import { authenticateRequest, canReadClientPortal, isClientSession } from "@/lib/authenticated-session";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -53,7 +53,7 @@ export async function GET(
     if (!session) {
       return NextResponse.json({ error: "Unauthorized." }, { status: 401 });
     }
-    if (!isClientSession(session)) {
+    if (!canReadClientPortal(session)) {
       return NextResponse.json({ error: "Client account required." }, { status: 403 });
     }
 

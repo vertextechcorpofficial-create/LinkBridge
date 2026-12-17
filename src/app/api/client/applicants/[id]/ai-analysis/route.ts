@@ -1,7 +1,7 @@
 // src/app/api/client/applicants/[id]/ai-analysis/route.ts
 import { NextRequest, NextResponse } from "next/server";
 import { checkCompanyVerificationStatus } from "@/lib/status-validator";
-import { authenticateRequest, isClientSession } from "@/lib/authenticated-session";
+import { authenticateRequest, canReadClientPortal, isClientSession } from "@/lib/authenticated-session";
 import { callGeminiMonitored } from "@/lib/gemini/geminiMonitoring";
 import {
   DirectusError,
@@ -108,7 +108,7 @@ export async function GET(
     if (!session) {
       return NextResponse.json({ error: "Unauthorized." }, { status: 401 });
     }
-    if (!isClientSession(session)) {
+    if (!canReadClientPortal(session)) {
       return NextResponse.json({ error: "Client account required." }, { status: 403 });
     }
 

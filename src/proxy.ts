@@ -194,12 +194,13 @@ export async function proxy(req: NextRequest) {
 
         let isAuthorized = true;
         const userRoleId = Number(payload.role_id);
+        const isAdminRole = userRoleName === "ADMIN" || userRoleName === "ADMINISTRATOR" || userRoleId === 3;
 
-        if (pathLower.startsWith("/linkbridge/freelancer") && userRoleName !== "FREELANCER" && userRoleId !== 1) {
+        if (pathLower.startsWith("/linkbridge/freelancer") && !isAdminRole && userRoleName !== "FREELANCER" && userRoleId !== 1) {
             isAuthorized = false;
-        } else if (pathLower.startsWith("/linkbridge/admin") && userRoleName !== "ADMIN" && userRoleName !== "ADMINISTRATOR" && userRoleId !== 3) {
+        } else if (pathLower.startsWith("/linkbridge/admin") && !isAdminRole) {
             isAuthorized = false;
-        } else if (pathLower.startsWith("/linkbridge/client") && userRoleName !== "CLIENT" && userRoleName !== "EMPLOYER" && userRoleId !== 2) {
+        } else if (pathLower.startsWith("/linkbridge/client") && !isAdminRole && userRoleName !== "CLIENT" && userRoleName !== "EMPLOYER" && userRoleId !== 2) {
             isAuthorized = false;
         } else if (pathLower.startsWith("/linkbridge/school-admin") && userRoleName !== "SCHOOL_ADMIN" && userRoleName !== "SCH_ADMIN" && userRoleName !== "SCHOOL" && userRoleId !== 4) {
             isAuthorized = false;

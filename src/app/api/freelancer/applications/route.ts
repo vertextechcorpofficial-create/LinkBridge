@@ -11,7 +11,7 @@ import { assignInitialStageToApplication, getJobPipeline } from "@/modules/clien
 import type { JobPipelineVersion, JobPipelineStage } from "@/modules/client/pipeline/types";
 import type { ApplicationItem } from "@/modules/freelancer/freelancer-applications/types";
 import { getPHTimeString } from "@/lib/utils";
-import { authenticateRequest, isFreelancerSession } from "@/lib/authenticated-session";
+import { authenticateRequest, canReadFreelancerPortal, isFreelancerSession } from "@/lib/authenticated-session";
 import { safeErrorMessage } from "@/lib/api-error";
 import { isActiveApplicationStatus } from "@/lib/applications/status";
 
@@ -36,7 +36,7 @@ function getHeaders(): Record<string, string> {
 export async function GET(req: NextRequest) {
   try {
     const session = await authenticateRequest(req);
-    if (!session || !isFreelancerSession(session)) {
+    if (!session || !canReadFreelancerPortal(session)) {
       return NextResponse.json(
         { error: session ? "Forbidden: Freelancer access required." : "Unauthorized." },
         { status: session ? 403 : 401 }

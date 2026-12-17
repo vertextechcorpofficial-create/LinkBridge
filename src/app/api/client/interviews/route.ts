@@ -6,7 +6,7 @@ import { createEmployerNotification } from "@/lib/notifications/services/employe
 import { getPHTimeString, toPHWallClock } from "@/lib/utils";
 import { getJobPipelinesForJobs } from "@/modules/client/pipeline/services/job-pipeline.service";
 import { JobPipelineVersion, JobPipelineStage } from "@/modules/client/pipeline/types";
-import { authenticateRequest, isClientSession } from "@/lib/authenticated-session";
+import { authenticateRequest, canReadClientPortal, isClientSession } from "@/lib/authenticated-session";
 import { resolveReviewerCompany } from "@/modules/client/assessment-review/services/context";
 import { safeErrorMessage } from "@/lib/api-error";
 import { mapPool } from "@/lib/server/pool";
@@ -166,7 +166,7 @@ export async function GET(req: NextRequest) {
   try {
     const session = await authenticateRequest(req);
     if (!session) return NextResponse.json({ error: "Unauthorized." }, { status: 401 });
-    if (!isClientSession(session)) {
+    if (!canReadClientPortal(session)) {
       return NextResponse.json({ error: "Client account required." }, { status: 403 });
     }
 

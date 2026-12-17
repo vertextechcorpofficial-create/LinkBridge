@@ -1,7 +1,7 @@
 // src/app/api/client/jobs/recommend-skills/route.ts
 import { NextRequest, NextResponse } from "next/server";
 import * as jobService from "../service.directus";
-import { authenticateRequest, isClientSession } from "@/lib/authenticated-session";
+import { authenticateRequest, canReadClientPortal } from "@/lib/authenticated-session";
 import {
   getClientIp,
   rateLimitRetryAfterMs,
@@ -18,7 +18,7 @@ export async function GET(req: NextRequest) {
     if (!session) {
       return NextResponse.json({ error: "Unauthorized." }, { status: 401 });
     }
-    if (!isClientSession(session)) {
+    if (!canReadClientPortal(session)) {
       return NextResponse.json({ error: "Client account required." }, { status: 403 });
     }
 

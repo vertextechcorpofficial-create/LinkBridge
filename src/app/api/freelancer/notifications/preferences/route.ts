@@ -1,6 +1,6 @@
 // src/app/api/freelancer/notifications/preferences/route.ts
 import { NextRequest, NextResponse } from "next/server";
-import { authenticateRequest, isFreelancerSession } from "@/lib/authenticated-session";
+import { authenticateRequest, canReadFreelancerPortal, isFreelancerSession } from "@/lib/authenticated-session";
 import { safeErrorMessage } from "@/lib/api-error";
 
 export const runtime = "nodejs";
@@ -36,7 +36,7 @@ const KNOWN_FREELANCER_CATEGORIES = [
 export async function GET(req: NextRequest) {
   try {
     const session = await authenticateRequest(req);
-    if (!session || !isFreelancerSession(session)) {
+    if (!session || !canReadFreelancerPortal(session)) {
       return NextResponse.json(
         { error: session ? "Forbidden: Freelancer access required." : "Unauthorized." },
         { status: session ? 403 : 401 }

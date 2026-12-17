@@ -3,7 +3,7 @@ import * as jobService from "./service.directus";
 import { checkRestrictionState } from "@/lib/status-validator";
 import { getPHTimeString } from "@/lib/utils";
 import { snapshotCompanyPipeline } from "@/modules/client/pipeline/services/job-pipeline.service";
-import { authenticateRequest, isClientSession } from "@/lib/authenticated-session";
+import { authenticateRequest, canReadClientPortal, isClientSession } from "@/lib/authenticated-session";
 import { safeErrorMessage } from "@/lib/api-error";
 
 export const runtime = "nodejs";
@@ -151,7 +151,7 @@ export async function GET(req: NextRequest) {
       return NextResponse.json({ error: "Unauthorized." }, { status: 401 });
     }
 
-    if (session && !isClientSession(session)) {
+    if (session && !canReadClientPortal(session)) {
       return NextResponse.json({ error: "Forbidden: employer access required." }, { status: 403 });
     }
 

@@ -235,6 +235,18 @@ export function isFreelancerSession(
   return hasRole(session, [1], ["FREELANCER"]);
 }
 
+export function canReadFreelancerPortal(
+  session: Pick<AuthenticatedSession, "roleId" | "roleName">,
+): boolean {
+  return isFreelancerSession(session) || isAdministratorSession(session);
+}
+
+export function canReadClientPortal(
+  session: Pick<AuthenticatedSession, "roleId" | "roleName">,
+): boolean {
+  return isClientSession(session) || isAdministratorSession(session);
+}
+
 export function isSchoolAdminSession(
   session: Pick<AuthenticatedSession, "roleId" | "roleName">,
 ): boolean {

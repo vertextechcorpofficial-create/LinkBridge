@@ -158,31 +158,33 @@ function InterviewRow({
         isToday ? "bg-indigo-50/30 dark:bg-indigo-950/10" : ""
       }`}
     >
-      <div className="flex items-start gap-4 min-w-0">
-        {/* Date block */}
-        <div
-          className={`w-14 shrink-0 rounded-xl border text-center overflow-hidden ${
-            isToday ? "border-indigo-300 dark:border-indigo-800" : "border-zinc-200 dark:border-zinc-800"
-          }`}
-        >
+      <div className="flex flex-col sm:flex-row sm:items-start gap-3 sm:gap-4 min-w-0 flex-1">
+        <div className="flex items-center gap-3 shrink-0 sm:contents">
+          {/* Date block */}
           <div
-            className={`text-[10px] font-bold uppercase tracking-wider py-0.5 ${
-              isToday ? "bg-indigo-600 text-white" : "bg-zinc-100 dark:bg-zinc-900 text-zinc-500"
+            className={`w-14 shrink-0 rounded-xl border text-center overflow-hidden ${
+              isToday ? "border-indigo-300 dark:border-indigo-800" : "border-zinc-200 dark:border-zinc-800"
             }`}
           >
-            {date.month}
+            <div
+              className={`text-[10px] font-bold uppercase tracking-wider py-0.5 ${
+                isToday ? "bg-indigo-600 text-white" : "bg-zinc-100 dark:bg-zinc-900 text-zinc-500"
+              }`}
+            >
+              {date.month}
+            </div>
+            <div className="text-lg font-bold leading-tight pt-0.5 text-zinc-900 dark:text-zinc-100">{date.day}</div>
+            <div className="text-[10px] text-zinc-400 pb-1">{date.weekday}</div>
           </div>
-          <div className="text-lg font-bold leading-tight pt-0.5 text-zinc-900 dark:text-zinc-100">{date.day}</div>
-          <div className="text-[10px] text-zinc-400 pb-1">{date.weekday}</div>
+
+          {/* Candidate avatar(s) */}
+          <AvatarStack apps={applications} />
         </div>
 
-        {/* Candidate avatar(s) */}
-        <AvatarStack apps={applications} />
-
         {/* Main info */}
-        <div className="min-w-0 space-y-1.5">
+        <div className="min-w-0 flex-1 space-y-1.5">
           <div className="flex items-center gap-2 flex-wrap">
-            <h4 className="text-sm font-bold text-zinc-900 dark:text-zinc-100 truncate">{title}</h4>
+            <h4 className="text-sm font-bold text-zinc-900 dark:text-zinc-100 wrap-anywhere sm:truncate">{title}</h4>
             {overdue ? (
               <Badge
                 variant="outline"

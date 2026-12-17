@@ -726,7 +726,7 @@ export function SeasonalBackground({
         window.removeEventListener("scroll", onScroll);
         document.removeEventListener("visibilitychange", onVisibility);
       };
-    }, 150);
+    }, 400);
 
     return () => {
       cancelled = true;

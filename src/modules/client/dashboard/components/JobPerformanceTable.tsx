@@ -53,18 +53,18 @@ export default function JobPerformanceTable({ jobs }: JobPerformanceTableProps) 
     >
       <Card className="text-card-foreground gap-0 py-0 bg-card/80 backdrop-blur-md border border-border/70 shadow-panel hover:shadow-panel-hover hover:border-primary/30 transition-[box-shadow,border-color] duration-200 rounded-2xl overflow-hidden flex flex-col justify-between h-full py-0">
         <div>
-          <CardHeader className=" py-4  flex flex-row items-center justify-between border-b border-border/60">
-            <div className="flex items-center gap-2.5">
-              <div className="h-8 w-8 rounded-xl bg-gradient-to-br from-primary/15 to-sky-500/20 text-primary ring-1 ring-primary/15 flex items-center justify-center">
+          <CardHeader className="px-4 sm:px-5 py-4 flex flex-row flex-wrap items-center justify-between gap-2 border-b border-border/60">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <div className="h-8 w-8 shrink-0 rounded-xl bg-gradient-to-br from-primary/15 to-sky-500/20 text-primary ring-1 ring-primary/15 flex items-center justify-center">
                 <Briefcase className="h-4 w-4" />
               </div>
-              <CardTitle className="text-base font-bold text-foreground">Job Performance</CardTitle>
+              <CardTitle className="text-base font-bold text-foreground truncate">Job Performance</CardTitle>
             </div>
             <Button
               variant="ghost"
               size="sm"
               onClick={handleNavigateAll}
-              className="text-sm md:text-xs font-semibold text-primary hover:text-primary/90 h-8 max-md:min-h-10 px-2.5 flex items-center gap-1 group"
+              className="text-sm md:text-xs font-semibold text-primary hover:text-primary/90 h-8 max-md:min-h-10 px-2.5 flex items-center gap-1 group shrink-0"
             >
               View All Jobs
               <ArrowRight className="h-3.5 w-3.5 group-hover:translate-x-0.5 transition-transform" />
@@ -87,16 +87,10 @@ export default function JobPerformanceTable({ jobs }: JobPerformanceTableProps) 
               </div>
             ) : (
               <div className="divide-y divide-border/60">
-                <div className="grid grid-cols-12 gap-2 px-5 max-md:px-4 py-2.5 text-xs md:text-[11px] font-semibold text-muted-foreground uppercase tracking-wider max-md:tracking-normal bg-muted/40">
+                <div className="hidden md:grid grid-cols-12 gap-2 px-4 sm:px-5 py-2.5 text-[11px] font-semibold text-muted-foreground uppercase tracking-wider bg-muted/40">
                   <span className="col-span-4 min-w-0 truncate">Job</span>
-                  <span className="col-span-3 text-center min-w-0 truncate">
-                    <span className="max-md:hidden">Applicants</span>
-                    <span className="hidden max-md:inline">Apps</span>
-                  </span>
-                  <span className="col-span-3 text-center min-w-0 truncate">
-                    <span className="max-md:hidden">Shortlisted</span>
-                    <span className="hidden max-md:inline">Shortlist</span>
-                  </span>
+                  <span className="col-span-3 text-center min-w-0 truncate">Applicants</span>
+                  <span className="col-span-3 text-center min-w-0 truncate">Shortlisted</span>
                   <span className="col-span-2 text-right min-w-0 truncate">Status</span>
                 </div>
 
@@ -116,37 +110,75 @@ export default function JobPerformanceTable({ jobs }: JobPerformanceTableProps) 
                     <div
                       key={id}
                       onClick={() => handleNavigateJob(id)}
-                      className="grid grid-cols-12 gap-2 items-center px-5 py-3.5 hover:bg-muted/40 transition-colors cursor-pointer group text-sm md:text-xs"
+                      className="px-4 sm:px-5 py-3.5 hover:bg-muted/40 transition-colors cursor-pointer group text-sm md:text-xs"
                     >
-                      <div className="col-span-4 pr-2 min-w-0">
-                        <p className="font-semibold text-foreground group-hover:text-primary transition-colors truncate">
-                          {title}
-                        </p>
-                        <p className="text-xs md:text-[11px] text-muted-foreground truncate pt-0.5">
-                          {department} {location ? `• ${location}` : ""}
-                        </p>
+                      {/* Mobile stacked card layout */}
+                      <div className="md:hidden space-y-2">
+                        <div className="flex items-start justify-between gap-2 min-w-0">
+                          <div className="min-w-0 flex-1">
+                            <p className="font-semibold text-foreground group-hover:text-primary transition-colors wrap-anywhere">
+                              {title}
+                            </p>
+                            <p className="text-xs text-muted-foreground truncate pt-0.5">
+                              {department} {location ? `• ${location}` : ""}
+                            </p>
+                          </div>
+                          <div className="shrink-0">
+                            {isJobActive ? (
+                              <Badge className="bg-primary/10 text-primary border-primary/20 text-xs font-semibold px-2 py-0.5">
+                                Active
+                              </Badge>
+                            ) : (
+                              <Badge variant="outline" className="text-muted-foreground border-border text-xs px-2 py-0.5">
+                                {formattedStatus}
+                              </Badge>
+                            )}
+                          </div>
+                        </div>
+                        <div className="flex flex-wrap items-center gap-4 text-xs text-muted-foreground">
+                          <span className="inline-flex items-center gap-1.5 font-medium text-foreground">
+                            <Users className="h-3.5 w-3.5 text-muted-foreground" />
+                            <span>{applicantsCount}</span>
+                            <span className="text-muted-foreground font-normal">Applicants</span>
+                          </span>
+                          <span className="inline-flex items-center gap-1.5 font-medium text-foreground">
+                            <UserCheck className="h-3.5 w-3.5 text-muted-foreground" />
+                            <span>{shortlistedCount}</span>
+                            <span className="text-muted-foreground font-normal">Shortlisted</span>
+                          </span>
+                        </div>
                       </div>
 
-                      <div className="col-span-3 text-center font-semibold text-foreground flex items-center justify-center gap-1">
-                        <Users className="h-3.5 w-3.5 text-muted-foreground sm:hidden" />
-                        <span>{applicantsCount}</span>
-                      </div>
+                      {/* Desktop 12-col grid layout */}
+                      <div className="hidden md:grid grid-cols-12 gap-2 items-center">
+                        <div className="col-span-4 pr-2 min-w-0">
+                          <p className="font-semibold text-foreground group-hover:text-primary transition-colors truncate">
+                            {title}
+                          </p>
+                          <p className="text-[11px] text-muted-foreground truncate pt-0.5">
+                            {department} {location ? `• ${location}` : ""}
+                          </p>
+                        </div>
 
-                      <div className="col-span-3 text-center font-semibold text-foreground flex items-center justify-center gap-1">
-                        <UserCheck className="h-3.5 w-3.5 text-muted-foreground sm:hidden" />
-                        <span>{shortlistedCount}</span>
-                      </div>
+                        <div className="col-span-3 text-center font-semibold text-foreground flex items-center justify-center gap-1">
+                          <span>{applicantsCount}</span>
+                        </div>
 
-                      <div className="col-span-2 text-right">
-                        {isJobActive ? (
-                          <Badge className="bg-primary/10 text-primary border-primary/20 text-xs md:text-[10px] font-semibold px-2 py-0.5">
-                            Active
-                          </Badge>
-                        ) : (
-                          <Badge variant="outline" className="text-muted-foreground border-border text-xs md:text-[10px] px-2 py-0.5">
-                            {formattedStatus}
-                          </Badge>
-                        )}
+                        <div className="col-span-3 text-center font-semibold text-foreground flex items-center justify-center gap-1">
+                          <span>{shortlistedCount}</span>
+                        </div>
+
+                        <div className="col-span-2 text-right min-w-0">
+                          {isJobActive ? (
+                            <Badge className="bg-primary/10 text-primary border-primary/20 text-[10px] font-semibold px-2 py-0.5">
+                              Active
+                            </Badge>
+                          ) : (
+                            <Badge variant="outline" className="text-muted-foreground border-border text-[10px] px-2 py-0.5">
+                              {formattedStatus}
+                            </Badge>
+                          )}
+                        </div>
                       </div>
                     </div>
                   );

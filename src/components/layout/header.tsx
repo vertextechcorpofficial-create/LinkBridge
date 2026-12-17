@@ -5,7 +5,7 @@ import Link from "next/link"
 import Image from "next/image"
 import { usePathname } from "next/navigation"
 import { Menu, X, Briefcase, ChevronDown, LayoutDashboard, FileText, LogOut } from "lucide-react"
-import { motion } from "framer-motion"
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion"
 
 import { Button } from "@/components/ui/button"
 import { ThemeSelector } from "@/components/theme/ThemeSelector"
@@ -48,6 +48,7 @@ export function Header() {
   const [user, setUser] = React.useState<AuthUser | null>(null)
   const [checkingAuth, setCheckingAuth] = React.useState(true)
   const mobileMenuButtonRef = React.useRef<HTMLButtonElement>(null)
+  const shouldReduceMotion = useReducedMotion()
   const mobileMenuOpen = mobileMenuPath === pathname
 
   // Handle navbar styling on scroll
@@ -410,127 +411,195 @@ export function Header() {
             aria-controls={PUBLIC_MOBILE_MENU_ID}
             onClick={() => setMobileMenuPath(mobileMenuOpen ? null : pathname)}
           >
-            {mobileMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
+            <AnimatePresence mode="wait" initial={false}>
+              {mobileMenuOpen ? (
+                <motion.span
+                  key="close-icon"
+                  initial={shouldReduceMotion ? false : { opacity: 0, rotate: -90, scale: 0.8 }}
+                  animate={{ opacity: 1, rotate: 0, scale: 1 }}
+                  exit={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, rotate: 90, scale: 0.8 }}
+                  transition={{ duration: shouldReduceMotion ? 0 : 0.15, ease: "easeOut" }}
+                  className="inline-flex items-center justify-center"
+                >
+                  <X className="w-5 h-5" />
+                </motion.span>
+              ) : (
+                <motion.span
+                  key="menu-icon"
+                  initial={shouldReduceMotion ? false : { opacity: 0, rotate: 90, scale: 0.8 }}
+                  animate={{ opacity: 1, rotate: 0, scale: 1 }}
+                  exit={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, rotate: -90, scale: 0.8 }}
+                  transition={{ duration: shouldReduceMotion ? 0 : 0.15, ease: "easeOut" }}
+                  className="inline-flex items-center justify-center"
+                >
+                  <Menu className="w-5 h-5" />
+                </motion.span>
+              )}
+            </AnimatePresence>
           </Button>
         </div>
       </div>
 
       {/* Mobile Nav Dropdown */}
-      {mobileMenuOpen && (
-        <nav
-          id={PUBLIC_MOBILE_MENU_ID}
-          aria-label="Mobile navigation"
-          onClick={() => setMobileMenuPath(null)}
-          className="lg:hidden absolute top-full left-0 flex max-h-[calc(100dvh-6rem)] w-full flex-col gap-4 overflow-y-auto overscroll-contain border-b border-border bg-background px-4 py-4 shadow-lg"
-        >
-          {NAV_LINKS.map(({ href, label }) => {
-            const isActive = pathname === href || (href !== "/" && pathname?.startsWith(href));
-            return (
-              <Link
-                key={href}
-                href={href}
-                prefetch={false}
-                aria-current={isActive ? "page" : undefined}
-                className={cn(
-                  "flex min-h-11 items-center font-medium transition-colors px-3 rounded-lg relative",
-                  isActive
-                    ? "text-primary font-semibold"
-                    : "text-muted-foreground hover:text-foreground"
-                )}
-              >
-                {isActive && (
-                  <motion.span
-                    layoutId="active-mobile-nav-indicator"
-                    className="absolute inset-0 rounded-lg bg-primary/10 -z-10"
-                    transition={{
-                      type: "spring",
-                      stiffness: 380,
-                      damping: 30,
-                    }}
-                  />
-                )}
-                {label}
-              </Link>
-            );
-          })}
-          <hr className="border-border" />
-          {user ? (
-            <>
-              <div className="flex items-center gap-3 px-2 py-1">
-                <div className="h-9 w-9 rounded-full border border-border/40 overflow-hidden relative shrink-0 bg-muted flex items-center justify-center font-bold text-xs">
-                  {user.avatar ? (
-                    <Image
-                      src={user.avatar}
-                      alt=""
-                      width={36}
-                      height={36}
-                      className="w-full h-full object-cover"
-                      unoptimized
-                    />
-                  ) : (
-                    <span className="text-xs font-bold text-primary">{initials}</span>
-                  )}
-                </div>
-                <div>
-                  <p className="text-sm font-bold text-foreground">{user.name}</p>
-                  {user.email && <p className="text-xs text-muted-foreground">{user.email}</p>}
-                </div>
+      <AnimatePresence>
+        {mobileMenuOpen && (
+          <>
+            <motion.div
+              key="mobile-menu-backdrop"
+              aria-hidden="true"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: shouldReduceMotion ? 0 : 0.18, ease: "easeOut" }}
+              onClick={() => setMobileMenuPath(null)}
+              className="lg:hidden absolute inset-x-0 top-full h-dvh bg-black/25 backdrop-blur-[2px]"
+            />
+            <motion.nav
+              key="mobile-menu-panel"
+              id={PUBLIC_MOBILE_MENU_ID}
+              aria-label="Mobile navigation"
+              initial={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: -8 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: -8 }}
+              transition={{ duration: shouldReduceMotion ? 0 : 0.18, ease: "easeOut" }}
+              onClick={() => setMobileMenuPath(null)}
+              className="lg:hidden absolute top-full left-0 z-10 flex max-h-[calc(100dvh-5rem)] w-full flex-col overflow-y-auto overscroll-contain border-b border-border bg-background px-3 py-2.5 shadow-lg"
+            >
+              <div className="flex flex-col gap-0.5">
+                {NAV_LINKS.map(({ href, label }) => {
+                  const isActive = pathname === href || (href !== "/" && pathname?.startsWith(href));
+                  return (
+                    <Link
+                      key={href}
+                      href={href}
+                      prefetch={false}
+                      aria-current={isActive ? "page" : undefined}
+                      className={cn(
+                        "flex min-h-10 items-center text-sm font-medium transition-colors px-3 rounded-lg relative",
+                        isActive
+                          ? "text-primary font-semibold"
+                          : "text-muted-foreground hover:text-foreground hover:bg-muted/50"
+                      )}
+                    >
+                      {isActive && (
+                        <motion.span
+                          layoutId="active-mobile-nav-indicator"
+                          className="absolute inset-0 rounded-lg bg-primary/10 -z-10"
+                          transition={{
+                            type: "spring",
+                            stiffness: 380,
+                            damping: 30,
+                          }}
+                        />
+                      )}
+                      {label}
+                    </Link>
+                  );
+                })}
               </div>
-              {user.role === "client" ? (
-                <>
-                  <Button asChild variant="outline" className="min-h-11 w-full justify-start gap-2 cursor-pointer border-border text-foreground hover:bg-muted">
-                    <Link href="/linkbridge/client/dashboard">
-                      <LayoutDashboard className="w-4 h-4" /> Dashboard
-                    </Link>
-                  </Button>
-                  <Button asChild variant="outline" className="min-h-11 w-full justify-start gap-2 cursor-pointer border-border text-foreground hover:bg-muted">
-                    <Link href="/linkbridge/client/jobs">
-                      <Briefcase className="w-4 h-4" /> Manage Jobs
-                    </Link>
-                  </Button>
-                </>
-              ) : user.role === "admin" ? (
-                <Button asChild variant="outline" className="min-h-11 w-full justify-start gap-2 cursor-pointer border-border text-foreground hover:bg-muted">
-                  <Link href="/linkbridge/admin">
-                    <LayoutDashboard className="w-4 h-4" /> Admin Portal
-                  </Link>
-                </Button>
-              ) : user.role === "school" ? (
-                <Button asChild variant="outline" className="min-h-11 w-full justify-start gap-2 cursor-pointer border-border text-foreground hover:bg-muted">
-                  <Link href="/linkbridge/school-admin">
-                    <LayoutDashboard className="w-4 h-4" /> School Portal
-                  </Link>
-                </Button>
+              <hr className="my-2 border-border" />
+              {user ? (
+                <div className="flex flex-col gap-2">
+                  <div className="flex items-center gap-2.5 px-2 py-0.5 min-w-0">
+                    <div className="h-8 w-8 rounded-full border border-border/40 overflow-hidden relative shrink-0 bg-muted flex items-center justify-center font-bold text-xs">
+                      {user.avatar ? (
+                        <Image
+                          src={user.avatar}
+                          alt=""
+                          width={32}
+                          height={32}
+                          className="w-full h-full object-cover"
+                          unoptimized
+                        />
+                      ) : (
+                        <span className="text-xs font-bold text-primary">{initials}</span>
+                      )}
+                    </div>
+                    <div className="min-w-0">
+                      <p className="text-sm font-semibold text-foreground truncate">{user.name}</p>
+                      {user.email && <p className="text-xs text-muted-foreground truncate">{user.email}</p>}
+                    </div>
+                  </div>
+                  <div className="flex flex-col gap-1.5">
+                    {user.role === "client" ? (
+                      <div className="grid grid-cols-2 gap-2">
+                        <Button asChild size="sm" variant="outline" className="h-9 w-full justify-start gap-1.5 text-sm cursor-pointer border-border text-foreground hover:bg-muted">
+                          <Link href="/linkbridge/client/dashboard">
+                            <LayoutDashboard className="w-4 h-4 shrink-0" />
+                            <span className="truncate">Dashboard</span>
+                          </Link>
+                        </Button>
+                        <Button asChild size="sm" variant="outline" className="h-9 w-full justify-start gap-1.5 text-sm cursor-pointer border-border text-foreground hover:bg-muted">
+                          <Link href="/linkbridge/client/jobs">
+                            <Briefcase className="w-4 h-4 shrink-0" />
+                            <span className="truncate">Manage Jobs</span>
+                          </Link>
+                        </Button>
+                      </div>
+                    ) : user.role === "admin" ? (
+                      <div className="grid grid-cols-2 gap-2">
+                        <Button asChild size="sm" variant="outline" className="h-9 w-full justify-start gap-1.5 text-sm cursor-pointer border-border text-foreground hover:bg-muted">
+                          <Link href="/linkbridge/admin">
+                            <LayoutDashboard className="w-4 h-4 shrink-0" />
+                            <span className="truncate">Admin Portal</span>
+                          </Link>
+                        </Button>
+                        <Button onClick={handleLogout} size="sm" variant="destructive" className="h-9 w-full justify-center gap-1.5 text-sm cursor-pointer">
+                          <LogOut className="w-4 h-4 shrink-0" />
+                          <span>Logout</span>
+                        </Button>
+                      </div>
+                    ) : user.role === "school" ? (
+                      <div className="grid grid-cols-2 gap-2">
+                        <Button asChild size="sm" variant="outline" className="h-9 w-full justify-start gap-1.5 text-sm cursor-pointer border-border text-foreground hover:bg-muted">
+                          <Link href="/linkbridge/school-admin">
+                            <LayoutDashboard className="w-4 h-4 shrink-0" />
+                            <span className="truncate">School Portal</span>
+                          </Link>
+                        </Button>
+                        <Button onClick={handleLogout} size="sm" variant="destructive" className="h-9 w-full justify-center gap-1.5 text-sm cursor-pointer">
+                          <LogOut className="w-4 h-4 shrink-0" />
+                          <span>Logout</span>
+                        </Button>
+                      </div>
+                    ) : (
+                      <div className="grid grid-cols-2 gap-2">
+                        <Button asChild size="sm" variant="outline" className="h-9 w-full justify-start gap-1.5 text-sm cursor-pointer border-border text-foreground hover:bg-muted">
+                          <Link href="/linkbridge/freelancer/dashboard">
+                            <LayoutDashboard className="w-4 h-4 shrink-0" />
+                            <span className="truncate">Dashboard</span>
+                          </Link>
+                        </Button>
+                        <Button asChild size="sm" variant="outline" className="h-9 w-full justify-start gap-1.5 text-sm cursor-pointer border-border text-foreground hover:bg-muted">
+                          <Link href="/linkbridge/freelancer/applications">
+                            <FileText className="w-4 h-4 shrink-0" />
+                            <span className="truncate">Applications</span>
+                          </Link>
+                        </Button>
+                      </div>
+                    )}
+                    {user.role !== "admin" && user.role !== "school" && (
+                      <Button onClick={handleLogout} size="sm" variant="destructive" className="h-9 w-full justify-center gap-1.5 text-sm cursor-pointer">
+                        <LogOut className="w-4 h-4 shrink-0" />
+                        <span>Logout</span>
+                      </Button>
+                    )}
+                  </div>
+                </div>
               ) : (
-                <>
-                  <Button asChild variant="outline" className="min-h-11 w-full justify-start gap-2 cursor-pointer border-border text-foreground hover:bg-muted">
-                    <Link href="/linkbridge/freelancer/dashboard">
-                      <LayoutDashboard className="w-4 h-4" /> Dashboard
-                    </Link>
+                <div className="grid grid-cols-2 gap-2">
+                  <Button asChild size="sm" variant="outline" className="h-9 w-full justify-center text-sm cursor-pointer border-border text-foreground hover:bg-primary/10 hover:text-primary">
+                    <Link href="/login">Log in</Link>
                   </Button>
-                  <Button asChild variant="outline" className="min-h-11 w-full justify-start gap-2 cursor-pointer border-border text-foreground hover:bg-muted">
-                    <Link href="/linkbridge/freelancer/applications">
-                      <FileText className="w-4 h-4" /> My Applications
-                    </Link>
+                  <Button asChild size="sm" className="h-9 w-full justify-center text-sm cursor-pointer bg-primary text-primary-foreground">
+                    <Link href="/signup">Sign Up</Link>
                   </Button>
-                </>
+                </div>
               )}
-              <Button onClick={handleLogout} variant="destructive" className="min-h-11 w-full justify-start gap-2 cursor-pointer">
-                <LogOut className="w-4 h-4" /> Logout
-              </Button>
-            </>
-          ) : (
-            <>
-              <Button asChild variant="outline" className="min-h-11 w-full justify-center cursor-pointer border-border text-foreground hover:bg-primary/10 hover:text-primary">
-                <Link href="/login">Log in</Link>
-              </Button>
-              <Button asChild className="min-h-11 w-full justify-center cursor-pointer bg-primary text-primary-foreground ">
-                <Link href="/signup">Sign Up</Link>
-              </Button>
-            </>
-          )}
-        </nav>
-      )}
+            </motion.nav>
+          </>
+        )}
+      </AnimatePresence>
     </motion.header>
   )
 }

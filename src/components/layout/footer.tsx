@@ -157,7 +157,7 @@ export function Footer() {
                       formatImageAssetUrl(company.platform_icon, {
                         width: 64,
                         height: 64,
-                        fit: "contain",
+                        fit: "inside",
                         quality: 85,
                       }) || company.platform_icon
                     }

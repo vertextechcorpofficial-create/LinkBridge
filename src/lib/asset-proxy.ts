@@ -44,12 +44,21 @@ export async function proxyDirectusAsset(
 
   try {
     const query = new URL(req.url).searchParams.toString();
-    const url = `${config.baseUrl}/assets/${encodeURIComponent(id)}${query ? `?${query}` : ""}`;
-    const response = await fetch(url, {
+    const baseAssetUrl = `${config.baseUrl}/assets/${encodeURIComponent(id)}`;
+    const url = query ? `${baseAssetUrl}?${query}` : baseAssetUrl;
+    let response = await fetch(url, {
       method: "GET",
       headers: { Authorization: `Bearer ${config.token}` },
       cache: "no-store",
     });
+    // Fallback to raw asset if Directus rejects transform params for a given file type
+    if (!response.ok && query && response.status !== 404) {
+      response = await fetch(baseAssetUrl, {
+        method: "GET",
+        headers: { Authorization: `Bearer ${config.token}` },
+        cache: "no-store",
+      });
+    }
     if (!response.ok) return new NextResponse(null, { status: response.status });
 
     const contentType = response.headers.get("content-type") || "application/octet-stream";
@@ -60,10 +69,10 @@ export async function proxyDirectusAsset(
       "X-Content-Type-Options": "nosniff",
       "Cache-Control": access.protected
         ? "private, no-store"
-        : "public, max-age=86400, s-maxage=604800, stale-while-revalidate=86400",
+        : "public, max-age=31536000, immutable",
       "CDN-Cache-Control": access.protected
         ? "no-store"
-        : "public, max-age=604800, stale-while-revalidate=86400",
+        : "public, max-age=31536000, immutable",
     };
     if (!access.protected) {
       const etag = response.headers.get("etag");

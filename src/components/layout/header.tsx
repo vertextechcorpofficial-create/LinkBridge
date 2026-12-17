@@ -11,7 +11,7 @@ import { Button } from "@/components/ui/button"
 import { ThemeSelector } from "@/components/theme/ThemeSelector"
 import { useThemeSettings } from "@/components/theme/useThemeSettings"
 import { SeasonalLogoAccessory } from "@/components/seasonal/SeasonalBrandDecor"
-import { cn, formatAssetUrl } from "@/lib/utils"
+import { cn, formatImageAssetUrl } from "@/lib/utils"
 import { usePrimaryPlatformCompany } from "@/hooks/usePrimaryPlatformCompany"
 import {
   DropdownMenu,
@@ -97,9 +97,12 @@ export function Header() {
             if (clientJson.company) {
               const comp = clientJson.company
               const logo = comp.company_logo
-                ? comp.company_logo.startsWith("http") || comp.company_logo.startsWith("/")
-                  ? comp.company_logo
-                  : `/api/client/assets/${comp.company_logo}`
+                ? formatImageAssetUrl(comp.company_logo, {
+                    width: 64,
+                    height: 64,
+                    fit: "cover",
+                    quality: 80,
+                  }) || ""
                 : ""
               setUser({
                 name: comp.company_name || "Client Portal",
@@ -126,9 +129,12 @@ export function Header() {
               const name = `${f.user_fname || f.first_name || ""} ${f.user_lname || f.last_name || ""}`.trim() || "User"
               const rawAvatar = f.profile_image_url || f.profile_picture || ""
               const avatar = rawAvatar
-                ? rawAvatar.startsWith("http") || rawAvatar.startsWith("/")
-                  ? rawAvatar
-                  : `/api/client/assets/${rawAvatar}`
+                ? formatImageAssetUrl(rawAvatar, {
+                    width: 64,
+                    height: 64,
+                    fit: "cover",
+                    quality: 80,
+                  }) || ""
                 : ""
               setUser({
                 name,
@@ -223,8 +229,15 @@ export function Header() {
               company.platform_icon.startsWith("http") ||
               /^[0-9a-f]{8}-[0-9a-f]{4}/i.test(company.platform_icon)) ? (
               <Image
-                src={formatAssetUrl(company.platform_icon) || company.platform_icon}
-                alt={company?.platform_name || "LinkBridge"}
+                src={
+                  formatImageAssetUrl(company.platform_icon, {
+                    width: 64,
+                    height: 64,
+                    fit: "contain",
+                    quality: 85,
+                  }) || company.platform_icon
+                }
+                alt=""
                 width={32}
                 height={32}
                 className="object-contain shrink-0"
@@ -234,7 +247,7 @@ export function Header() {
             ) : (
               <Image
                 src="/Link-Bridge-logo.png"
-                alt="LinkBridge"
+                alt=""
                 width={32}
                 height={32}
                 className="object-contain shrink-0"
@@ -294,7 +307,7 @@ export function Header() {
                     {user.avatar ? (
                       <Image
                         src={user.avatar}
-                        alt={user.name}
+                        alt=""
                         width={28}
                         height={28}
                         className="w-full h-full object-cover"
@@ -448,7 +461,7 @@ export function Header() {
                   {user.avatar ? (
                     <Image
                       src={user.avatar}
-                      alt={user.name}
+                      alt=""
                       width={36}
                       height={36}
                       className="w-full h-full object-cover"

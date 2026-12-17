@@ -139,7 +139,7 @@ export function Footer() {
     ];
 
   return (
-    <footer className="relative z-10 bg-background/50 backdrop-blur-md border-t border-border/40 pt-16 pb-8">
+    <footer className="relative z-10 bg-background/95 border-t border-border/40 pt-16 pb-8">
       <SlideUp className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-8 mb-12">
           <div className="col-span-2 lg:col-span-2">
@@ -153,8 +153,15 @@ export function Footer() {
                     company.platform_icon.startsWith("http") ||
                     /^[0-9a-f]{8}-[0-9a-f]{4}/i.test(company.platform_icon)) ? (
                   <Image
-                    src={formatAssetUrl(company.platform_icon) || company.platform_icon}
-                    alt={company?.platform_name || "LinkBridge"}
+                    src={
+                      formatImageAssetUrl(company.platform_icon, {
+                        width: 64,
+                        height: 64,
+                        fit: "contain",
+                        quality: 85,
+                      }) || company.platform_icon
+                    }
+                    alt=""
                     width={28}
                     height={28}
                     className="object-contain shrink-0"
@@ -164,7 +171,7 @@ export function Footer() {
                 ) : (
                   <Image
                     src="/Link-Bridge-logo.png"
-                    alt="LinkBridge"
+                    alt=""
                     width={28}
                     height={28}
                     className="object-contain shrink-0"

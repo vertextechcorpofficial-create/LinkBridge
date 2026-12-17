@@ -20,6 +20,7 @@ import {
   ParallaxScaleReveal,
 } from "@/components/public/ParallaxMotion";
 import { useAuthSession } from "@/hooks/useAuthSession";
+import { formatImageAssetUrl } from "@/lib/utils";
 import type { TrustedCompany } from "@/modules/public/company-profile/types";
 import type { PublicPartnerSchool } from "@/modules/public/landing-content/types";
 
@@ -90,8 +91,14 @@ function OrgAvatar({
   tone: "employer" | "school";
 }) {
   const [failed, setFailed] = useState(false);
+  const optimizedSrc = formatImageAssetUrl(src, {
+    width: 96,
+    height: 96,
+    fit: "cover",
+    quality: 80,
+  });
 
-  if (!src || failed) {
+  if (!optimizedSrc || failed) {
     return (
       <div
         className={`w-12 h-12 rounded-xl flex items-center justify-center font-bold text-sm shrink-0 border ${
@@ -109,8 +116,12 @@ function OrgAvatar({
     <div className="w-12 h-12 rounded-xl overflow-hidden border border-border/80 bg-muted/40 shrink-0 flex items-center justify-center">
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
-        src={src}
-        alt={name}
+        src={optimizedSrc}
+        alt=""
+        width={48}
+        height={48}
+        loading="lazy"
+        decoding="async"
         onError={() => setFailed(true)}
         className="w-full h-full object-cover"
       />

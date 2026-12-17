@@ -11,6 +11,7 @@ import {
   GlassSpotlightCard,
   ParallaxDepth,
 } from "@/components/public/ParallaxMotion";
+import { formatImageAssetUrl } from "@/lib/utils";
 import type { PublicCareerArticlePreview } from "@/modules/public/landing-content/types";
 
 export interface LatestCareerAdviceConfig {
@@ -36,20 +37,24 @@ const COVER_GRADIENTS = [
 
 function ArticleCover({
   src,
-  title,
   category,
   coverTagline,
   index,
 }: {
   src: string | null;
-  title: string;
   category: string;
   coverTagline: string;
   index: number;
 }) {
   const [failed, setFailed] = useState(false);
+  const optimizedSrc = formatImageAssetUrl(src, {
+    width: 640,
+    height: 352,
+    fit: "cover",
+    quality: 80,
+  });
 
-  if (!src || failed) {
+  if (!optimizedSrc || failed) {
     const gradient = COVER_GRADIENTS[index % COVER_GRADIENTS.length];
     return (
       <div
@@ -71,12 +76,16 @@ function ArticleCover({
     <div className="w-full h-44 relative overflow-hidden bg-muted">
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
-        src={src}
-        alt={title}
+        src={optimizedSrc}
+        alt=""
+        width={640}
+        height={352}
+        loading="lazy"
+        decoding="async"
         onError={() => setFailed(true)}
         className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
       />
-      <Badge className="absolute top-3 left-3 bg-background/85 backdrop-blur-md text-foreground border border-border/80 text-[11px]">
+      <Badge className="absolute top-3 left-3 bg-background/90 text-foreground border border-border/80 text-[11px]">
         {category}
       </Badge>
     </div>

@@ -42,7 +42,7 @@ import {
 } from "@/components/public/LatestCareerAdviceSection";
 import { PublicFaqAccordion } from "@/components/public/PublicFaqAccordion";
 import { HeroBackdrop, HeroFloatingJobs } from "@/components/public/HeroDecor";
-import { cn, formatAssetUrl, formatJobType } from "@/lib/utils";
+import { cn, formatImageAssetUrl, formatJobType } from "@/lib/utils";
 import { getPublicJobs } from "@/app/api/public/find-jobs/route";
 import { getTrustedCompanies } from "@/modules/public/company-profile/services/company-profile.service";
 import {
@@ -286,7 +286,13 @@ async function getFeaturedJobs(pinnedJobIds: number[] = []) {
         workArrangement: j.work_arrangement || null,
         type: formatJobType(j.job_type),
         salary: formatSalary(j),
-        logo: formatAssetUrl(company.logo) || getInitials(company.name),
+        logo:
+          formatImageAssetUrl(company.logo, {
+            width: 104,
+            height: 104,
+            fit: "cover",
+            quality: 80,
+          }) || getInitials(company.name),
         posted: getRelativeTimeString(j.created_at),
         createdAtMs: Number.isNaN(createdMs) ? 0 : createdMs,
         isNew,

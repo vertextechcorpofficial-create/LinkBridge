@@ -1,7 +1,7 @@
 // src/app/api/client/talent-search/suggestions/route.ts
 
 import { NextRequest, NextResponse } from "next/server";
-import { authenticateRequest, isClientSession } from "@/lib/authenticated-session";
+import { authenticateRequest, canReadClientPortal } from "@/lib/authenticated-session";
 import { checkCompanyVerificationStatus } from "@/lib/status-validator";
 import { cleanText, COMMON_SCHOOL_ALIASES, generateSchoolAcronym } from "@/modules/matching-engine";
 import {
@@ -324,7 +324,7 @@ export async function GET(req: NextRequest) {
     if (!session) {
       return NextResponse.json({ error: "Unauthorized.", suggestions: [] }, { status: 401 });
     }
-    if (!isClientSession(session)) {
+    if (!canReadClientPortal(session)) {
       return NextResponse.json({ error: "Client account required.", suggestions: [] }, { status: 403 });
     }
 

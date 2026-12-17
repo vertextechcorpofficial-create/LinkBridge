@@ -1,5 +1,10 @@
 import { Suspense } from "react";
-import { MyReports } from "@/modules/trust-safety/portal";
-export default function Page() {
-  return <Suspense><MyReports /></Suspense>;
+import { MyReportsModule } from "@/modules/shared/reports/MyReportsModule";
+
+export default function ClientReportsPage() {
+  return (
+    <Suspense>
+      <MyReportsModule />
+    </Suspense>
+  );
 }

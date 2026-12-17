@@ -67,6 +67,29 @@ export function MessageReportDetailModal({ item, queue }: {
           })}
           {item.context_offset + item.context_messages.length < item.context_total && more(false)}
         </div>
+        {!!item.snapshot_messages?.length && (
+          <details className="rounded-xl border bg-muted/20 p-3 text-xs">
+            <summary className="cursor-pointer font-semibold">
+              Captured snapshot at report time ({item.snapshot_messages.length} messages)
+            </summary>
+            <div className="mt-3 space-y-2">
+              {item.snapshot_messages.map((m) => (
+                <div key={m.message_id} className="rounded-lg border bg-background p-2.5">
+                  <p className="font-semibold text-muted-foreground">
+                    {userName(
+                      m.sender_id === item.reported_user_id ? item.reported_user : item.reporter,
+                      m.sender_id,
+                    )}{" "}
+                    · {dateLabel(m.created_at)} · #{m.message_id}
+                  </p>
+                  <p className="mt-1 whitespace-pre-wrap wrap-anywhere">
+                    {m.is_deleted ? "Message was already deleted when captured." : m.message_content || "—"}
+                  </p>
+                </div>
+              ))}
+            </div>
+          </details>
+        )}
       </>}
     </DecisionDialog>
   );

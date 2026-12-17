@@ -235,6 +235,18 @@ export function isFreelancerSession(
   return hasRole(session, [1], ["FREELANCER"]);
 }
 
+export function canReadFreelancerPortal(
+  session: Pick<AuthenticatedSession, "roleId" | "roleName">,
+): boolean {
+  return isFreelancerSession(session) || isAdministratorSession(session);
+}
+
+export function canReadClientPortal(
+  session: Pick<AuthenticatedSession, "roleId" | "roleName">,
+): boolean {
+  return isClientSession(session) || isAdministratorSession(session);
+}
+
 export function isSchoolAdminSession(
   session: Pick<AuthenticatedSession, "roleId" | "roleName">,
 ): boolean {
@@ -245,6 +257,21 @@ export function isSchoolAdminSession(
     "SCHOOLADMIN",
     "SCHOOL",
   ]);
+}
+
+export function canReadSchoolAdminPortal(
+  session: Pick<AuthenticatedSession, "roleId" | "roleName">,
+): boolean {
+  return isSchoolAdminSession(session) || isAdministratorSession(session);
+}
+
+export function getRoleDashboardPath(
+  session: Pick<AuthenticatedSession, "roleId" | "roleName">,
+): string {
+  if (isAdministratorSession(session)) return "/linkbridge/admin";
+  if (isClientSession(session)) return "/linkbridge/client/dashboard";
+  if (isSchoolAdminSession(session)) return "/linkbridge/school-admin";
+  return "/linkbridge/freelancer/dashboard";
 }
 
 /**

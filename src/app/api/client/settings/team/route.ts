@@ -1,7 +1,7 @@
 // src/app/api/client/settings/team/route.ts
 
 import { NextRequest, NextResponse } from "next/server";
-import { authenticateRequest, isClientSession } from "@/lib/authenticated-session";
+import { authenticateRequest, canReadClientPortal, isClientSession } from "@/lib/authenticated-session";
 import { safeErrorMessage } from "@/lib/api-error";
 import { DirectusError, directusItems, directusSettled } from "@/lib/server/directus";
 
@@ -28,7 +28,7 @@ export async function GET(req: NextRequest) {
     if (!session) {
       return NextResponse.json({ error: "Unauthorized." }, { status: 401 });
     }
-    if (!isClientSession(session)) {
+    if (!canReadClientPortal(session)) {
       return NextResponse.json({ error: "Client account required." }, { status: 403 });
     }
 

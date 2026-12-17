@@ -15,9 +15,24 @@ async function request<T>(url: string, init?: RequestInit): Promise<T> {
 function errorMessage(err: unknown) {
   return err instanceof Error ? err.message : "Something went wrong. Try again.";
 }
-export function useReportQueue<T extends ReportRow, D extends T>(kind: ReportKind, revision: number) {
+export function useReportQueue<T extends ReportRow, D extends T>(
+  kind: ReportKind,
+  revision: number,
+  initialFilters?: Partial<ReportFilters>,
+) {
   const base = "/api/vos-admin/reports/" + kind;
-  const [filters, setFilters] = useState<ReportFilters>({ status: "", reason: "", scope: "", q: "", page: 1, pageSize: 20 });
+  const [filters, setFilters] = useState<ReportFilters>({
+    status: "",
+    reason: "",
+    scope: "",
+    severity: "",
+    source: "",
+    target_type: "",
+    q: "",
+    page: 1,
+    pageSize: 20,
+    ...initialFilters,
+  });
   const [search, setSearch] = useState("");
   const [reload, setReload] = useState(0);
   const [result, setResult] = useState<{ key: string; data?: ReportPage<T>; error?: string }>();
@@ -26,7 +41,11 @@ export function useReportQueue<T extends ReportRow, D extends T>(kind: ReportKin
   const [saving, setSaving] = useState(false);
   const detailRequest = useRef<AbortController | null>(null);
   const submitting = useRef(false);
-  const query = new URLSearchParams(Object.entries(filters).map(([k, v]) => [k, String(v)])).toString();
+  const query = new URLSearchParams(
+    Object.entries(filters)
+      .filter(([, v]) => v !== undefined && v !== "")
+      .map(([k, v]) => [k, String(v)]),
+  ).toString();
   const key = [revision, reload, query].join(":");
 
   useEffect(() => {

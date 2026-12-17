@@ -123,6 +123,7 @@ export interface PublicSchoolCourse {
 
 export interface PublicSchoolAdminProfile {
   user_id: number;
+  reportable_user_id?: number;
   user_fname: string;
   user_lname: string;
   user_email?: string;
@@ -167,7 +168,7 @@ export async function getPublicFreelancerProfile(
     const url = new URL(`${DIRECTUS_BASE}/items/vs_user/${id}`);
     url.searchParams.append(
       "fields",
-      "user_id,user_fname,user_lname,user_email,role_id,user_position,job_seeker_profile.*,vs_job_seeker_profile.*,profile_image_url,skills.skill_id.skill_name,vs_user_skills_map.skill_id.skill_name,vs_work_experience.*,work_experience.*,vs_employee_education.*,education.*,vs_employee_education.school_id.*,vs_employee_education.school_course_id.*,vs_certifications.*,certifications.*,vs_job_preferences.*,job_preferences.*,vs_user_social_links.*,social_links.*"
+      "user_id,user_fname,user_lname,user_email,role_id,role,isAdmin,user_position,job_seeker_profile.*,vs_job_seeker_profile.*,profile_image_url,skills.skill_id.skill_name,vs_user_skills_map.skill_id.skill_name,vs_work_experience.*,work_experience.*,vs_employee_education.*,education.*,vs_employee_education.school_id.*,vs_employee_education.school_course_id.*,vs_certifications.*,certifications.*,vs_job_preferences.*,job_preferences.*,vs_user_social_links.*,social_links.*"
     );
 
     const res = await fetch(url.toString(), {
@@ -186,8 +187,18 @@ export async function getPublicFreelancerProfile(
 
     if (!user) return null;
 
+    const roleId = user.role_id != null ? Number(user.role_id) : null;
+    const roleUpper = typeof user.role === "string" ? user.role.trim().toUpperCase() : "";
+    const isAdminAccount =
+      Boolean(user.isAdmin) ||
+      roleId === 3 ||
+      roleId === 5 ||
+      roleUpper === "ADMIN" ||
+      roleUpper === "ADMINISTRATOR";
+    if (isAdminAccount) return null;
+
     // If it's a client (role_id=2), they don't have a job seeker profile, but we can still show their basic info
-    if (user.role_id === 2) {
+    if (roleId === 2) {
       return {
         user_id: user.user_id,
         user_fname: user.user_fname,
@@ -198,8 +209,8 @@ export async function getPublicFreelancerProfile(
       };
     }
 
-    // Strict checks: must be a freelancer (role_id=1)
-    if (user.role_id !== 1) return null;
+    // Must be a freelancer (role_id=1 or legacy freelancer with null role_id)
+    if (roleId !== 1 && roleId !== null) return null;
 
     let rawProfiles = user.job_seeker_profile || user.vs_job_seeker_profile || [];
     if (!rawProfiles || rawProfiles.length === 0) {
@@ -215,9 +226,12 @@ export async function getPublicFreelancerProfile(
       }
     }
     const profiles = Array.isArray(rawProfiles) ? rawProfiles : [rawProfiles];
+    const viewerIsOwner = isSelf(callerUserId, id);
+    const viewerIsAdmin = callerRole === 3 || callerRole === 5;
     const publicProfile = profiles.find((p: any) => {
       if (!p) return false;
-      const vis = p.profile_visibility?.toLowerCase() || "";
+      if (viewerIsOwner || viewerIsAdmin) return true;
+      const vis = p.profile_visibility?.toLowerCase().trim() || "";
       return vis === "public" || (vis === "recruiters only" && callerRole === 2);
     });
 
@@ -650,6 +664,11 @@ export async function getPublicSchoolAdminProfile(
       }
     }
 
+    const reportableUserId =
+      school_name && Number(user?.role_id) === 4 && Number(user?.user_id) > 0
+        ? Number(user.user_id)
+        : undefined;
+
     // 2. Direct School Fallback by school_id
     if (!school_name) {
       try {
@@ -730,6 +749,7 @@ export async function getPublicSchoolAdminProfile(
 
     return {
       user_id: user?.user_id || id,
+      reportable_user_id: reportableUserId,
       user_fname: user?.user_fname || "",
       user_lname: user?.user_lname || "",
       // school_email is the institution's published contact; the admin's own

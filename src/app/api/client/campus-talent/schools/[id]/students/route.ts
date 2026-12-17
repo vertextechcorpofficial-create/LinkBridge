@@ -2,7 +2,7 @@
 // GET: Fetch students for a specific school, resolving registered user profiles.
 
 import { NextRequest, NextResponse } from "next/server";
-import { authenticateRequest, isClientSession } from "@/lib/authenticated-session";
+import { authenticateRequest, canReadClientPortal } from "@/lib/authenticated-session";
 import { checkCompanyVerificationStatus } from "@/lib/status-validator";
 import {
   DirectusError,
@@ -91,7 +91,7 @@ export async function GET(
     if (!session) {
       return NextResponse.json({ error: "Unauthorized." }, { status: 401 });
     }
-    if (!isClientSession(session)) {
+    if (!canReadClientPortal(session)) {
       return NextResponse.json(
         { error: "Forbidden: employer access required." },
         { status: 403 }

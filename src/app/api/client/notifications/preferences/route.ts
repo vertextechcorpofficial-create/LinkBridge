@@ -1,7 +1,7 @@
 // src/app/api/client/notifications/preferences/route.ts
 
 import { NextRequest, NextResponse } from "next/server";
-import { authenticateRequest, isClientSession } from "@/lib/authenticated-session";
+import { authenticateRequest, canReadClientPortal, isClientSession } from "@/lib/authenticated-session";
 import { safeErrorMessage } from "@/lib/api-error";
 
 export const runtime = "nodejs";
@@ -36,7 +36,7 @@ export async function GET(req: NextRequest) {
       return NextResponse.json({ error: "Unauthorized." }, { status: 401 });
     }
 
-    if (session && !isClientSession(session)) {
+    if (session && !canReadClientPortal(session)) {
       return NextResponse.json({ error: "Forbidden: employer access required." }, { status: 403 });
     }
 

@@ -51,7 +51,8 @@ export async function callGeminiRaw(
   prompt: string,
   timeoutMs: number = DEFAULT_GEMINI_TIMEOUT_MS,
   modelOverride?: string,
-  fallbackModel?: string
+  fallbackModel?: string,
+  responseMimeType?: string
 ): Promise<GeminiRawResult> {
   const activeModel = modelOverride || GEMINI_MODEL;
 
@@ -82,6 +83,7 @@ export async function callGeminiRaw(
         generationConfig: {
           temperature: 0.2,
           maxOutputTokens: 2048,
+          ...(responseMimeType ? { responseMimeType } : {}),
         },
       }),
       signal: controller.signal,
@@ -96,7 +98,7 @@ export async function callGeminiRaw(
       console.warn(
         `[geminiClient] 🔄 HTTP ${httpStatus} on ${activeModel}. Failing over to backup model: ${fallbackModel}`
       );
-      return await callGeminiRaw(prompt, timeoutMs, fallbackModel, undefined);
+      return await callGeminiRaw(prompt, timeoutMs, fallbackModel, undefined, responseMimeType);
     }
 
     if (!res.ok) {
@@ -140,7 +142,7 @@ export async function callGeminiRaw(
     // Attempt failover on timeout if fallback is provided
     if (timedOut && fallbackModel && fallbackModel !== activeModel) {
       console.warn(`[geminiClient] ⏱️ Timeout on ${activeModel}. Failing over to backup model: ${fallbackModel}`);
-      return await callGeminiRaw(prompt, timeoutMs, fallbackModel, undefined);
+      return await callGeminiRaw(prompt, timeoutMs, fallbackModel, undefined, responseMimeType);
     }
 
     return {

@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { authenticateRequest, isClientSession } from "@/lib/authenticated-session";
+import { authenticateRequest, canReadClientPortal, isClientSession } from "@/lib/authenticated-session";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -73,7 +73,7 @@ function errorResponse(message: string, status: number): NextResponse {
 export async function GET(req: NextRequest) {
   const session = await authenticateRequest(req);
   if (!session) return errorResponse("Unauthorized.", 401);
-  if (!isClientSession(session)) return errorResponse("Client account required.", 403);
+  if (!canReadClientPortal(session)) return errorResponse("Client account required.", 403);
 
   const config = getDirectusConfig();
   if (!config) return errorResponse("Directus base URL not configured.", 503);

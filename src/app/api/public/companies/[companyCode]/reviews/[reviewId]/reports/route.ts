@@ -4,6 +4,7 @@ import { authenticateRequest } from "@/lib/authenticated-session";
 import { toId } from "@/lib/server/route";
 import { safeErrorMessage } from "@/lib/api-error";
 import { reportReasons } from "@/modules/public/company-profile/reviews";
+import { createAuditRecordStrictRepo } from "@/modules/vos-admin/audit-trail/services/audit.repo";
 import { z } from "zod";
 
 export const runtime = "nodejs";
@@ -52,6 +53,21 @@ export async function POST(
     if (!newReport) {
       return NextResponse.json({ error: "Failed to submit review report" }, { status: 500 });
     }
+
+    await createAuditRecordStrictRepo({
+      event_type: "COMPANY_REVIEW_REPORT_CREATED",
+      event_category: "TRUST_SAFETY",
+      action: "SUBMIT",
+      status: "SUCCESS",
+      actor_type: "USER",
+      actor_user_id: userId,
+      resource_type: "COMPANY_REVIEW_REPORT",
+      resource_id: String(newReport.report_id ?? rId),
+      reason: body.data.reason_code,
+      new_values: { review_id: rId, company_code: companyCode, reason_code: body.data.reason_code },
+    }).catch((err) => {
+      console.error("[POST company review report] Audit write failed:", err);
+    });
 
     return NextResponse.json(newReport, { status: 201 });
   } catch (error: unknown) {

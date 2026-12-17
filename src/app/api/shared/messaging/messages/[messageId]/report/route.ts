@@ -3,6 +3,8 @@ import { json } from "@/lib/server/route";
 import { authenticateRequest } from "@/lib/authenticated-session";
 import { getPHTimeString } from "@/lib/utils";
 import { safeErrorMessage } from "@/lib/api-error";
+import { createAuditRecordStrictRepo } from "@/modules/vos-admin/audit-trail/services/audit.repo";
+import { captureMessageReportSnapshot } from "@/modules/vos-admin/reports/services/snapshot.service";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -181,6 +183,11 @@ export async function POST(
     }
 
     const now = getPHTimeString();
+    const contentSnapshot = await captureMessageReportSnapshot(
+      targetConversationId,
+      targetMessageId,
+      reportScope,
+    ).catch(() => null);
 
     // Prepare report payload matching vs_message_report schema
     const reportPayload: Record<string, unknown> = {
@@ -191,6 +198,7 @@ export async function POST(
       reported_user_id: counterpartId,
       reason_code,
       report_details: report_details?.trim() || null,
+      ...(contentSnapshot ? { content_snapshot: contentSnapshot } : {}),
       status: "PENDING",
       created_at: now,
     };
@@ -204,6 +212,11 @@ export async function POST(
 
     let postRes = await insert();
     let errText = postRes.ok ? "" : await postRes.text();
+    if (!postRes.ok && /content_snapshot/i.test(errText) && !/RECORD_NOT_UNIQUE|Duplicate entry/i.test(errText)) {
+      delete reportPayload.content_snapshot;
+      postRes = await insert();
+      errText = postRes.ok ? "" : await postRes.text();
+    }
     if (!postRes.ok && /report_scope/i.test(errText) && !/RECORD_NOT_UNIQUE|Duplicate entry/i.test(errText)) {
       delete reportPayload.report_scope;
       postRes = await insert();
@@ -251,8 +264,33 @@ export async function POST(
         { error: "Failed to submit report. Please try again later." }, postRes.status >= 400 && postRes.status < 600 ? postRes.status : 500);
     }
 
+    const createdJson = await postRes.json().catch(() => null);
+    const createdReportId = createdJson?.data?.report_id;
+
+    await createAuditRecordStrictRepo({
+      event_type: "MESSAGE_REPORT_CREATED",
+      event_category: "TRUST_SAFETY",
+      action: "SUBMIT",
+      status: "SUCCESS",
+      actor_type: "USER",
+      actor_user_id: reporterUserId,
+      resource_type: "MESSAGE_REPORT",
+      resource_id: String(createdReportId ?? targetMessageId),
+      reason: reason_code,
+      new_values: {
+        message_id: targetMessageId,
+        conversation_id: targetConversationId,
+        report_scope: reportScope,
+        reported_user_id: counterpartId,
+        reason_code,
+      },
+    }).catch((err) => {
+      console.error("[POST /api/shared/messaging/messages/[id]/report] Audit write failed:", err);
+    });
+
     return json({
       success: true,
+      report_id: createdReportId,
       message: "Thank you. Your report has been submitted and will be reviewed by our moderation team.",
     });
   } catch (err: unknown) {

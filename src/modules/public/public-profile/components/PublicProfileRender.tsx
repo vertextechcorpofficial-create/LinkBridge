@@ -1,4 +1,6 @@
 import React from "react";
+import { ReportContentButton } from "@/modules/shared/reports/components/ReportContentButton";
+import { ShareProfileButton } from "./ShareProfileButton";
 import { User, Globe, Briefcase, Mail, GraduationCap, Award, MapPin, Calendar, ExternalLink, Link2 } from "lucide-react";
 import { PublicFreelancerProfile } from "../services/public-profile.service";
 import { safeUrl } from "@/lib/safe-url";
@@ -28,24 +30,34 @@ function formatSalary(amount?: number | string | null) {
 export function PublicProfileRender({ profile }: Props) {
   const portfolioHref = safeUrl(profile.portfolio_url);
   return (
-    <div className="mx-auto w-full max-w-[85%] 2xl:max-w-7xl space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
+    <div className="mx-auto w-full max-w-6xl space-y-6 px-0 sm:space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
       {/* Header Section */}
       <div className="relative overflow-hidden rounded-2xl border bg-card text-card-foreground shadow-sm">
-        <div className="h-32 w-full bg-gradient-to-r from-primary/40 via-primary/20 to-primary/5"></div>
-        <div className="px-8 pb-8 pt-0 flex flex-col sm:flex-row gap-6 items-start sm:items-end -mt-12 relative z-10">
-          <div className="h-24 w-24 rounded-full border-4 border-background bg-muted flex items-center justify-center shrink-0 overflow-hidden shadow-md">
+        <div className="h-28 w-full bg-gradient-to-r from-primary/40 via-primary/20 to-primary/5 sm:h-32"></div>
+        <div className="relative z-10 -mt-12 flex flex-col items-start gap-4 px-4 pb-6 pt-0 sm:flex-row sm:items-end sm:gap-6 sm:px-8 sm:pb-8">
+          <div className="h-20 w-20 rounded-full border-4 border-background bg-muted flex items-center justify-center shrink-0 overflow-hidden shadow-md sm:h-24 sm:w-24">
             {profile.avatar_url ? (
               /* eslint-disable-next-line @next/next/no-img-element */
               <img src={profile.avatar_url} alt="Avatar" className="h-full w-full object-cover" />
             ) : (
-              <User className="h-10 w-10 text-muted-foreground" />
+              <User className="h-9 w-9 text-muted-foreground sm:h-10 sm:w-10" />
             )}
           </div>
-          <div className="flex-1 space-y-1">
-            <h1 className="text-3xl font-bold tracking-tight">
-              {profile.user_fname} {profile.user_lname}
-            </h1>
-            <p className="text-lg text-muted-foreground font-medium">
+          <div className="min-w-0 w-full flex-1 space-y-1">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h1 className="text-2xl font-bold tracking-tight wrap-anywhere sm:text-3xl">
+                {profile.user_fname} {profile.user_lname}
+              </h1>
+              <div className="flex flex-wrap items-center gap-2">
+                <ShareProfileButton path={`/freelancer/${profile.user_id}`} />
+                <ReportContentButton
+                  targetType="PROFILE"
+                  targetId={profile.user_id}
+                  title={`${profile.user_fname} ${profile.user_lname}`.trim()}
+                />
+              </div>
+            </div>
+            <p className="text-base text-muted-foreground font-medium wrap-anywhere sm:text-lg">
               {profile.headline || "Freelancer"}
             </p>
           </div>

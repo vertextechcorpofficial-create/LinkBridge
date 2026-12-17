@@ -5,7 +5,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import {
   authenticateRequest,
-  isClientSession,
+  canReadClientPortal,
 } from "@/lib/authenticated-session";
 import { listCompanyAssessmentTaskLibrary } from "@/modules/client/pipeline/services/assessment-task.library";
 
@@ -53,7 +53,7 @@ export async function GET(req: NextRequest) {
   const session = await authenticateRequest(req);
   if (!session)
     return NextResponse.json({ error: "Unauthorized." }, { status: 401 });
-  if (!isClientSession(session))
+  if (!canReadClientPortal(session))
     return NextResponse.json(
       { error: "Client account required." },
       { status: 403 }

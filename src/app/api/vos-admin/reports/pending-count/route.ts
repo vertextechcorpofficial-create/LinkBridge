@@ -4,9 +4,27 @@ import type { ReportsPendingSummary } from "@/modules/vos-admin/reports/types/re
 
 export const GET = withRoute(async (): Promise<ReportsPendingSummary> => {
   const filter = { status: { _eq: "PENDING" } };
-  const [messagesPending, reviewsPending] = await Promise.all([
-    countRows(collections.messages, "report_id", filter),
-    countRows(collections.reviews, "report_id", filter),
-  ]);
-  return { messagesPending, reviewsPending, totalPending: messagesPending + reviewsPending };
+  const safeContentCount = (targetType: "JOB" | "COMPANY" | "PROFILE") =>
+    countRows(collections.content, "report_id", {
+      ...filter,
+      target_type: { _eq: targetType },
+    }).catch(() => 0);
+
+  const [jobsPending, companiesPending, profilesPending, messagesPending, reviewsPending] =
+    await Promise.all([
+      safeContentCount("JOB"),
+      safeContentCount("COMPANY"),
+      safeContentCount("PROFILE"),
+      countRows(collections.messages, "report_id", filter),
+      countRows(collections.reviews, "report_id", filter),
+    ]);
+  return {
+    jobsPending,
+    companiesPending,
+    profilesPending,
+    messagesPending,
+    reviewsPending,
+    totalPending:
+      jobsPending + companiesPending + profilesPending + messagesPending + reviewsPending,
+  };
 }, { auth: "admin" });

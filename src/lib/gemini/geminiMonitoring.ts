@@ -18,6 +18,7 @@ export type GeminiFeature =
   | "BEST_MATCH"
   | "ROLE_INTELLIGENCE"
   | "AUTO_CREATE_JOB"
+  | "JOB_SAFETY_SCREENING"
   | "REFINE_JOB_TEXT"
   | "COMPANY_PROFILE_AI"
   | "REFINE_COMPANY_TEXT"
@@ -36,6 +37,7 @@ interface MonitoringParams {
   userId?: number;
   companyId?: number;
   timeoutMs?: number;
+  responseMimeType?: string;
 }
 
 const DIRECTUS_BASE = (process.env.NEXT_PUBLIC_API_BASE_URL || "").replace(/\/$/, "");
@@ -143,6 +145,7 @@ export async function callGeminiMonitored(params: MonitoringParams): Promise<str
     userId,
     companyId,
     timeoutMs,
+    responseMimeType,
   } = params;
 
   const requestId = generateRequestId();
@@ -164,7 +167,8 @@ export async function callGeminiMonitored(params: MonitoringParams): Promise<str
       prompt,
       timeoutMs,
       primaryModel?.id,
-      fallbackModel?.id || undefined
+      fallbackModel?.id || undefined,
+      responseMimeType
     );
   }
 

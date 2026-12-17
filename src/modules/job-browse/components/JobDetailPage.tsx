@@ -2,6 +2,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
+import { ReportContentButton } from "@/modules/shared/reports/components/ReportContentButton";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -171,10 +172,10 @@ export default function JobDetailPage({ jobId }: Props) {
   useEffect(() => {
     async function loadJob() {
       try {
-        const res = await fetch("/api/freelancer/jobs");
+        const res = await fetch(`/api/freelancer/jobs?job_id=${jobId}`);
         const json = await res.json();
         if (!res.ok) throw new Error(json.error || "Failed to load jobs.");
-        const matched = (json.jobs as PublicJobPosting[]).find((j) => j.job_id === jobId);
+        const matched = (json.jobs as PublicJobPosting[]).find((j) => Number(j.job_id) === jobId);
         if (!matched) throw new Error("Job listing not found.");
         setJob(matched);
 
@@ -513,6 +514,13 @@ export default function JobDetailPage({ jobId }: Props) {
               <Share2 className="h-4 w-4" />
               Refer a Friend
             </Button>
+            <ReportContentButton
+              targetType="JOB"
+              targetId={jobId}
+              companyId={job.company_id}
+              title={job.job_title}
+              className="w-full h-10 rounded-xl border border-border/60"
+            />
           </div>
 
           {/* Card 2: About Client */}

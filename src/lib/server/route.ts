@@ -137,7 +137,12 @@ export function withRoute(
 
         if (auth !== "any") {
           const guard = ROLE_GUARDS[auth];
-          if (!guard.predicate(session)) {
+          const isReadRequest = req.method === "GET" || req.method === "HEAD";
+          const adminPortalRead =
+            isReadRequest &&
+            (auth === "freelancer" || auth === "client") &&
+            isAdministratorSession(session);
+          if (!guard.predicate(session) && !adminPortalRead) {
             return json({ error: guard.message }, 403);
           }
         }

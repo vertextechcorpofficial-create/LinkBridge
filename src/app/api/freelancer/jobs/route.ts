@@ -1,5 +1,6 @@
 // src/app/api/freelancer/jobs/route.ts
 import { NextRequest, NextResponse } from "next/server";
+import { authenticateRequest, isAdministratorSession } from "@/lib/authenticated-session";
 import { safeErrorMessage } from "@/lib/api-error";
 
 export const runtime = "nodejs";
@@ -180,17 +181,30 @@ async function getCompanyNames(companyIds: number[]): Promise<Record<number, Com
 export async function GET(req: NextRequest) {
   try {
     const { searchParams } = new URL(req.url);
-    const limit = Math.max(1, Math.min(100, Number(searchParams.get("limit")) || 24));
-    const offset = Math.max(0, Number(searchParams.get("offset")) || 0);
+    const jobIdParam = searchParams.get("job_id");
+    const requestedJobId =
+      jobIdParam && /^\d+$/.test(jobIdParam) && Number(jobIdParam) > 0
+        ? Number(jobIdParam)
+        : null;
+    const limit = requestedJobId ? 1 : Math.max(1, Math.min(100, Number(searchParams.get("limit")) || 24));
+    const offset = requestedJobId ? 0 : Math.max(0, Number(searchParams.get("offset")) || 0);
     const search = searchParams.get("search")?.trim() || "";
     const jobTypeParam = searchParams.get("job_types") || searchParams.get("job_type");
     const workArrangementParam = searchParams.get("work_arrangements") || searchParams.get("work_arrangement");
     const experienceLevelParam = searchParams.get("experience_levels") || searchParams.get("experience_level");
     const datePostedParam = searchParams.get("date_posted");
 
-    const andConditions: Record<string, unknown>[] = [
-      { status: { _eq: "ACTIVE" } },
-    ];
+    const andConditions: Record<string, unknown>[] = [];
+    if (requestedJobId) {
+      const session = await authenticateRequest(req);
+      const isAdmin = Boolean(session && isAdministratorSession(session));
+      andConditions.push({ job_id: { _eq: requestedJobId } });
+      if (!isAdmin) {
+        andConditions.push({ status: { _eq: "ACTIVE" } });
+      }
+    } else {
+      andConditions.push({ status: { _eq: "ACTIVE" } });
+    }
 
     if (jobTypeParam && jobTypeParam !== "ALL") {
       const types = jobTypeParam.split(",").map((t) => t.trim()).filter(Boolean);

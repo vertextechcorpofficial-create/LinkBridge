@@ -8,7 +8,7 @@ import {
   loadCompanyApplication,
   resolveReviewerCompany,
 } from "@/modules/client/assessment-review/services/context";
-import { authenticateRequest, isClientSession } from "@/lib/authenticated-session";
+import { authenticateRequest, canReadClientPortal, isClientSession } from "@/lib/authenticated-session";
 import { createNotification } from "@/lib/notifications";
 import { createSystemMessage } from "@/lib/messaging/system-message";
 
@@ -44,7 +44,8 @@ async function resolveClientScope(
 ): Promise<ClientScope> {
   const session = await authenticateRequest(req);
   if (!session) return { ok: false, error: "Unauthorized.", status: 401 };
-  if (!isClientSession(session)) {
+  const allowed = req.method === "GET" ? canReadClientPortal(session) : isClientSession(session);
+  if (!allowed) {
     return { ok: false, error: "Client account required.", status: 403 };
   }
   const reviewer = await resolveReviewerCompany(session.userId);

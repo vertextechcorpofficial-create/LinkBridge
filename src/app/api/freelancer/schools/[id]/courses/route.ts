@@ -1,12 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
 import { fetchCoursesBySchoolRepo } from "@/modules/vos-admin/school-verification/services/schoolVerification.repo";
-import { authenticateRequest, isFreelancerSession } from "@/lib/authenticated-session";
+import { authenticateRequest, canReadFreelancerPortal } from "@/lib/authenticated-session";
 import { safeErrorMessage } from "@/lib/api-error";
 
 export async function GET(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
     try {
         const session = await authenticateRequest(req);
-        if (!session || !isFreelancerSession(session)) {
+        if (!session || !canReadFreelancerPortal(session)) {
             return NextResponse.json({ error: "Unauthorized." }, { status: 401 });
         }
 

@@ -2,7 +2,7 @@
 // Strictly read-only: never creates an attempt or writes anything.
 
 import { NextRequest, NextResponse } from "next/server";
-import { authenticateRequest, isFreelancerSession } from "@/lib/authenticated-session";
+import { authenticateRequest, canReadFreelancerPortal } from "@/lib/authenticated-session";
 import {
   loadOwnedApplication,
   resolveAssessmentContext,
@@ -20,7 +20,7 @@ function errorResponse(message: string, status: number): NextResponse {
 export async function GET(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const session = await authenticateRequest(req);
   if (!session) return errorResponse("Unauthorized.", 401);
-  if (!isFreelancerSession(session)) return errorResponse("Freelancer account required.", 403);
+  if (!canReadFreelancerPortal(session)) return errorResponse("Freelancer account required.", 403);
 
   const { id } = await params;
   const applicationId = Number(id);

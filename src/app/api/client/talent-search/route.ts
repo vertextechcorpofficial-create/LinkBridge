@@ -2,7 +2,7 @@
 
 import { NextRequest, NextResponse } from "next/server";
 import { createHmac } from "node:crypto";
-import { authenticateRequest, isClientSession } from "@/lib/authenticated-session";
+import { authenticateRequest, canReadClientPortal } from "@/lib/authenticated-session";
 import { checkCompanyVerificationStatus } from "@/lib/status-validator";
 import { analyzeQuery, retrieveCandidatePool, getOrLoadTaxonomy, type NormalizedProfile } from "@/modules/matching-engine";
 import { DirectusError } from "@/lib/server/directus";
@@ -108,7 +108,7 @@ export async function GET(req: NextRequest) {
       layerLog("AUTH", "❌ no session — 401");
       return NextResponse.json({ error: "Unauthorized." }, { status: 401 });
     }
-    if (!isClientSession(session)) {
+    if (!canReadClientPortal(session)) {
       layerLog("AUTH", `❌ session is not a client/employer account — 403`, { userId: session.userId });
       return NextResponse.json({ error: "Client account required." }, { status: 403 });
     }

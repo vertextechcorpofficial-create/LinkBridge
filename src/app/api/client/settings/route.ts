@@ -2,7 +2,7 @@
 
 import { NextRequest, NextResponse } from "next/server";
 import bcrypt from "bcrypt";
-import { authenticateRequest, isClientSession } from "@/lib/authenticated-session";
+import { authenticateRequest, canReadClientPortal, isClientSession } from "@/lib/authenticated-session";
 import { revokeOtherUserSessions } from "@/modules/auth/sessions/session.repo";
 import { getPHTimeString } from "@/lib/utils";
 import { safeErrorMessage } from "@/lib/api-error";
@@ -43,7 +43,7 @@ export async function GET(req: NextRequest) {
     if (!session) {
       return NextResponse.json({ error: "Unauthorized." }, { status: 401 });
     }
-    if (!isClientSession(session)) {
+    if (!canReadClientPortal(session)) {
       return NextResponse.json({ error: "Client account required." }, { status: 403 });
     }
     const userId = session.userId;

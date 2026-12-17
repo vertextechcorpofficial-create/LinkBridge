@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { createReferralRecord } from "@/modules/freelancer/freelancer-referrals/services/referral.service";
 import { sendMail } from "@/lib/mail";
 import { createNotification } from "@/lib/notifications";
-import { authenticateRequest, isFreelancerSession } from "@/lib/authenticated-session";
+import { authenticateRequest, canReadFreelancerPortal, isFreelancerSession } from "@/lib/authenticated-session";
 import { safeErrorMessage } from "@/lib/api-error";
 import { resolveBaseUrl } from "@/lib/mail/templates/base-url";
 
@@ -141,7 +141,7 @@ export async function GET(req: NextRequest) {
       return NextResponse.json({ error: "Unauthorized." }, { status: 401 });
     }
 
-    if (session && !isFreelancerSession(session)) {
+    if (session && !canReadFreelancerPortal(session)) {
       return NextResponse.json({ error: "Forbidden: freelancer role required." }, { status: 403 });
     }
 

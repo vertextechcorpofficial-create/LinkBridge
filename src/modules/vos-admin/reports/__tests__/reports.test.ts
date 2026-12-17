@@ -1,6 +1,25 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { buildConversationContextWindow, validateMessageReportPatch, validateReviewReportPatch } from "../services/reports.helpers";
+import {
+  buildConversationContextWindow,
+  defaultAdminResponseFor,
+  slugifyTemplateKey,
+  validateMessageReportPatch,
+  validateResponseTemplateCreate,
+  validateResponseTemplatePatch,
+  validateReviewReportPatch,
+} from "../services/reports.helpers";
+import {
+  defaultSeverityForReason,
+  openReportKey,
+  validateContentReportPatch,
+  validateContentReportSubmission,
+} from "../services/report-catalog";
+import {
+  classifyJobPolicyRisk,
+  detectDeterministicJobRules,
+  parsePolicyAiReply,
+} from "../services/job-policy-rules";
 
 const resolution = { status: "ACTIONED", resolution_reason: "  Reviewed the evidence.  " };
 
@@ -48,4 +67,169 @@ test("context sorts by time then ID, preserves the target and decrypts only the 
   assert.deepEqual(context.map(m => m.message_content), ["10/4", "10/1", "10/2"]);
   assert.deepEqual(context.map(m => m.is_reported_target), [false, true, false]);
   assert.deepEqual(rows.map(m => m.message_id), [3, 4, 1, 2]);
+});
+
+test("content report submission validates target-specific reason codes and builds atomic open keys", () => {
+  assert.equal(
+    validateContentReportSubmission({
+      target_type: "JOB",
+      target_id: 42,
+      reason_code: "UPFRONT_PAYMENT",
+      report_details: "  Asked for a 500 PHP registration fee.  ",
+    }).success,
+    true,
+  );
+  // Reason from COMPANY cannot be used on JOB
+  assert.equal(
+    validateContentReportSubmission({
+      target_type: "JOB",
+      target_id: 42,
+      reason_code: "UNAUTHORIZED_BUSINESS",
+    }).success,
+    false,
+  );
+  assert.equal(
+    validateContentReportSubmission({
+      target_type: "PROFILE",
+      target_id: 0,
+      reason_code: "FAKE_IDENTITY",
+    }).success,
+    false,
+  );
+  assert.equal(defaultSeverityForReason("UPFRONT_PAYMENT"), "HIGH");
+  assert.equal(defaultSeverityForReason("MISLEADING_SALARY"), "MEDIUM");
+  assert.equal(defaultSeverityForReason("DUPLICATE"), "LOW");
+  assert.equal(openReportKey("USER", "JOB", 42, 7), "USER:JOB:42:7");
+  assert.equal(openReportKey("AI_POLICY_CHECK", "JOB", 42, null), "AI_POLICY_CHECK:JOB:42:0");
+});
+
+test("content report moderation enforces target-specific actions and 500-char reason limits", () => {
+  assert.equal(
+    validateContentReportPatch("JOB", { ...resolution, resolution_action: "CLOSE_JOB" }).success,
+    true,
+  );
+  // HIDE_COMPANY is not valid for JOB
+  assert.equal(
+    validateContentReportPatch("JOB", { ...resolution, resolution_action: "HIDE_COMPANY" }).success,
+    false,
+  );
+  assert.equal(
+    validateContentReportPatch("COMPANY", { ...resolution, resolution_action: "SUSPEND_COMPANY" }).success,
+    true,
+  );
+  assert.equal(
+    validateContentReportPatch("PROFILE", { ...resolution, resolution_action: "CLOSE_JOB" }).success,
+    false,
+  );
+  assert.equal(
+    validateContentReportPatch("PROFILE", {
+      ...resolution,
+      resolution_action: "SUSPEND_USER",
+      resolution_reason: "x".repeat(501),
+    }).success,
+    false,
+  );
+  assert.equal(
+    validateContentReportPatch("PROFILE", {
+      ...resolution,
+      review_decision: "VALID",
+      resolution_action: "RESTRICT_USER",
+      admin_response: "We have completed our investigation and applied account-level restrictions.",
+    }).success,
+    true,
+  );
+  assert.equal(
+    validateContentReportPatch("PROFILE", {
+      ...resolution,
+      review_decision: "VALID",
+      resolution_action: "BAN_USER",
+      admin_response: "x".repeat(1501),
+    }).success,
+    false,
+  );
+  assert.equal(defaultAdminResponseFor("DISMISSED", "NO_ACTION", "INSUFFICIENT_EVIDENCE"), "");
+  assert.equal(defaultAdminResponseFor("ACTIONED", "WARN_USER", "VALID", []), "");
+});
+
+test("job policy check detects deterministic scam/OTP rules, parses fenced JSON, and fails safe on unavailable AI", () => {
+  assert.deepEqual(
+    detectDeterministicJobRules({
+      job_title: "Data Entry",
+      job_description: "Applicants must pay a processing fee before starting.",
+    }),
+    ["UPFRONT_PAYMENT"],
+  );
+  assert.deepEqual(
+    detectDeterministicJobRules({
+      job_title: "Assistant",
+      job_description: "Please share your bank PIN and OTP to verify payout.",
+    }),
+    ["CREDENTIAL_THEFT"],
+  );
+  assert.deepEqual(
+    detectDeterministicJobRules({
+      job_title: "Senior Frontend Engineer",
+      job_description: "Build React and TypeScript applications for our Manila team.",
+    }),
+    [],
+  );
+
+  const fenced = parsePolicyAiReply('```json\n{"score": 82, "category": "SCAM", "summary": "Requests upfront payment."}\n```');
+  assert.deepEqual(fenced, { score: 82, category: "SCAM", summary: "Requests upfront payment." });
+  assert.equal(parsePolicyAiReply("not json"), null);
+
+  assert.equal(classifyJobPolicyRisk(null, []), "UNAVAILABLE");
+  assert.equal(classifyJobPolicyRisk(null, ["UPFRONT_PAYMENT"]), "HIGH");
+  assert.equal(classifyJobPolicyRisk(15, []), "CLEAR");
+  assert.equal(classifyJobPolicyRisk(55, []), "MEDIUM");
+  assert.equal(classifyJobPolicyRisk(75, []), "HIGH");
+});
+
+test("response template validation enforces bounds, generates clean keys, and prefers active DB templates", () => {
+  assert.equal(slugifyTemplateKey("Client–Freelancer Dispute!"), "client_freelancer_dispute");
+  assert.equal(
+    validateResponseTemplateCreate({
+      title: "Spam Listing Removed",
+      body: "We have investigated this listing and removed it in accordance with LinkBridge policy.",
+      suggested_status: "ACTIONED",
+      suggested_decision: "VALID",
+      is_active: true,
+      sort_order: 25,
+    }).success,
+    true,
+  );
+  assert.equal(
+    validateResponseTemplateCreate({
+      title: "X",
+      body: "Too short",
+    }).success,
+    false,
+  );
+  assert.equal(validateResponseTemplatePatch({}).success, false);
+  assert.equal(validateResponseTemplatePatch({ is_active: false }).success, true);
+
+  const customTemplates = [
+    {
+      template_key: "warning_issued",
+      body: "Custom LinkBridge warning response from DB.",
+      suggested_status: "ACTIONED" as const,
+      suggested_decision: "VALID" as const,
+      is_active: true,
+    },
+    {
+      template_key: "invalid_no_violation",
+      body: "Disabled DB template should not be picked.",
+      suggested_status: "DISMISSED" as const,
+      suggested_decision: "INVALID" as const,
+      is_active: false,
+    },
+  ];
+  assert.equal(
+    defaultAdminResponseFor("ACTIONED", "WARN_USER", "VALID", customTemplates),
+    "Custom LinkBridge warning response from DB.",
+  );
+  assert.equal(
+    defaultAdminResponseFor("DISMISSED", "NO_ACTION", "INVALID", customTemplates),
+    "",
+  );
 });

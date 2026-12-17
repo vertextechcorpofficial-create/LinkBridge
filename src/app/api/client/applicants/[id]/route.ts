@@ -4,7 +4,7 @@ import { getPHTimeString } from "@/lib/utils";
 import { transitionApplicationStage, getJobPipeline } from "@/modules/client/pipeline/services/job-pipeline.service";
 import { evaluateStageReadiness } from "@/modules/client/pipeline/services/stage-readiness";
 import { JobPipelineStage, LEGACY_STATUS_TO_CANONICAL_MAP } from "@/modules/client/pipeline/types";
-import { authenticateRequest, isClientSession } from "@/lib/authenticated-session";
+import { authenticateRequest, canReadClientPortal, isClientSession } from "@/lib/authenticated-session";
 import {
   loadCompanyApplication,
   resolveReviewerCompany,
@@ -261,7 +261,7 @@ export async function GET(
       );
     }
 
-    if (!isClientSession(session)) {
+    if (!canReadClientPortal(session)) {
       return NextResponse.json(
         { error: "Client account required." },
         { status: 403 }

@@ -3,6 +3,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import {
   authenticateRequest,
+  canReadClientPortal,
   isClientSession,
 } from "@/lib/authenticated-session";
 import { createTaskInputSchema } from "@/modules/shared/assessment";
@@ -98,7 +99,7 @@ export async function GET(req: NextRequest, { params }: RouteParams) {
   const session = await authenticateRequest(req);
   if (!session)
     return NextResponse.json({ error: "Unauthorized." }, { status: 401 });
-  if (!isClientSession(session))
+  if (!canReadClientPortal(session))
     return NextResponse.json(
       { error: "Client account required." },
       { status: 403 }

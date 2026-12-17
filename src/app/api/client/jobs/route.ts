@@ -3,7 +3,7 @@ import * as jobService from "./service.directus";
 import { checkRestrictionState } from "@/lib/status-validator";
 import { getPHTimeString } from "@/lib/utils";
 import { snapshotCompanyPipeline } from "@/modules/client/pipeline/services/job-pipeline.service";
-import { authenticateRequest, isClientSession } from "@/lib/authenticated-session";
+import { authenticateRequest, canReadClientPortal, isClientSession } from "@/lib/authenticated-session";
 import { safeErrorMessage } from "@/lib/api-error";
 
 export const runtime = "nodejs";
@@ -151,7 +151,7 @@ export async function GET(req: NextRequest) {
       return NextResponse.json({ error: "Unauthorized." }, { status: 401 });
     }
 
-    if (session && !isClientSession(session)) {
+    if (session && !canReadClientPortal(session)) {
       return NextResponse.json({ error: "Forbidden: employer access required." }, { status: 403 });
     }
 
@@ -292,6 +292,24 @@ export async function POST(req: NextRequest) {
       } catch (pipeErr) {
         console.error("[POST /api/client/jobs] Failed to snapshot pipeline for job:", pipeErr);
         warnings.push("The job was created but its review pipeline was not set up, so applicants cannot be advanced until you configure one.");
+      }
+
+      if (targetStatus === "ACTIVE") {
+        const { runJobPolicyCheck } = await import(
+          "@/modules/vos-admin/reports/services/job-policy-check.service"
+        );
+        const policyCheck = await runJobPolicyCheck({
+          jobId: Number(createdJob.job_id),
+          actorUserId: userId,
+          companyId,
+          trigger: "CREATE",
+        });
+        if (policyCheck.heldAsDraft) {
+          createdJob.status = "DRAFT";
+        }
+        if (policyCheck.warning) {
+          warnings.push(policyCheck.warning);
+        }
       }
     }
 

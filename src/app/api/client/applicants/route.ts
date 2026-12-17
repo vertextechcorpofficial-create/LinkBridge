@@ -6,7 +6,7 @@ import {
   summarizeScreeningReadiness,
 } from "@/modules/client/pipeline/services/stage-readiness";
 import { JobPipelineStage } from "@/modules/client/pipeline/types";
-import { authenticateRequest, isClientSession } from "@/lib/authenticated-session";
+import { authenticateRequest, canReadClientPortal } from "@/lib/authenticated-session";
 import { checkCompanyVerificationStatus } from "@/lib/status-validator";
 import {
   groupApplicantEducation,
@@ -207,7 +207,7 @@ export async function GET(req: NextRequest) {
       );
     }
 
-    if (session && !isClientSession(session)) {
+    if (session && !canReadClientPortal(session)) {
       return NextResponse.json(
         { error: "Forbidden: employer access required." },
         { status: 403 }

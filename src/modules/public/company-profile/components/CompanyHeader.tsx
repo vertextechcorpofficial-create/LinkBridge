@@ -3,6 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useState } from "react";
+import { ReportContentButton } from "@/modules/shared/reports/components/ReportContentButton";
 import { Globe, MapPin, Share2, CheckCircle2, Check, Maximize2, Building2 } from "lucide-react";
 import { PublicCompanyProfile } from "../types";
 import { Button } from "@/components/ui/button";
@@ -208,6 +209,13 @@ export function CompanyHeader({ company, onTabChange }: HeaderProps) {
 
           {/* Action buttons */}
           <div className="flex flex-wrap items-center gap-3 md:mb-2 w-full md:w-auto shrink-0">
+            <ReportContentButton
+              targetType="COMPANY"
+              targetId={company.company_id}
+              companyId={company.company_id}
+              title={company_name}
+              className="rounded-xl h-11 md:h-9 border border-border/60"
+            />
             {/* Share action */}
             <Button
               variant="outline"

@@ -19,7 +19,7 @@ const PSGC_PROVINCES_URL = "https://psgc.gitlab.io/api/provinces/";
 const PSGC_CITIES_URL = "https://psgc.gitlab.io/api/cities-municipalities/";
 const PSGC_REGIONS_URL = "https://psgc.gitlab.io/api/regions/";
 
-export const MIN_TERM_LENGTH = 2;
+const MIN_TERM_LENGTH = 2;
 const MAX_TERM_LENGTH = 80;
 const RESPONSE_LIMIT = 20;
 /** Oversampled page size so prefix/acronym hits can be ranked before the cut. */

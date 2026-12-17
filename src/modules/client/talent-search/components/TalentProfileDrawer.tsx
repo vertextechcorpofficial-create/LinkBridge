@@ -2,6 +2,7 @@
 
 // src/modules/client/talent-search/components/TalentProfileDrawer.tsx
 
+import { ReportButton } from "@/modules/trust-safety/client";
 import React, { useState, useEffect, useRef, useMemo } from "react";
 import Image from "next/image";
 import { motion, AnimatePresence } from "framer-motion";
@@ -1240,6 +1241,7 @@ export default function TalentProfileDrawer({
               {...drawerFootMotion}
               className="flex shrink-0 items-center gap-3 border-t border-border bg-background/95 px-6 py-3 backdrop-blur-sm"
             >
+              <ReportButton type="PROFILE" id={profile.user_id} title="Talent profile" icon />
               <Button
                 id={`drawer-save-${profile.user_id}`}
                 variant="outline"

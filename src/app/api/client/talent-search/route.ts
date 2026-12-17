@@ -1,5 +1,6 @@
 // src/app/api/client/talent-search/route.ts
 
+import { hidden as restrictedIds } from "@/modules/trust-safety/server/safety";
 import { NextRequest, NextResponse } from "next/server";
 import { createHmac } from "node:crypto";
 import { authenticateRequest, isClientSession } from "@/lib/authenticated-session";
@@ -35,6 +36,7 @@ import {
 } from "@/modules/client/talent-search/services/talent-search.helpers";
 import {
   TALENT_SORTS,
+  type InferredSearchHints,
   type TalentSort,
 } from "@/modules/client/talent-search/types";
 import {
@@ -57,10 +59,12 @@ import {
   type TalentRerank,
 } from "@/modules/client/talent-search/services/talent-search.ai";
 import {
+  applySoftHintBoost,
   buildMatchContext,
   filterTalentResults,
   loadCandidates,
   requiredExperienceYears,
+  resolveActiveHints,
   resolveEngineMode,
   sortTalents,
   toSkillNames,
@@ -280,11 +284,20 @@ export async function GET(req: NextRequest) {
     mark("layer_a");
     counts.layer_a = query.outcome;
     counts.layer_a_rewrote = query.rewrote;
+    const activeHints = resolveActiveHints(query.intent, {
+      locations,
+      experienceLevels,
+      workSetups: workSetupFilters,
+    });
+
     layerLog("LAYER_A", query.intent ? `AI intent ${query.outcome}` : "no AI intent — raw keyword used", {
       raw: `"${keyword}"`,
       matched: `"${query.matchKeyword}"`,
       confidence: query.intent?.confidence ?? null,
       inferredSkills: query.intent?.inferred_skills.length ?? 0,
+      locationHint: activeHints?.location ?? null,
+      experienceHint: activeHints?.experienceLevel ?? null,
+      workSetupHint: activeHints?.workSetup ?? null,
     });
 
     const canonicalKeyword = (query.matchKeyword || keyword).trim().toLowerCase();
@@ -297,6 +310,9 @@ export async function GET(req: NextRequest) {
       experienceLevels,
       workSetups: workSetupFilters,
       sort: requestedSort,
+      inferredLocation: requestedSort === "relevance" ? activeHints?.location ?? null : null,
+      inferredExperience: requestedSort === "relevance" ? activeHints?.experienceLevel ?? null : null,
+      inferredWorkSetup: requestedSort === "relevance" ? activeHints?.workSetup ?? null : null,
     });
 
     let ranked = getRankedSearch(rankingKey);
@@ -334,7 +350,8 @@ export async function GET(req: NextRequest) {
 
     if (ranked) {
       const start = (page - 1) * limit;
-      const pageIds = ranked.ids.slice(start, start + limit);
+      const excluded = new Set(await restrictedIds("PROFILE"));
+      const pageIds = ranked.ids.filter(id => !excluded.has(Number(id))).slice(start, start + limit);
       layerLog("SLICE", `page ${page} is positions ${start + 1}-${start + pageIds.length} of the stored order`, {
         pageIds: pageIds.length,
         of: ranked.ids.length,
@@ -395,6 +412,7 @@ export async function GET(req: NextRequest) {
       return NextResponse.json({
         search_mode: ranked.mode,
         search_context: ranked.mode === "search" ? ranked.taxonomy : null,
+        inferred_hints: ranked.inferredHints ?? null,
         talents: warmTalents,
         match_keys: snapshot(ranked.ids),
         total: ranked.total,
@@ -441,7 +459,8 @@ export async function GET(req: NextRequest) {
         role: basePool.taxonomy.resolved_role,
       });
 
-      let filtered = filterTalentResults(basePool.talents, {
+      const hiddenProfiles = new Set(await restrictedIds("PROFILE"));
+    let filtered = filterTalentResults(basePool.talents.filter(t => !hiddenProfiles.has(Number(t.user_id))), {
         locations,
         schools: schoolFilters,
         workSetups: workSetupFilters,
@@ -482,6 +501,18 @@ export async function GET(req: NextRequest) {
       }
       filtered = rerank.talents;
 
+      let inferredHints: InferredSearchHints | null = null;
+      if (requestedSort === "relevance" && activeHints) {
+        const boosted = applySoftHintBoost(filtered, activeHints);
+        filtered = boosted.talents;
+        inferredHints = boosted.inferredHints;
+        layerLog("BOOST", `soft-boosted ${boosted.boostedCount} of ${filtered.length} candidates to top`, {
+          location: activeHints.location,
+          experience: activeHints.experienceLevel,
+          workSetup: activeHints.workSetup,
+        });
+      }
+
       const total = filtered.length;
       const paginated = filtered.slice((page - 1) * limit, page * limit);
 
@@ -493,6 +524,7 @@ export async function GET(req: NextRequest) {
         taxonomy: basePool.taxonomy,
         matchKeyword: basePool.matchKeyword,
         effectiveSkills: basePool.effectiveSkills,
+        inferredHints,
         newestProfileWrite: basePool.newestProfileWrite,
         savedAt: Date.now(),
       });
@@ -509,6 +541,7 @@ export async function GET(req: NextRequest) {
       return NextResponse.json({
         search_mode: searchMode,
         search_context: searchMode === "search" ? basePool.taxonomy : null,
+        inferred_hints: inferredHints,
         match_keys: snapshot(filtered.map((t) => t.user_id)),
         talents: paginated,
         total,
@@ -724,7 +757,8 @@ export async function GET(req: NextRequest) {
     // ────────────────────────────────────────────
     // 6. Filter & Rank
     // ────────────────────────────────────────────
-    let filtered = filterTalentResults(baseTalents, {
+    const hiddenProfiles = new Set(await restrictedIds("PROFILE"));
+    let filtered = filterTalentResults(baseTalents.filter(t => !hiddenProfiles.has(Number(t.user_id))), {
       locations,
       schools: schoolFilters,
       workSetups: workSetupFilters,
@@ -773,6 +807,19 @@ export async function GET(req: NextRequest) {
       });
     }
     filtered = rerank.talents;
+
+    let inferredHints: InferredSearchHints | null = null;
+    if (requestedSort === "relevance" && activeHints) {
+      const boosted = applySoftHintBoost(filtered, activeHints);
+      filtered = boosted.talents;
+      inferredHints = boosted.inferredHints;
+      layerLog("BOOST", `soft-boosted ${boosted.boostedCount} of ${filtered.length} candidates to top`, {
+        location: activeHints.location,
+        experience: activeHints.experienceLevel,
+        workSetup: activeHints.workSetup,
+      });
+    }
+
     counts.layer_b = rerank.outcome;
     mark("layer_b");
     layerLog(
@@ -799,6 +846,7 @@ export async function GET(req: NextRequest) {
         taxonomy,
         matchKeyword: query.matchKeyword,
         effectiveSkills,
+        inferredHints,
         newestProfileWrite: newestWriteMs(profiles),
         savedAt: Date.now(),
       });
@@ -831,6 +879,7 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({
       search_mode: searchMode,
       search_context: searchMode === "search" ? taxonomy : null,
+      inferred_hints: inferredHints,
       match_keys: snapshot(filtered.map((t) => t.user_id)),
       talents: paginated,
       total,

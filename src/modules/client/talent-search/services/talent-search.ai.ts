@@ -18,9 +18,42 @@ import { getCachedRerank, setCachedRerank } from "@/app/api/client/talent-search
  */
 
 const RERANK_LIMIT = 10;
+const LAYER_A_CACHE_MAX = 200;
+const LAYER_A_CACHE_TTL_MS = 30 * 60 * 1000;
 
-/** In-memory query understanding cache to avoid redundant Layer A calls for identical queries */
-const queryUnderstandingCache = new Map<string, GeminiQueryIntent>();
+interface CachedIntentEntry {
+  intent: GeminiQueryIntent;
+  expiresAt: number;
+}
+
+/** Bounded in-memory LRU/TTL cache to avoid redundant Layer A calls for identical queries */
+const queryUnderstandingCache = new Map<string, CachedIntentEntry>();
+
+function readIntentCache(key: string): GeminiQueryIntent | null {
+  const hit = queryUnderstandingCache.get(key);
+  if (!hit) return null;
+  if (hit.expiresAt <= Date.now()) {
+    queryUnderstandingCache.delete(key);
+    return null;
+  }
+  // Refresh insertion order for LRU eviction.
+  queryUnderstandingCache.delete(key);
+  queryUnderstandingCache.set(key, hit);
+  return hit.intent;
+}
+
+function writeIntentCache(key: string, intent: GeminiQueryIntent): void {
+  if (queryUnderstandingCache.has(key)) {
+    queryUnderstandingCache.delete(key);
+  } else if (queryUnderstandingCache.size >= LAYER_A_CACHE_MAX) {
+    const oldest = queryUnderstandingCache.keys().next().value;
+    if (oldest !== undefined) queryUnderstandingCache.delete(oldest);
+  }
+  queryUnderstandingCache.set(key, {
+    intent,
+    expiresAt: Date.now() + LAYER_A_CACHE_TTL_MS,
+  });
+}
 
 export type LayerAOutcome = "hit" | "miss" | "skipped";
 
@@ -55,8 +88,9 @@ export async function understandQuery(input: {
 
   if (keyword && !isSchoolSearch && shouldExpandWithGemini(keyword)) {
     const cacheKey = keyword.trim().toLowerCase();
-    if (queryUnderstandingCache.has(cacheKey)) {
-      intent = queryUnderstandingCache.get(cacheKey)!;
+    const cachedIntent = readIntentCache(cacheKey);
+    if (cachedIntent) {
+      intent = cachedIntent;
       outcome = "hit";
       debugLog(`[talent-search] 🤖 Gemini Layer A (cache hit): "${keyword}" → "${intent.resolved_role ?? keyword}"`);
     } else {
@@ -65,7 +99,7 @@ export async function understandQuery(input: {
       outcome = intent ? "hit" : "miss";
 
       if (intent) {
-        queryUnderstandingCache.set(cacheKey, intent);
+        writeIntentCache(cacheKey, intent);
         debugLog(`[talent-search] 🤖 Gemini Layer A result:`, JSON.stringify(intent));
       } else {
         console.log(`[talent-search] ⚠️  Gemini Layer A: failed or no API key — using raw keyword`);

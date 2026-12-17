@@ -31,7 +31,13 @@ import type {
   TalentResult,
 } from "./talent-search.record";
 import type { ResolvedTaxonomyContext } from "./talent-search.taxonomy";
-import type { TalentSort } from "../types";
+import type {
+  ExperienceLevel,
+  InferredSearchHints,
+  TalentSort,
+  WorkSetup,
+} from "../types";
+import type { GeminiQueryIntent } from "@/lib/gemini/queryUnderstanding";
 
 /**
  * What one search has to admit to the recruiter as it runs: an optional section
@@ -383,4 +389,136 @@ export function sortTalents(
     const bCompleteness = (b.skills.length > 0 ? 10 : 0) + b.experience_years;
     return bCompleteness - aCompleteness || b.profile_id - a.profile_id;
   });
+}
+
+export interface ActiveSearchHints {
+  role: string | null;
+  location: string | null;
+  locationTerms: string[];
+  experienceLevel: ExperienceLevel | null;
+  workSetup: WorkSetup | null;
+}
+
+const HINT_TO_EXPERIENCE_LEVEL: Record<string, ExperienceLevel> = {
+  entry: "ENTRY",
+  junior: "JUNIOR",
+  mid: "MID",
+  senior: "SENIOR",
+  manager: "MANAGER",
+  executive: "EXECUTIVE",
+};
+
+/**
+ * Extracts active soft-boost hints from Layer A intent while deferring to any
+ * explicit sidebar filters the recruiter already set.
+ */
+export function resolveActiveHints(
+  intent: GeminiQueryIntent | null,
+  explicit: {
+    locations: string[];
+    experienceLevels: string[];
+    workSetups: string[];
+  }
+): ActiveSearchHints | null {
+  if (!intent || (intent.confidence !== "HIGH" && intent.confidence !== "MEDIUM")) {
+    return null;
+  }
+
+  const location = explicit.locations.length === 0 ? intent.location_hint : null;
+  const locationTerms = location
+    ? Array.from(
+        new Set(
+          [location, ...(intent.location_aliases ?? [])].flatMap(locationMatchVariants)
+        )
+      )
+    : [];
+
+  const experienceLevel =
+    explicit.experienceLevels.length === 0 && intent.experience_hint
+      ? HINT_TO_EXPERIENCE_LEVEL[intent.experience_hint] ?? null
+      : null;
+
+  const workSetup =
+    explicit.workSetups.length === 0 ? intent.work_setup_hint : null;
+
+  if (!location && !experienceLevel && !workSetup) {
+    return null;
+  }
+
+  return {
+    role: intent.resolved_role,
+    location,
+    locationTerms,
+    experienceLevel,
+    workSetup,
+  };
+}
+
+/**
+ * Soft-boosts profiles matching inferred location, seniority, or work setup to
+ * the top without dropping non-matching profiles. Preserves existing rank order
+ * inside each tier via stable sort.
+ */
+export function applySoftHintBoost(
+  talents: TalentResult[],
+  hints: ActiveSearchHints
+): {
+  talents: TalentResult[];
+  boostedCount: number;
+  inferredHints: InferredSearchHints;
+} {
+  const expRange = hints.experienceLevel ? EXP_LEVEL_RANGE[hints.experienceLevel] : null;
+  const wantedSetup = hints.workSetup ? hints.workSetup.toLowerCase() : null;
+
+  let boostedCount = 0;
+  const scored = talents.map((t, index) => {
+    const locLower = (t.location ?? "").toLowerCase();
+    const locHit =
+      hints.locationTerms.length > 0 &&
+      hints.locationTerms.some((term) => locLower.includes(term));
+
+    let expHit = false;
+    if (expRange) {
+      const [minYears, maxYears] = expRange;
+      const relMatches =
+        t.relevant_experience_years >= minYears && t.relevant_experience_years <= maxYears;
+      const totalMatches =
+        t.experience_years >= minYears && t.experience_years <= maxYears;
+      expHit = relMatches || totalMatches;
+    }
+
+    let setupHit = false;
+    if (wantedSetup) {
+      const setups = (t.work_setup ?? "")
+        .toLowerCase()
+        .split(",")
+        .map((s) => s.trim())
+        .filter(Boolean);
+      setupHit = setups.includes(wantedSetup);
+    }
+
+    const matchCount = (locHit ? 1 : 0) + (expHit ? 1 : 0) + (setupHit ? 1 : 0);
+    if (matchCount > 0) boostedCount++;
+
+    // Full matches always beat partial matches; among equal partial matches,
+    // location > seniority > work setup, with original index preserving rank order.
+    const weight =
+      matchCount * 10 + (locHit ? 3 : 0) + (expHit ? 2 : 0) + (setupHit ? 1 : 0);
+
+    return { talent: t, weight, index };
+  });
+
+  scored.sort((a, b) => b.weight - a.weight || a.index - b.index);
+
+  return {
+    talents: scored.map((entry) => entry.talent),
+    boostedCount,
+    inferredHints: {
+      role: hints.role,
+      location: hints.location,
+      experience_level: hints.experienceLevel,
+      work_setup: hints.workSetup,
+      boosted_count: boostedCount,
+    },
+  };
 }

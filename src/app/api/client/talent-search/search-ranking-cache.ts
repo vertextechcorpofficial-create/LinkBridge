@@ -2,6 +2,7 @@
 
 import type { ResolvedTaxonomyContext } from "@/modules/matching-engine";
 import type { TalentResult } from "@/modules/client/talent-search/services/talent-search.record";
+import type { InferredSearchHints } from "@/modules/client/talent-search/types";
 import { layerLog } from "@/modules/client/talent-search/services/talent-search.helpers";
 
 /**
@@ -9,7 +10,7 @@ import { layerLog } from "@/modules/client/talent-search/services/talent-search.
  * or the record shape. It is the only key a scoring change invalidates, so a
  * stale ranking can never outlive a deploy by more than one version string.
  */
-export const RANKING_ENGINE_VERSION = "2026-11-06.1";
+export const RANKING_ENGINE_VERSION = "2026-12-16.1";
 
 /**
  * Freshness bound. A profile-row write is caught by the probe in the route, but
@@ -39,6 +40,10 @@ export interface RankingKeyInput {
   workSetups?: string[];
   /** Part of the key because the stored array IS the order — see RankedSearch.ids. */
   sort?: string;
+  /** Layer A soft-boost hints so natural-language modifiers never collide in cache. */
+  inferredLocation?: string | null;
+  inferredExperience?: string | null;
+  inferredWorkSetup?: string | null;
 }
 
 /**
@@ -58,6 +63,9 @@ export function buildRankingKey(input: RankingKeyInput): string {
     expLevels,
     input.workSetups ?? [],
     input.sort ?? "relevance",
+    (input.inferredLocation || "").trim().toLowerCase(),
+    (input.inferredExperience || "").trim().toUpperCase(),
+    (input.inferredWorkSetup || "").trim().toLowerCase(),
   ]);
 }
 
@@ -75,6 +83,7 @@ export interface RankedSearch {
   taxonomy: ResolvedTaxonomyContext;
   matchKeyword: string;
   effectiveSkills: string[];
+  inferredHints: InferredSearchHints | null;
   /** Newest `vs_job_seeker_profile.updated_at` in the corpus when this was ranked. */
   newestProfileWrite: number | null;
   savedAt: number;

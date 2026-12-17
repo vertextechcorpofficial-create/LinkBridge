@@ -28,7 +28,7 @@ export function ClientNotificationBell() {
       <Button
         variant="ghost"
         size="icon"
-        className="relative max-md:size-10"
+        className="relative max-md:size-11"
         aria-label={
           unreadCount > 0 ? `Open notifications (${unreadCount} unread)` : "Open notifications"
         }

@@ -75,7 +75,7 @@ export default function ApplicantPagination({
         </label>
       </div>
 
-      <nav aria-label="Candidate list pages" className="flex items-center gap-1">
+      <nav aria-label="Candidate list pages" className="flex flex-wrap items-center justify-center gap-1">
         <Button
           type="button"
           variant="outline"

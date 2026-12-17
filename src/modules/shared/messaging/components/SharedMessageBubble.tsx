@@ -421,8 +421,8 @@ function SharedMessageBubble({
                   exit={{ opacity: 0, scale: 0.85, y: 10 }}
                   transition={{ duration: 0.15, ease: "easeOut" }}
                   className={cn(
-                    "absolute -top-12 z-40 flex min-w-max items-center gap-1 rounded-2xl border border-border/80 bg-card/95 p-1.5 text-card-foreground shadow-2xl backdrop-blur-md md:hidden",
-                    isOwn ? "right-0" : "left-0"
+                    "absolute -top-12 z-40 flex max-w-[calc(100vw-2rem)] items-center gap-0.5 overflow-x-auto rounded-2xl border border-border/80 bg-card/95 p-1 text-card-foreground shadow-2xl backdrop-blur-md md:hidden",
+                    isOwn ? "right-0" : "-left-9"
                   )}
                   onPointerDown={(e) => e.stopPropagation()}
                 >

@@ -39,6 +39,7 @@ const FREELANCER_SIDEBAR_CONFIG: SidebarConfig = {
         { label: "My Profile", href: "/linkbridge/freelancer/profile", icon: User },
         { label: "Find Work", href: "/linkbridge/freelancer/jobs", icon: Briefcase, group: "Work" },
         { label: "My Applications", href: "/linkbridge/freelancer/applications", icon: FileText },
+        { label: "Career Fairs", href: "/linkbridge/freelancer/career-fairs", icon: CalendarDays },
         { label: "Messages", href: "/linkbridge/freelancer/messaging", icon: MessageSquare, group: "Inbox" },
         { label: "Referrals", href: "/linkbridge/freelancer/referrals", icon: Share2 },
         { label: "Notifications", href: "/linkbridge/freelancer/notifications", icon: Bell },

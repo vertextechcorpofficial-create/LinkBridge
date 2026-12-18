@@ -21,27 +21,29 @@ import {
   MapPin,
   Search,
   Sparkles,
-  Users,
   Video,
   XCircle,
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { formatDisplayDateTime } from "@/lib/datetime";
 import { useCareerFairLobby } from "../hooks/useCareerFairLobby";
-import type {
-  FreelancerBoothFormat,
-  FreelancerLobbyBoothCard,
-} from "../types/freelancer-career-fairs.types";
+import type { FreelancerLobbyBoothCard } from "../types/freelancer-career-fairs.types";
 import { EmployerBoothDrawer } from "./EmployerBoothDrawer";
 
 interface CareerFairLobbyViewProps {
   eventId: string;
 }
-
-type BoothFormatFilter = "ALL" | FreelancerBoothFormat;
 
 const BOOTH_PAGE_SIZE = 6;
 
@@ -61,18 +63,25 @@ export function CareerFairLobbyView({ eventId }: CareerFairLobbyViewProps) {
     useCareerFairLobby(eventId);
 
   const [boothSearch, setBoothSearch] = useState("");
-  const [formatFilter, setFormatFilter] = useState<BoothFormatFilter>("ALL");
   const [boothPage, setBoothPage] = useState(1);
   const [selectedBooth, setSelectedBooth] =
     useState<FreelancerLobbyBoothCard | null>(null);
+  const [pendingAction, setPendingAction] = useState<
+    "register" | "cancel" | null
+  >(null);
+
+  const handleConfirmPendingAction = async () => {
+    if (!pendingAction) return;
+    const ok = await submitRsvpAction(pendingAction);
+    if (ok) {
+      setPendingAction(null);
+    }
+  };
 
   const filteredBooths = useMemo(() => {
     const booths = lobby?.booths ?? [];
     const q = boothSearch.trim().toLowerCase();
     return booths.filter((b) => {
-      if (formatFilter !== "ALL" && b.meeting_format !== formatFilter) {
-        return false;
-      }
       if (!q) return true;
       const matchesJob = b.activeJobs.some((j) =>
         j.job_title.toLowerCase().includes(q)
@@ -84,7 +93,7 @@ export function CareerFairLobbyView({ eventId }: CareerFairLobbyViewProps) {
         matchesJob
       );
     });
-  }, [lobby?.booths, boothSearch, formatFilter]);
+  }, [lobby?.booths, boothSearch]);
 
   const totalBoothPages = Math.max(
     1,
@@ -227,19 +236,6 @@ export function CareerFairLobbyView({ eventId }: CareerFairLobbyViewProps) {
                     includeTimeZoneLabel: false,
                   })}
                 </span>
-                <span className="inline-flex items-center gap-1.5">
-                  <Building2 className="w-4 h-4 text-primary" />
-                  {lobby.confirmedBoothCount}{" "}
-                  {lobby.confirmedBoothCount === 1
-                    ? "Confirmed Booth"
-                    : "Confirmed Booths"}
-                </span>
-                <span className="inline-flex items-center gap-1.5">
-                  <Users className="w-4 h-4 text-primary" />
-                  {lobby.spotsRemaining !== null
-                    ? `${lobby.spotsRemaining} spots remaining`
-                    : `${lobby.registeredCount} registered`}
-                </span>
               </div>
             </div>
 
@@ -281,7 +277,7 @@ export function CareerFairLobbyView({ eventId }: CareerFairLobbyViewProps) {
                   <Button
                     size="sm"
                     disabled={isSubmitting}
-                    onClick={() => void submitRsvpAction("register")}
+                    onClick={() => setPendingAction("register")}
                     className="rounded-full text-xs gap-1.5"
                   >
                     <CheckCircle2 className="w-4 h-4" />
@@ -294,7 +290,7 @@ export function CareerFairLobbyView({ eventId }: CareerFairLobbyViewProps) {
                     size="sm"
                     variant="outline"
                     disabled={isSubmitting}
-                    onClick={() => void submitRsvpAction("cancel")}
+                    onClick={() => setPendingAction("cancel")}
                     className="rounded-full text-xs gap-1.5"
                   >
                     <XCircle className="w-4 h-4" />
@@ -410,8 +406,8 @@ export function CareerFairLobbyView({ eventId }: CareerFairLobbyViewProps) {
           </div>
         </div>
 
-        {/* Filter Row — Search Bar First */}
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
+        {/* Search Bar */}
+        <div className="flex items-center">
           <div className="relative w-full md:max-w-xs">
             <Search className="w-4 h-4 text-muted-foreground absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
             <Input
@@ -423,32 +419,6 @@ export function CareerFairLobbyView({ eventId }: CareerFairLobbyViewProps) {
               placeholder="Search employers, booths, or job titles..."
               className="pl-9 rounded-full bg-background/80"
             />
-          </div>
-
-          <div className="flex flex-wrap items-center gap-1.5">
-            {(["ALL", "ONLINE", "ONSITE", "HYBRID"] as BoothFormatFilter[]).map(
-              (fmt) => (
-                <Button
-                  key={fmt}
-                  type="button"
-                  size="sm"
-                  variant={formatFilter === fmt ? "default" : "outline"}
-                  onClick={() => {
-                    setFormatFilter(fmt);
-                    setBoothPage(1);
-                  }}
-                  className="rounded-full text-xs h-8 px-3.5"
-                >
-                  {fmt === "ALL"
-                    ? "All Formats"
-                    : fmt === "ONSITE"
-                    ? "On-Site"
-                    : fmt === "HYBRID"
-                    ? "Hybrid"
-                    : "Online"}
-                </Button>
-              )
-            )}
           </div>
         </div>
 
@@ -463,7 +433,7 @@ export function CareerFairLobbyView({ eventId }: CareerFairLobbyViewProps) {
             <p className="text-xs text-muted-foreground mt-1">
               {lobby.booths.length === 0
                 ? "Check back soon as verified employers confirm their booths."
-                : "Try adjusting your search query or booth format filter."}
+                : "Try adjusting your search query."}
             </p>
           </Card>
         ) : (
@@ -589,6 +559,110 @@ export function CareerFairLobbyView({ eventId }: CareerFairLobbyViewProps) {
         linksUnlocked={lobby.linksUnlocked}
         onClose={() => setSelectedBooth(null)}
       />
+
+      <Dialog
+        open={pendingAction !== null}
+        onOpenChange={(open) => {
+          if (!open && !isSubmitting) {
+            setPendingAction(null);
+          }
+        }}
+      >
+        <DialogContent className="sm:max-w-md rounded-2xl">
+          {pendingAction === "register" ? (
+            <>
+              <DialogHeader>
+                <DialogTitle>Confirm Event Attendance</DialogTitle>
+                <DialogDescription>
+                  Are you sure you want to confirm your RSVP for this career
+                  fair? Your slot will be reserved and event access links will
+                  be unlocked.
+                </DialogDescription>
+              </DialogHeader>
+
+              <div className="rounded-xl border border-border/80 bg-muted/40 p-3.5 space-y-1.5 text-xs">
+                <p className="font-semibold text-foreground text-sm">
+                  {event.title}
+                </p>
+                <p className="text-muted-foreground">{host.displayName}</p>
+                <p className="text-muted-foreground inline-flex items-center gap-1.5">
+                  <Calendar className="w-3.5 h-3.5 text-primary shrink-0" />
+                  {formatDisplayDateTime(event.starts_at, {
+                    timeZone: event.timezone,
+                    includeTimeZoneLabel: false,
+                  })}{" "}
+                  –{" "}
+                  {formatDisplayDateTime(event.ends_at, {
+                    timeZone: event.timezone,
+                    includeTimeZoneLabel: false,
+                  })}
+                </p>
+              </div>
+
+              <DialogFooter className="gap-2 pt-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  disabled={isSubmitting}
+                  onClick={() => setPendingAction(null)}
+                  className="rounded-full"
+                >
+                  Cancel
+                </Button>
+                <Button
+                  type="button"
+                  disabled={isSubmitting}
+                  onClick={() => void handleConfirmPendingAction()}
+                  className="rounded-full gap-1.5"
+                >
+                  <CheckCircle2 className="w-4 h-4" />
+                  {isSubmitting ? "Confirming..." : "Yes, Confirm Attendance"}
+                </Button>
+              </DialogFooter>
+            </>
+          ) : pendingAction === "cancel" ? (
+            <>
+              <DialogHeader>
+                <DialogTitle>Withdraw Your RSVP?</DialogTitle>
+                <DialogDescription>
+                  Are you sure you want to withdraw your RSVP for this career
+                  fair? Event meeting links and employer booth rooms will be
+                  locked again until you re-register.
+                </DialogDescription>
+              </DialogHeader>
+
+              <div className="rounded-xl border border-border/80 bg-muted/40 p-3.5 space-y-1 text-xs">
+                <p className="font-semibold text-foreground text-sm">
+                  {event.title}
+                </p>
+                <p className="text-muted-foreground">{host.displayName}</p>
+              </div>
+
+              <DialogFooter className="gap-2 pt-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  disabled={isSubmitting}
+                  onClick={() => setPendingAction(null)}
+                  className="rounded-full"
+                >
+                  Keep RSVP
+                </Button>
+                <Button
+                  type="button"
+                  variant="destructive"
+                  disabled={isSubmitting}
+                  onClick={() => void handleConfirmPendingAction()}
+                  className="rounded-full gap-1.5"
+                >
+                  <XCircle className="w-4 h-4" />
+                  {isSubmitting ? "Withdrawing..." : "Yes, Withdraw RSVP"}
+                </Button>
+              </DialogFooter>
+            </>
+          ) : null}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

@@ -109,6 +109,7 @@ const ADMIN_SIDEBAR_CONFIG: SidebarConfig = {
     navItems: [
         { label: "Dashboard", href: "/linkbridge/admin", icon: LayoutDashboard, group: "Overview" },
         { label: "Request Management", href: "/linkbridge/admin/requests", icon: ClipboardCheck, group: "Management" },
+        { label: "Career Fairs", href: "/linkbridge/admin/career-fairs", icon: CalendarDays },
         { label: "Contact Messages", href: "/linkbridge/admin/contact-messages", icon: MessageSquare },
         { label: "Trust & Safety", href: "/linkbridge/admin/reports", icon: Flag },
         { label: "User Management", href: "/linkbridge/admin/users", icon: Users },

@@ -40,11 +40,13 @@ import {
   LatestCareerAdviceSection,
   type LatestCareerAdviceConfig,
 } from "@/components/public/LatestCareerAdviceSection";
+import { UpcomingPlatformFairsSection } from "@/components/public/UpcomingPlatformFairsSection";
 import { PublicFaqAccordion } from "@/components/public/PublicFaqAccordion";
 import { HeroBackdrop, HeroFloatingJobs } from "@/components/public/HeroDecor";
 import { cn, formatImageAssetUrl, formatJobType } from "@/lib/utils";
 import { getPublicJobs } from "@/app/api/public/find-jobs/route";
 import { getTrustedCompanies } from "@/modules/public/company-profile/services/company-profile.service";
+import { getPublicUpcomingPlatformFairs } from "@/modules/public/career-fairs/public-career-fairs.service";
 import {
   getLandingPagePayload,
   getLatestCareerArticles,
@@ -348,6 +350,7 @@ export default async function Page() {
     trustedCompanies,
     partnerSchools,
     latestArticles,
+    upcomingPlatformFairs,
   ] = await Promise.all([
     getFeaturedJobs(pinnedJobIds),
     getPublicJobs({ limit: 1 }).catch(() => null),
@@ -355,6 +358,7 @@ export default async function Page() {
     getTrustedCompanies(homeVerifiedConfig.maxCompanies, homeVerifiedConfig).catch(() => []),
     getPublicPartnerSchools(6).catch(() => []),
     getLatestCareerArticles(3).catch(() => []),
+    getPublicUpcomingPlatformFairs(6).catch(() => []),
   ]);
 
   const floatingJobs = heroFloatingConfig.showFloatingJobs
@@ -704,6 +708,9 @@ export default async function Page() {
               </div>
             </section>
           )}
+
+          {/* UPCOMING PUBLIC PLATFORM CAREER FAIRS */}
+          <UpcomingPlatformFairsSection events={upcomingPlatformFairs} />
 
           {/* LIVE ACTIVE JOB CATEGORIES (vs_role_category + vs_job_posting) */}
           {categoriesSection.is_visible && liveCategories.length > 0 && (

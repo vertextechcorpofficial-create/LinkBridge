@@ -23,7 +23,8 @@ export type GeminiFeature =
   | "COMPANY_PROFILE_AI"
   | "REFINE_COMPANY_TEXT"
   | "CAMPUS_MATCH_EXPLAINER"
-  | "CAREER_ADVICE_AI";
+  | "CAREER_ADVICE_AI"
+  | "CAREER_READINESS_AI";
 
 export type GeminiRequestType = "TEXT" | "CHAT" | "EMBEDDING" | "IMAGE";
 export type GeminiProvider = "GEMINI" | "OPENAI" | "ANTHROPIC" | "MISTRAL" | "OLLAMA";

@@ -24,7 +24,7 @@ import {
 } from "@/components/ui/sidebar";
 import { usePathname, useSearchParams } from "next/navigation";
 import { DashboardSidebar, type SidebarConfig } from "@/components/shared/layout/DashboardSidebar";
-import { LayoutDashboard, Briefcase, FileText, User, CalendarDays, GraduationCap, ClipboardCheck, LogOut, ShieldCheck, Building2, Building, Share2, ShieldAlert, Search, Cpu, Target, TrendingUp, GitFork, Layers, Palette } from "lucide-react";
+import { LayoutDashboard, Briefcase, FileText, User, CalendarDays, GraduationCap, ClipboardCheck, LogOut, ShieldCheck, Building2, Building, Share2, ShieldAlert, Search, Cpu, Target, TrendingUp, GitFork, Layers, Palette, Sparkles } from "lucide-react";
 import { useUserProfile } from "@/components/shared/providers/UserProfileProvider";
 
 // Module scope keeps `config.navItems` reference-stable; defined inside the
@@ -37,6 +37,7 @@ const FREELANCER_SIDEBAR_CONFIG: SidebarConfig = {
     navItems: [
         { label: "Dashboard", href: "/linkbridge/freelancer/dashboard", icon: LayoutDashboard, group: "Overview" },
         { label: "My Profile", href: "/linkbridge/freelancer/profile", icon: User },
+        { label: "Career Readiness", href: "/linkbridge/freelancer/career-readiness", icon: Sparkles },
         { label: "Find Work", href: "/linkbridge/freelancer/jobs", icon: Briefcase, group: "Work" },
         { label: "My Applications", href: "/linkbridge/freelancer/applications", icon: FileText },
         { label: "Career Fairs", href: "/linkbridge/freelancer/career-fairs", icon: CalendarDays },

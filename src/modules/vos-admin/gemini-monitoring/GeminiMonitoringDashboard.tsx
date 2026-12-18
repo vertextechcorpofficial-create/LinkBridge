@@ -230,6 +230,7 @@ const FEATURE_LABEL_MAP: Record<string, string> = {
   SKILL_SUGGESTION: "Skill Suggestion",
   KEYWORD_SUGGESTION: "Keyword Suggestion",
   TAXONOMY_CLASSIFICATION: "Taxonomy Classification",
+  CAREER_READINESS_AI: "Career Readiness AI",
 };
 
 const FEATURE_FILTER_OPTIONS = [
@@ -248,6 +249,7 @@ const FEATURE_FILTER_OPTIONS = [
   { value: "SKILL_SUGGESTION", label: "Skill Suggestion" },
   { value: "KEYWORD_SUGGESTION", label: "Keyword Suggestion" },
   { value: "TAXONOMY_CLASSIFICATION", label: "Taxonomy Classification" },
+  { value: "CAREER_READINESS_AI", label: "Career Readiness AI" },
 ];
 
 function featureLabel(feature: string): string {

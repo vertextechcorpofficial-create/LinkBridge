@@ -139,10 +139,12 @@ export default function CompaniesBrowseModule({
 
   // Debounce text inputs so results update as users type without synchronous setState in effects
   useEffect(() => {
-    if (search === appliedSearch && location === appliedLocation) return;
+    const trimmedSearch = search.trim();
+    const trimmedLocation = location.trim();
+    if (trimmedSearch === appliedSearch && trimmedLocation === appliedLocation) return;
     const timer = setTimeout(() => {
-      setAppliedSearch(search);
-      setAppliedLocation(location);
+      setAppliedSearch(trimmedSearch);
+      setAppliedLocation(trimmedLocation);
       setPage(1);
     }, 300);
     return () => clearTimeout(timer);
@@ -207,8 +209,8 @@ export default function CompaniesBrowseModule({
   // Handle manual submit search triggers
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    setAppliedSearch(search);
-    setAppliedLocation(location);
+    setAppliedSearch(search.trim());
+    setAppliedLocation(location.trim());
     setPage(1);
     setIsFilterSheetOpen(false);
   };
@@ -267,6 +269,7 @@ export default function CompaniesBrowseModule({
                 type="text"
                 placeholder="Search name..."
                 value={search}
+                maxLength={100}
                 onChange={(e) => setSearch(e.target.value)}
                 className="pl-9 h-10 rounded-xl"
               />
@@ -284,6 +287,7 @@ export default function CompaniesBrowseModule({
                 type="text"
                 placeholder="e.g. Malolos..."
                 value={location}
+                maxLength={100}
                 onChange={(e) => setLocation(e.target.value)}
                 className="pl-9 h-10 rounded-xl"
               />

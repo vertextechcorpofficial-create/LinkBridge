@@ -173,7 +173,7 @@ export function ContentReportDetailModal({
           <div className="grid gap-2 sm:grid-cols-2">
             <div className="space-y-1 rounded-xl border p-3 text-xs">
               <p className="text-muted-foreground">
-                {item.source === "AI_POLICY_CHECK" ? "Source" : `Reporter · #${item.reporter_user_id}`}
+                {item.source === "AI_POLICY_CHECK" ? "Source" : "Reporter"}
               </p>
               <p className="text-sm font-semibold">
                 {item.source === "AI_POLICY_CHECK"
@@ -185,9 +185,7 @@ export function ContentReportDetailModal({
             </div>
 
             <div className="space-y-1 rounded-xl border p-3 text-xs">
-              <p className="text-muted-foreground">
-                {item.reported_user_id ? `Account owner · #${item.reported_user_id}` : "Account owner"}
-              </p>
+              <p className="text-muted-foreground">Account owner</p>
               <p className="text-sm font-semibold">
                 {item.reported_user_id
                   ? userName(item.reported_user, item.reported_user_id)

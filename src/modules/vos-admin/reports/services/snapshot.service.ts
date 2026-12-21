@@ -90,7 +90,7 @@ export async function captureJobSnapshot(jobId: number): Promise<{
     }),
   ]);
 
-  const title = trimText(job.job_title, 255) || `Job #${jobId}`;
+  const title = trimText(job.job_title, 255) || "Untitled job posting";
   return {
     title,
     company_id: companyId,
@@ -139,7 +139,7 @@ export async function captureCompanySnapshot(companyId: number): Promise<{
   });
   if (!company) return null;
   const ownerId = await findCompanyOwnerId(companyId);
-  const title = trimText(company.company_name, 255) || `Company #${companyId}`;
+  const title = trimText(company.company_name, 255) || "Unnamed company";
   return {
     title,
     owner_user_id: ownerId,
@@ -194,7 +194,7 @@ export async function captureProfileSnapshot(userId: number): Promise<{
           roleUpper === "SCHOOL"
         ? "SCHOOL_ADMIN"
         : "FREELANCER";
-  const fullName = [user.user_fname, user.user_lname].filter(Boolean).join(" ").trim() || `User #${userId}`;
+  const fullName = [user.user_fname, user.user_lname].filter(Boolean).join(" ").trim() || "Unnamed user";
 
   const snapshot: Record<string, unknown> = {
     user_id: userId,

@@ -29,16 +29,14 @@ export function ReviewReportDetailModal({
           {/* Reporter & Reviewer Cards */}
           <div className="grid gap-2.5 sm:grid-cols-2">
             <div className="space-y-1 rounded-xl border bg-background p-3 text-xs">
-              <p className="text-muted-foreground">Reporter · #{item.reporter_user_id}</p>
+              <p className="text-muted-foreground">Reporter</p>
               <p className="text-sm font-semibold">{userName(item.reporter, item.reporter_user_id)}</p>
               {item.reporter?.user_email && <p>{item.reporter.user_email}</p>}
               {item.reporter?.status && <p className="text-muted-foreground">{item.reporter.status}</p>}
             </div>
 
             <div className="space-y-1 rounded-xl border bg-background p-3 text-xs">
-              <p className="text-muted-foreground">
-                {review ? `Review author · #${review.reviewer_user_id}` : "Review author"}
-              </p>
+              <p className="text-muted-foreground">Review author</p>
               <p className="text-sm font-semibold">
                 {review ? userName(item.reviewer, review.reviewer_user_id) : "Unavailable"}
               </p>

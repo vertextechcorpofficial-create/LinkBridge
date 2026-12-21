@@ -29,7 +29,7 @@ export function MessageReportDetailModal({ item, queue }: {
           {([["Reporter", item.reporter, item.reporter_user_id], ["Reported user", item.reported_user, item.reported_user_id]] as const)
             .map(([label, user, id]) => (
               <div key={label} className="space-y-1 rounded-xl border p-3 text-xs">
-                <p className="text-muted-foreground">{label} · #{id}</p>
+                <p className="text-muted-foreground">{label}</p>
                 <p className="text-sm font-semibold">{userName(user, id)}</p>
                 <p>{user?.user_email}</p>
                 <p className="text-muted-foreground">{user?.status}</p>
@@ -38,7 +38,7 @@ export function MessageReportDetailModal({ item, queue }: {
             ))}
         </div>
         <div>
-          <h3 className="font-semibold">Conversation #{item.conversation_id} · {item.context_total} messages</h3>
+          <h3 className="font-semibold">Conversation · {item.context_total} {item.context_total === 1 ? "message" : "messages"}</h3>
           <p className="text-xs text-muted-foreground">{item.job_title || item.conversation?.conversation_type.replaceAll("_", " ")}</p>
         </div>
         <div className="space-y-3 rounded-xl bg-muted/40 p-3">
@@ -51,7 +51,7 @@ export function MessageReportDetailModal({ item, queue }: {
                 reported ? "ml-auto bg-primary/5" : "mr-auto", m.is_reported_target && "border-amber-500 bg-amber-500/10",
                 selected && "ring-2 ring-primary")}>
               {selecting && reported && !m.is_deleted && m.message_type !== "SYSTEM" &&
-                <input type="checkbox" className="mt-1 size-4 shrink-0" aria-label={`Remove message #${m.message_id}`}
+                <input type="checkbox" className="mt-1 size-4 shrink-0" aria-label="Select message for removal"
                   checked={selected} onChange={() => toggle(m.message_id)} />}
               <div className="min-w-0 space-y-1">
                 <p className="text-xs font-semibold">
@@ -61,7 +61,7 @@ export function MessageReportDetailModal({ item, queue }: {
                 </p>
                 <p className="whitespace-pre-wrap">{m.message_content}</p>
                 {m.attachments.map((file, index) => <p key={index} className="text-xs"><Paperclip className="inline size-3" /> {file}</p>)}
-                <p className="text-[11px] text-muted-foreground">{dateLabel(m.created_at)} · #{m.message_id}</p>
+                <p className="text-[11px] text-muted-foreground">{dateLabel(m.created_at)}</p>
               </div>
             </div>;
           })}
@@ -80,7 +80,7 @@ export function MessageReportDetailModal({ item, queue }: {
                       m.sender_id === item.reported_user_id ? item.reported_user : item.reporter,
                       m.sender_id,
                     )}{" "}
-                    · {dateLabel(m.created_at)} · #{m.message_id}
+                    · {dateLabel(m.created_at)}
                   </p>
                   <p className="mt-1 whitespace-pre-wrap wrap-anywhere">
                     {m.is_deleted ? "Message was already deleted when captured." : m.message_content || "—"}

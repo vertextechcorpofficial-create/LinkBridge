@@ -524,8 +524,8 @@ export default function TalentSearchModule({ initialQuery = "" }: { initialQuery
                       <Users className="h-12 w-12 text-muted-foreground/40 mb-4" />
                       <h3 className="text-base font-semibold text-foreground">No profiles found</h3>
                       <p className="text-sm text-muted-foreground mt-1 max-w-sm">
-                        {searchContext && !searchContext.resolved_role
-                          ? `"${searchContext.keyword}" did not match a known job role, so only names, skills and titles were searched.`
+                        {searchContext?.keyword.trim() && !searchContext.resolved_role
+                          ? `"${searchContext.keyword.trim()}" did not match a known job role, so only names, skills and titles were searched.`
                           : "Try adjusting your search keywords or preferences to find more candidates."}
                       </p>
                       <Button

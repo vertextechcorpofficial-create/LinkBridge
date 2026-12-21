@@ -419,7 +419,7 @@ export async function GET(req: NextRequest) {
       return NextResponse.json({
         job_reference_location: jobReferenceLocation,
         search_mode: ranked.mode,
-        search_context: ranked.mode === "search" ? ranked.taxonomy : null,
+        search_context: ranked.mode === "search" && ranked.taxonomy.keyword.trim() ? ranked.taxonomy : null,
         inferred_hints: ranked.inferredHints ?? null,
         talents: warmTalents,
         match_keys: snapshot(ranked.ids),
@@ -543,7 +543,7 @@ export async function GET(req: NextRequest) {
       return NextResponse.json({
         job_reference_location: jobReferenceLocation,
         search_mode: searchMode,
-        search_context: searchMode === "search" ? basePool.taxonomy : null,
+        search_context: searchMode === "search" && basePool.taxonomy.keyword.trim() ? basePool.taxonomy : null,
         inferred_hints: inferredHints,
         match_keys: snapshot(filtered.map((t) => t.user_id)),
         talents: paginated,
@@ -638,7 +638,7 @@ export async function GET(req: NextRequest) {
         job_reference_location: jobReferenceLocation,
         search_mode: "browse",
         match_keys: snapshot([]),
-        search_context: taxonomy,
+        search_context: null,
         talents: [],
         total: 0,
         page,
@@ -877,7 +877,7 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({
       job_reference_location: jobReferenceLocation,
       search_mode: searchMode,
-      search_context: searchMode === "search" ? taxonomy : null,
+      search_context: searchMode === "search" && taxonomy.keyword.trim() ? taxonomy : null,
       inferred_hints: inferredHints,
       match_keys: snapshot(filtered.map((t) => t.user_id)),
       talents: paginated,

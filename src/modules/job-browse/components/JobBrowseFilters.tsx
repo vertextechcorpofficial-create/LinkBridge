@@ -4,6 +4,8 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { SearchableSelect } from "@/components/ui/searchable-select";
 import { MultiSelectFilter } from "./MultiSelectFilter";
+import { JobDistanceFilter } from "@/modules/shared/distance/JobDistanceFilter";
+import type { DistanceFilter } from "@/modules/shared/distance/job-distance";
 import {
   JobType,
   WorkArrangement,
@@ -25,6 +27,8 @@ interface Props {
   onExperienceLevelsChange: (v: ExperienceLevel[]) => void;
   filterDatePosted: DatePostedFilter;
   onDatePostedChange: (v: DatePostedFilter) => void;
+  filterDistance: DistanceFilter;
+  onDistanceChange: (v: DistanceFilter) => void;
   hasActiveFilters?: boolean;
   onClearAll?: () => void;
   totalCount: number;
@@ -59,6 +63,8 @@ export function JobBrowseFilters({
   onExperienceLevelsChange,
   filterDatePosted,
   onDatePostedChange,
+  filterDistance,
+  onDistanceChange,
   hasActiveFilters,
   onClearAll,
   totalCount,
@@ -196,6 +202,14 @@ export function JobBrowseFilters({
           options={DATE_POSTED_OPTIONS}
           placeholder="Date Posted"
           triggerClassName="h-8 w-44 text-sm md:text-xs rounded-lg max-md:min-h-11 border-zinc-200 dark:border-zinc-800"
+        />
+
+        {/* Distance Radius */}
+        <JobDistanceFilter
+          variant="popover"
+          value={filterDistance}
+          onChange={onDistanceChange}
+          triggerClassName="w-44"
         />
 
         {/* Clear Filters Button */}

@@ -14,6 +14,7 @@ export function useJobBrowse() {
   const [filteredCount, setFilteredCount] = useState(0);
   const [page, setPage] = useState(1);
   const [appliedJobIds, setAppliedJobIds] = useState<number[]>([]);
+  const [suggestions, setSuggestions] = useState<string[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
@@ -92,6 +93,9 @@ export function useJobBrowse() {
       }
 
       setJobs(json.jobs ?? []);
+      if (Array.isArray(json.suggestions) && json.suggestions.length > 0) {
+        setSuggestions((prev) => (prev.length === 0 ? json.suggestions : prev));
+      }
       const total = json.total ?? json.jobs?.length ?? 0;
       const filterCount = json.filterCount ?? json.jobs?.length ?? 0;
 
@@ -165,6 +169,7 @@ export function useJobBrowse() {
     loading,
     error,
     appliedJobIds,
+    suggestions,
     search,
     setSearch,
     filterJobTypes,

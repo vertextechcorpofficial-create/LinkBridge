@@ -26,6 +26,7 @@ export default function JobBrowseModule() {
     pageSize,
     loading,
     appliedJobIds,
+    suggestions,
     search,
     setSearch,
     filterJobTypes,
@@ -156,6 +157,7 @@ export default function JobBrowseModule() {
           onClearAll={clearAllFilters}
           totalCount={totalCount}
           filteredCount={filteredCount}
+          suggestions={suggestions}
         />
 
         {/* Job Grid */}

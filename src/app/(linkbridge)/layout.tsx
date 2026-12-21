@@ -1,6 +1,14 @@
 import * as React from "react";
+import type { Metadata } from "next";
 import { Suspense } from "react";
 import { cookies } from "next/headers";
+
+export const metadata: Metadata = {
+  robots: {
+    index: false,
+    follow: false,
+  },
+};
 import { UserProfileProvider } from "@/components/shared/providers/UserProfileProvider";
 import { getFreelancerProfile } from "@/modules/freelancer/freelancer-profile/services/freelancer-profile.service";
 import {

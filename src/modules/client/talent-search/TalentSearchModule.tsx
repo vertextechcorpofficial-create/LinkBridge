@@ -5,7 +5,7 @@
 import React, { useState, useCallback, useEffect, useRef } from "react";
 import {
   Search, Users, Bookmark,
-  SlidersHorizontal, ArrowUpDown, AlertTriangle, Loader2,
+  SlidersHorizontal, AlertTriangle, Loader2,
   Sparkles, MapPin, Briefcase, Laptop,
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
@@ -63,6 +63,7 @@ export default function TalentSearchModule({ initialQuery = "" }: { initialQuery
     filters,
     jobIdForMatch,
     setJobIdForMatch,
+    setCompanyLocation,
     updateFilter,
     clearFilters,
     search,
@@ -198,7 +199,6 @@ export default function TalentSearchModule({ initialQuery = "" }: { initialQuery
     recordSearch,
     touchRecent,
     removeRecent,
-    clearRecent,
   } = useRecentSearches();
 
   const handleSearch = useCallback(() => {
@@ -225,7 +225,7 @@ export default function TalentSearchModule({ initialQuery = "" }: { initialQuery
   );
 
   return (
-    <CompanyVerificationGuard moduleName="Talent Search">
+    <CompanyVerificationGuard moduleName="Talent Search" onCompanyLocation={setCompanyLocation}>
       <motion.div
         initial={{ opacity: 0, y: 8 }}
         animate={{ opacity: 1, y: 0 }}
@@ -290,8 +290,8 @@ export default function TalentSearchModule({ initialQuery = "" }: { initialQuery
               className="flex gap-4 md:gap-6"
             >
               {/* Sidebar filters — desktop */}
-              <div className="hidden lg:flex flex-col w-64 shrink-0">
-                <div className="sticky top-4 bg-card/80 backdrop-blur-sm rounded-2xl border border-border p-4 shadow-sm">
+              <div className="hidden lg:flex flex-col w-72 shrink-0">
+                <div className="bg-card/80 backdrop-blur-sm rounded-2xl border border-border p-4 shadow-sm">
                   <TalentFiltersPanel
                     filters={filters}
                     onFilterChange={updateFilter}
@@ -317,7 +317,6 @@ export default function TalentSearchModule({ initialQuery = "" }: { initialQuery
                     onSelectRecent={handleSelectRecent}
                     onSelectSuggestion={handleSelectSuggestion}
                     onRemoveRecent={removeRecent}
-                    onClearRecent={clearRecent}
                   />
 
                   {/* Mobile filters panel */}
@@ -427,7 +426,6 @@ export default function TalentSearchModule({ initialQuery = "" }: { initialQuery
                           className="h-9 max-md:min-h-10 w-auto min-w-[11.25rem] shrink-0 gap-2 rounded-xl border-border bg-card px-3 text-xs font-medium text-foreground shadow-2xs transition-colors hover:border-primary/35 hover:bg-accent/50 cursor-pointer"
                         >
                           <span className="flex items-center gap-1.5 truncate">
-                            <ArrowUpDown className="size-3.5 shrink-0 text-muted-foreground" />
                             <span className="font-normal text-muted-foreground">Sort:</span>
                             <SelectValue />
                           </span>
@@ -523,8 +521,8 @@ export default function TalentSearchModule({ initialQuery = "" }: { initialQuery
                       <Users className="h-12 w-12 text-muted-foreground/40 mb-4" />
                       <h3 className="text-base font-semibold text-foreground">No profiles found</h3>
                       <p className="text-sm text-muted-foreground mt-1 max-w-sm">
-                        {searchContext && !searchContext.resolved_role
-                          ? `"${searchContext.keyword}" did not match a known job role, so only names, skills and titles were searched.`
+                        {searchContext?.keyword.trim() && !searchContext.resolved_role
+                          ? `"${searchContext.keyword.trim()}" did not match a known job role, so only names, skills and titles were searched.`
                           : "Try adjusting your search keywords or preferences to find more candidates."}
                       </p>
                       <Button

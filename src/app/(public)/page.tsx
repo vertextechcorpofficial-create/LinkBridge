@@ -1,4 +1,5 @@
 // src/app/(public)/page.tsx
+import type { Metadata } from "next";
 import Link from "next/link";
 import {
   MapPin,
@@ -66,9 +67,35 @@ import {
   type MetricDisplayConfig,
   type RoleSpotlightPillar,
 } from "@/modules/public/landing-content/types";
+import { getPrimaryPlatformCompanyServer } from "@/modules/public/landing-content/server/public-bootstrap.server";
+import { resolveSiteUrl, serializeJsonLd, SITE_NAME } from "@/lib/seo";
 import type { PopularPreset } from "@/modules/public/find-jobs/types";
 
 export const dynamic = "force-dynamic";
+
+const HOME_TITLE = "LinkBridge — Find Jobs, Verified Employers & Career Opportunities";
+const HOME_DESCRIPTION =
+  "Connect with verified employers, explore job openings across the Philippines, and build your verified career profile on LinkBridge.";
+
+export const metadata: Metadata = {
+  title: HOME_TITLE,
+  description: HOME_DESCRIPTION,
+  alternates: {
+    canonical: "/",
+  },
+  openGraph: {
+    type: "website",
+    url: `${resolveSiteUrl()}/`,
+    siteName: SITE_NAME,
+    title: HOME_TITLE,
+    description: HOME_DESCRIPTION,
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: HOME_TITLE,
+    description: HOME_DESCRIPTION,
+  },
+};
 
 const CATEGORY_STYLES = [
   { icon: Code2, color: "bg-blue-500/10 text-blue-600 dark:text-blue-400 border-blue-500/20" },
@@ -351,6 +378,7 @@ export default async function Page() {
     partnerSchools,
     latestArticles,
     upcomingPlatformFairs,
+    primaryCompany,
   ] = await Promise.all([
     getFeaturedJobs(pinnedJobIds),
     getPublicJobs({ limit: 1 }).catch(() => null),
@@ -359,7 +387,45 @@ export default async function Page() {
     getPublicPartnerSchools(6).catch(() => []),
     getLatestCareerArticles(3).catch(() => []),
     getPublicUpcomingPlatformFairs(6).catch(() => []),
+    getPrimaryPlatformCompanyServer().catch(() => null),
   ]);
+
+  const siteUrl = resolveSiteUrl();
+  const socialLinks = [
+    primaryCompany?.company_linkedin,
+    primaryCompany?.company_facebook,
+    primaryCompany?.company_instagram,
+    primaryCompany?.company_x,
+    primaryCompany?.company_youtube,
+  ].filter(
+    (link): link is string =>
+      typeof link === "string" && link.trim().startsWith("https://")
+  );
+
+  const websiteJsonLd: Record<string, unknown> = {
+    "@context": "https://schema.org",
+    "@type": "WebSite",
+    name: SITE_NAME,
+    alternateName: ["LinkBridge PH", "linkbridge.ph"],
+    url: `${siteUrl}/`,
+    potentialAction: {
+      "@type": "SearchAction",
+      target: {
+        "@type": "EntryPoint",
+        urlTemplate: `${siteUrl}/find-jobs?q={search_term_string}`,
+      },
+      "query-input": "required name=search_term_string",
+    },
+  };
+
+  const organizationJsonLd: Record<string, unknown> = {
+    "@context": "https://schema.org",
+    "@type": "Organization",
+    name: SITE_NAME,
+    url: `${siteUrl}/`,
+    logo: `${siteUrl}/Link-Bridge-icon.png`,
+    ...(socialLinks.length > 0 ? { sameAs: socialLinks } : {}),
+  };
 
   const floatingJobs = heroFloatingConfig.showFloatingJobs
     ? resolveFeaturedJobs(allVerifiedJobs, {
@@ -437,6 +503,14 @@ export default async function Page() {
 
   return (
     <div className="relative isolate min-h-screen text-foreground font-sans selection:bg-muted">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: serializeJsonLd(websiteJsonLd) }}
+      />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: serializeJsonLd(organizationJsonLd) }}
+      />
       <ScrollProgressBeam />
       <div className="relative z-10">
         {/* HERO SECTION WITH MULTI-LAYER PARALLAX */}

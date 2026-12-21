@@ -356,7 +356,7 @@ export function AboutTab({ company, onTabChange }: AboutTabProps) {
                   onClick={() => onTabChange("reviews")}
                   className="rounded-full border-primary/20 bg-background/80 hover:bg-primary hover:text-white dark:hover:text-white text-xs font-semibold px-4 py-2 transition-all duration-200 hover:scale-[1.03] shadow-sm flex items-center gap-1.5 mx-auto cursor-pointer h-10 md:h-9 group"
                 >
-                  Read all employee insights & reviews
+                  Read all insights & reviews
                   <ArrowRight className="w-3.5 h-3.5 transition-transform duration-200 group-hover:translate-x-1" />
                 </Button>
               </div>

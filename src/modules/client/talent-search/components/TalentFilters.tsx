@@ -18,6 +18,7 @@ import {
   SchoolFilter,
 } from "../types";
 import AutocompleteFilterField from "./AutocompleteFilterField";
+import TalentDistanceFilter from "./TalentDistanceFilter";
 
  
 
@@ -146,13 +147,14 @@ export default function TalentFiltersPanel({ filters, onFilterChange, onApply, o
   const activeCount = [
     filters.skills.length > 0,
     filters.locations.length > 0,
+    filters.distance.range !== "any",
     ((filters.experience_levels && filters.experience_levels.length > 0) || !!filters.experience_level),
     filters.schools.length > 0,
     (filters.work_setups && filters.work_setups.length > 0),
   ].filter(Boolean).length;
 
   return (
-    <div className="flex flex-col gap-4 h-full">
+    <div className="flex flex-col gap-4">
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-2 min-w-0">
           <Filter className="h-4 w-4 shrink-0 text-muted-foreground" />
@@ -197,7 +199,7 @@ export default function TalentFiltersPanel({ filters, onFilterChange, onApply, o
         </div>
       </div>
 
-      <div className="flex flex-col gap-3 overflow-y-auto flex-1 pr-1">
+      <div className="flex flex-col gap-3">
         {/* Skills */}
         <FilterSection title="Skills">
           <div className="space-y-2.5">
@@ -318,6 +320,13 @@ export default function TalentFiltersPanel({ filters, onFilterChange, onApply, o
             />
           </div>
         </FilterSection>
+        <TalentDistanceFilter
+          value={filters.distance}
+          onChange={(distance) => onFilterChange("distance", distance)}
+        />
+        <Button type="button" variant="outline" onClick={onClear} className="w-full rounded-xl">
+          Reset All Filters
+        </Button>
       </div>
 
       <motion.div whileTap={{ scale: 0.98 }}>

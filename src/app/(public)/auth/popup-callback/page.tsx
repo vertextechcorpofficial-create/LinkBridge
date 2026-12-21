@@ -5,6 +5,10 @@ import { PopupCallbackContent } from "./PopupCallbackContent";
 export const metadata: Metadata = {
   title: "Authentication Complete | LinkBridge",
   description: "OAuth completion handler for popup authentication.",
+  robots: {
+    index: false,
+    follow: false,
+  },
 };
 
 export default function PopupCallbackPage() {

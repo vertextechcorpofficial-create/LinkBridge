@@ -40,6 +40,7 @@ export const POST = withRoute(
       resource_id: String(created.report_id),
       reason: parsed.data.reason_code,
       new_values: {
+        reference_no: created.reference_no,
         target_type: created.target_type,
         target_id: parsed.data.target_id,
         reason_code: parsed.data.reason_code,
@@ -54,6 +55,7 @@ export const POST = withRoute(
       {
         success: true,
         report_id: created.report_id,
+        reference_no: created.reference_no,
         message: "Thank you. Your report has been submitted",
       },
       201,

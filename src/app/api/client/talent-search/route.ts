@@ -7,6 +7,8 @@ import { checkCompanyVerificationStatus } from "@/lib/status-validator";
 import { analyzeQuery, retrieveCandidatePool, getOrLoadTaxonomy, type NormalizedProfile } from "@/modules/matching-engine";
 import { DirectusError } from "@/lib/server/directus";
 import { toId } from "@/lib/server/route";
+import { parseDistanceFilter } from "@/modules/client/talent-search/utils/distance";
+import { resolveJobCity } from "@/modules/client/talent-search/services/talent-search.distance";
 import {
   buildBaseSearchKey,
   buildRankingKey,
@@ -138,6 +140,14 @@ export async function GET(req: NextRequest) {
     const schoolFilters = getListParam(searchParams, "school_id");
     const experienceLevels = getListParam(searchParams, "experience_level");
     const workSetupFilters = getListParam(searchParams, "work_setup");
+    const distance = parseDistanceFilter(searchParams);
+    const sidebarFilters = {
+      locations,
+      distance,
+      schools: schoolFilters,
+      workSetups: workSetupFilters,
+      experienceLevels,
+    };
     const page = getIntParam(searchParams, "page", 1);
     // Compare the entire ranking, including profiles beyond page one. Never
     // expose the cached list of raw profile IDs to a saved search.
@@ -223,6 +233,7 @@ export async function GET(req: NextRequest) {
     }
     mark("job");
     counts.job_skills = jobSkills.length;
+    const jobReferenceLocation = resolveJobCity(jobData?.job_location);
 
     // ────────────────────────────────────────────
     // 2. What both paths must agree on
@@ -236,6 +247,7 @@ export async function GET(req: NextRequest) {
         requestedSkills.length > 0 ||
         requestedJobId ||
         locations.length > 0 ||
+        distance.range !== "any" ||
         experienceLevels.length > 0 ||
         workSetupFilters.length > 0 ||
         schoolFilters.length > 0
@@ -304,10 +316,7 @@ export async function GET(req: NextRequest) {
       jobId: requestedJobId,
       keyword: canonicalKeyword,
       skills: requestedSkills,
-      locations,
-      schools: schoolFilters,
-      experienceLevels,
-      workSetups: workSetupFilters,
+      ...sidebarFilters,
       sort: requestedSort,
       inferredLocation: requestedSort === "relevance" ? activeHints?.location ?? null : null,
       inferredExperience: requestedSort === "relevance" ? activeHints?.experienceLevel ?? null : null,
@@ -408,8 +417,9 @@ export async function GET(req: NextRequest) {
       });
 
       return NextResponse.json({
+        job_reference_location: jobReferenceLocation,
         search_mode: ranked.mode,
-        search_context: ranked.mode === "search" ? ranked.taxonomy : null,
+        search_context: ranked.mode === "search" && ranked.taxonomy.keyword.trim() ? ranked.taxonomy : null,
         inferred_hints: ranked.inferredHints ?? null,
         talents: warmTalents,
         match_keys: snapshot(ranked.ids),
@@ -457,12 +467,7 @@ export async function GET(req: NextRequest) {
         role: basePool.taxonomy.resolved_role,
       });
 
-      let filtered = filterTalentResults(basePool.talents, {
-        locations,
-        schools: schoolFilters,
-        workSetups: workSetupFilters,
-        experienceLevels,
-      });
+      let filtered = filterTalentResults(basePool.talents, sidebarFilters);
 
       const dropped = basePool.talents.length - filtered.length;
       layerLog(
@@ -536,8 +541,9 @@ export async function GET(req: NextRequest) {
       emitTrace();
 
       return NextResponse.json({
+        job_reference_location: jobReferenceLocation,
         search_mode: searchMode,
-        search_context: searchMode === "search" ? basePool.taxonomy : null,
+        search_context: searchMode === "search" && basePool.taxonomy.keyword.trim() ? basePool.taxonomy : null,
         inferred_hints: inferredHints,
         match_keys: snapshot(filtered.map((t) => t.user_id)),
         talents: paginated,
@@ -629,9 +635,10 @@ export async function GET(req: NextRequest) {
       emitTrace();
       layerLog("RESPONSE", "❗ the corpus scan returned no visible profile at all — empty list, nothing cached", { ms: Date.now() - startedAt });
       return NextResponse.json({
+        job_reference_location: jobReferenceLocation,
         search_mode: "browse",
         match_keys: snapshot([]),
-        search_context: taxonomy,
+        search_context: null,
         talents: [],
         total: 0,
         page,
@@ -754,12 +761,7 @@ export async function GET(req: NextRequest) {
     // ────────────────────────────────────────────
     // 6. Filter & Rank
     // ────────────────────────────────────────────
-    let filtered = filterTalentResults(baseTalents, {
-      locations,
-      schools: schoolFilters,
-      workSetups: workSetupFilters,
-      experienceLevels,
-    });
+    let filtered = filterTalentResults(baseTalents, sidebarFilters);
     const droppedCount = baseTalents.length - filtered.length;
     layerLog(
       "FILTER",
@@ -873,8 +875,9 @@ export async function GET(req: NextRequest) {
     });
 
     return NextResponse.json({
+      job_reference_location: jobReferenceLocation,
       search_mode: searchMode,
-      search_context: searchMode === "search" ? taxonomy : null,
+      search_context: searchMode === "search" && taxonomy.keyword.trim() ? taxonomy : null,
       inferred_hints: inferredHints,
       match_keys: snapshot(filtered.map((t) => t.user_id)),
       talents: paginated,

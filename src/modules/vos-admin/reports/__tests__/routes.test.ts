@@ -43,8 +43,8 @@ test("admin moderation routes against an isolated Directus fixture", async t => 
     role: user_id === 1 ? "ADMIN" : "FREELANCER", status: "ACTIVE", otp_verified: true,
   }));
   const report = { report_id: 10, status: "PENDING", reporter_user_id: 2, reason_code: "SPAM" };
-  const messageReport = { ...report, message_id: 8, conversation_id: 4, reported_user_id: 3 };
-  const reviewReport = { ...report, review_id: 7 };
+  const messageReport = { ...report, reference_no: "RPT-MSG-8F4K2M", message_id: 8, conversation_id: 4, reported_user_id: 3 };
+  const reviewReport = { ...report, reference_no: "RPT-REV-3A9X1P", review_id: 7 };
   const review = { review_id: 7, reviewer_user_id: 3, company_id: 5, status: "PUBLISHED" };
   const thread = [8, 9, 11].map(message_id => ({
     message_id, conversation_id: message_id === 11 ? 12 : 4, sender_id: message_id === 9 ? 2 : 3,
@@ -160,8 +160,8 @@ test("admin moderation routes against an isolated Directus fixture", async t => 
   assert.equal((await messages.PATCH(request(decision), params)).status, 409);
   assert.equal(notices.length, 1);
   assert.equal(notices[0].user_id, 2);
-  assert.equal(notices[0].title, "Your report has been reviewed");
-  assert.equal(notices[0].action_url, "/linkbridge/freelancer/reports?report=M-10");
+  assert.equal(notices[0].title, "Report reviewed");
+  assert.equal(notices[0].action_url, "/linkbridge/freelancer/reports?report=RPT-MSG-8F4K2M");
   assert.match(notices[0].message, /has been reviewed\. Thank you for helping keep LinkBridge safe\./);
   assert.doesNotMatch(JSON.stringify(notices[0]), /Private reason|REMOVE_MESSAGE|Detailed full response/);
   assert.equal(audits[1].actor_user_id, 1);
@@ -199,9 +199,11 @@ test("admin moderation routes against an isolated Directus fixture", async t => 
   const lastNotice = notices.at(-1);
   assert.ok(lastNotice?.created_at && prevReviewNotice);
   assert.deepEqual(lastNotice, { ...prevReviewNotice, created_at: lastNotice.created_at });
-  assert.match(String(notices[0].message), /message report.*Report #10/i);
-  assert.match(String(lastNotice.message), /company review report on Sample.*Report #10/i);
-  assert.doesNotMatch(String(lastNotice.message), /No violation|DISMISSED|REMOVE_REVIEW/);
+  assert.match(String(notices[0].message), /message report has been reviewed/i);
+  assert.doesNotMatch(String(notices[0].message), /Report #10/i);
+  assert.match(String(lastNotice.message), /company review report on Sample has been reviewed/i);
+  assert.equal(lastNotice.action_url, "/linkbridge/freelancer/reports?report=RPT-REV-3A9X1P");
+  assert.doesNotMatch(String(lastNotice.message), /No violation|DISMISSED|REMOVE_REVIEW|Report #10/);
   const post = (messageId: string) => submit.POST(request({ reason_code: "SPAM", conversation_id: 4 }, reporter, "POST"),
     { params: Promise.resolve({ messageId }) });
   // Message 8 was already reported by reporter 2 in the fixture -> 409 duplicate bubble report

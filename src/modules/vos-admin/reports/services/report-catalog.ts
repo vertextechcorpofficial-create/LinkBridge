@@ -234,3 +234,39 @@ export function validateContentReportPatch(targetType: ContentTargetType, input:
 export function contentReasonLabel(targetType: ContentTargetType, reasonCode: string): string {
   return CONTENT_REASON_BY_TARGET[targetType]?.[reasonCode] ?? ALL_CONTENT_REASON_META[reasonCode] ?? reasonCode;
 }
+
+export type ReportRefPrefix = "JOB" | "CMP" | "PRF" | "MSG" | "CNV" | "REV";
+
+const REF_ALPHABET = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ";
+
+export function reportRefPrefixForContent(targetType: ContentTargetType): ReportRefPrefix {
+  if (targetType === "JOB") return "JOB";
+  if (targetType === "COMPANY") return "CMP";
+  return "PRF";
+}
+
+export function generateReportReferenceNo(prefix: ReportRefPrefix): string {
+  const bytes = new Uint8Array(6);
+  if (typeof globalThis.crypto?.getRandomValues === "function") {
+    globalThis.crypto.getRandomValues(bytes);
+  } else {
+    for (let i = 0; i < bytes.length; i++) {
+      bytes[i] = Math.floor(Math.random() * 256);
+    }
+  }
+  let code = "";
+  for (let i = 0; i < bytes.length; i++) {
+    code += REF_ALPHABET[bytes[i] % REF_ALPHABET.length];
+  }
+  return `RPT-${prefix}-${code}`;
+}
+
+export function formatReportReference(
+  referenceNo: string | null | undefined,
+  fallbackPrefix: ReportRefPrefix,
+  reportId: number | string,
+): string {
+  const trimmed = typeof referenceNo === "string" ? referenceNo.trim() : "";
+  if (trimmed) return trimmed;
+  return `RPT-${fallbackPrefix}-${reportId}`;
+}

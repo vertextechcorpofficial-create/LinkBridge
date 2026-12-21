@@ -54,12 +54,19 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   if (!article) {
     return {
       title: "Article Not Found | LinkBridge",
+      robots: {
+        index: false,
+        follow: false,
+      },
     };
   }
 
   return {
     title: `${article.seo_title || article.title} | LinkBridge Career Advice`,
     description: article.seo_description || article.excerpt,
+    alternates: {
+      canonical: `/career-advice/${encodeURIComponent(slug)}`,
+    },
     openGraph: {
       title: article.seo_title || article.title,
       description: article.seo_description || article.excerpt,

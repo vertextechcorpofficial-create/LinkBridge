@@ -260,11 +260,8 @@ export default function TalentSearchBar({
                   {/* Recent searches section */}
                   {visibleRecent.length > 0 && (
                     <div>
-                      <div className="flex items-center justify-between border-b border-border/60 px-3 py-2">
-                        <span className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-                          Recent searches
-                        </span>
-                        {!isTyping && onClearRecent && (
+                      {!isTyping && onClearRecent && (
+                        <div className="flex items-center justify-end px-3 pt-2 pb-1">
                           <button
                             type="button"
                             onClick={() => {
@@ -277,8 +274,8 @@ export default function TalentSearchBar({
                           >
                             Clear all
                           </button>
-                        )}
-                      </div>
+                        </div>
+                      )}
                       <div className="p-1">
                         {visibleRecent.map((item, idx) => {
                           const isActive = clampedActiveIndex === idx;
@@ -331,13 +328,8 @@ export default function TalentSearchBar({
 
                   {/* Suggestions section */}
                   {visibleSuggestions.length > 0 && (
-                    <div className={visibleRecent.length > 0 ? "border-t border-border/60" : undefined}>
-                      <div className="border-b border-border/60 px-3 py-2">
-                        <span className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-                          Suggestions
-                        </span>
-                      </div>
-                      <div className="p-1">
+                    <div>
+                      <div className={visibleRecent.length > 0 ? "px-1 pb-1" : "p-1"}>
                         {visibleSuggestions.map((suggestion, idx) => {
                           const flatIndex = visibleRecent.length + idx;
                           const isActive = clampedActiveIndex === flatIndex;

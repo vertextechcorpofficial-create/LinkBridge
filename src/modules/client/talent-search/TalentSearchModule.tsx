@@ -428,7 +428,6 @@ export default function TalentSearchModule({ initialQuery = "" }: { initialQuery
                           className="h-9 max-md:min-h-10 w-auto min-w-[11.25rem] shrink-0 gap-2 rounded-xl border-border bg-card px-3 text-xs font-medium text-foreground shadow-2xs transition-colors hover:border-primary/35 hover:bg-accent/50 cursor-pointer"
                         >
                           <span className="flex items-center gap-1.5 truncate">
-                            <ArrowUpDown className="size-3.5 shrink-0 text-muted-foreground" />
                             <span className="font-normal text-muted-foreground">Sort:</span>
                             <SelectValue />
                           </span>

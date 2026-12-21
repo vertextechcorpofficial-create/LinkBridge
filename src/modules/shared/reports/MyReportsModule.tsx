@@ -4,6 +4,8 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
   CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
   Clock,
   Flag,
   Inbox,
@@ -23,6 +25,13 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import {
   Table,
   TableBody,
@@ -48,6 +57,8 @@ const TARGET_LABELS: Record<MyReportSummary["target_type"], string> = {
   REVIEW: "Company Review",
 };
 
+const PAGE_SIZE_OPTIONS = [10, 20, 50] as const;
+
 export function MyReportsModule() {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -59,6 +70,8 @@ export function MyReportsModule() {
   const [search, setSearch] = useState("");
   const [typeFilter, setTypeFilter] = useState("");
   const [statusFilter, setStatusFilter] = useState("");
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState<number>(10);
   const [selected, setSelected] = useState<MyReportSummary | null>(null);
   const loading = loadedTick !== reloadTick;
 
@@ -77,8 +90,12 @@ export function MyReportsModule() {
           const loaded: MyReportSummary[] = Array.isArray(payload.items) ? payload.items : [];
           setItems(loaded);
           if (deepLinkId) {
+            const needle = deepLinkId.toLowerCase();
             const match = loaded.find(
-              (r) => r.id.toLowerCase() === deepLinkId.toLowerCase() || String(r.report_id) === deepLinkId,
+              (r) =>
+                r.reference_no.toLowerCase() === needle ||
+                r.id.toLowerCase() === needle ||
+                String(r.report_id) === deepLinkId,
             );
             if (match) setSelected(match);
           }
@@ -119,6 +136,7 @@ export function MyReportsModule() {
       if (statusFilter && item.status !== statusFilter) return false;
       if (!q) return true;
       return [
+        item.reference_no,
         item.id,
         item.target_title,
         TARGET_LABELS[item.target_type],
@@ -130,6 +148,16 @@ export function MyReportsModule() {
         .includes(q);
     });
   }, [items, search, typeFilter, statusFilter]);
+
+  const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
+  const currentPage = Math.min(page, totalPages);
+  const startIndex = (currentPage - 1) * pageSize;
+  const paginated = useMemo(
+    () => filtered.slice(startIndex, startIndex + pageSize),
+    [filtered, startIndex, pageSize],
+  );
+  const rangeStart = filtered.length === 0 ? 0 : startIndex + 1;
+  const rangeEnd = Math.min(startIndex + pageSize, filtered.length);
 
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
@@ -180,14 +208,20 @@ export function MyReportsModule() {
                   maxLength={120}
                   placeholder="Search by item, reason, details, or reference ID"
                   value={search}
-                  onChange={(e) => setSearch(e.target.value)}
+                  onChange={(e) => {
+                    setSearch(e.target.value);
+                    setPage(1);
+                  }}
                 />
               </div>
               <select
                 aria-label="Report type"
                 className={cn(selectStyle, "max-md:text-base max-md:h-10")}
                 value={typeFilter}
-                onChange={(e) => setTypeFilter(e.target.value)}
+                onChange={(e) => {
+                  setTypeFilter(e.target.value);
+                  setPage(1);
+                }}
               >
                 <option value="">All types</option>
                 {Object.entries(TARGET_LABELS).map(([key, label]) => (
@@ -200,7 +234,10 @@ export function MyReportsModule() {
                 aria-label="Report status"
                 className={cn(selectStyle, "max-md:text-base max-md:h-10")}
                 value={statusFilter}
-                onChange={(e) => setStatusFilter(e.target.value)}
+                onChange={(e) => {
+                  setStatusFilter(e.target.value);
+                  setPage(1);
+                }}
               >
                 <option value="">All statuses</option>
                 {(Object.entries(REPORT_STATUS_META) as [ReportStatus, string][]).map(([key, label]) => (
@@ -231,10 +268,10 @@ export function MyReportsModule() {
               <>
                 {/* Mobile Card List */}
                 <div className="md:hidden divide-y divide-border">
-                  {filtered.map((item) => (
+                  {paginated.map((item) => (
                     <div key={item.id} className="p-4 space-y-2.5">
                       <div className="flex items-start justify-between gap-2">
-                        <span className="font-mono text-xs text-muted-foreground">#{item.id}</span>
+                        <span className="font-mono text-xs text-muted-foreground">{item.reference_no}</span>
                         <StatusBadge status={item.status} />
                       </div>
                       <p className="text-sm font-medium text-foreground line-clamp-2 wrap-anywhere">
@@ -276,9 +313,9 @@ export function MyReportsModule() {
                       </TableRow>
                     </TableHeader>
                     <TableBody>
-                      {filtered.map((item) => (
+                      {paginated.map((item) => (
                         <TableRow key={item.id} className="[&>td]:px-4 [&>td]:py-4">
-                          <TableCell className="font-mono text-xs text-muted-foreground">#{item.id}</TableCell>
+                          <TableCell className="font-mono text-xs text-muted-foreground whitespace-nowrap">{item.reference_no}</TableCell>
                           <TableCell className="min-w-44 max-w-64 whitespace-normal">
                             <div className="line-clamp-2 font-medium wrap-anywhere">{item.target_title}</div>
                           </TableCell>
@@ -304,6 +341,66 @@ export function MyReportsModule() {
                     </TableBody>
                   </Table>
                 </div>
+
+                {/* Pagination Footer */}
+                <div className="flex flex-col gap-3 border-t px-4 py-3 text-xs text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
+                  <span>
+                    Showing {rangeStart}–{rangeEnd} of {filtered.length}{" "}
+                    {filtered.length === 1 ? "report" : "reports"}
+                  </span>
+                  <div className="flex flex-wrap items-center justify-between gap-3 sm:justify-end">
+                    <div className="flex items-center gap-2">
+                      <span>Rows</span>
+                      <Select
+                        value={String(pageSize)}
+                        onValueChange={(value) => {
+                          setPageSize(Number(value));
+                          setPage(1);
+                        }}
+                      >
+                        <SelectTrigger
+                          size="sm"
+                          className="h-8 w-[72px] text-xs"
+                          aria-label="Reports per page"
+                        >
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent side="top" position="popper">
+                          {PAGE_SIZE_OPTIONS.map((size) => (
+                            <SelectItem key={size} value={String(size)}>
+                              {size}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="icon-sm"
+                        aria-label="Previous page"
+                        disabled={currentPage <= 1}
+                        onClick={() => setPage((p) => Math.max(1, Math.min(p, totalPages) - 1))}
+                      >
+                        <ChevronLeft className="size-4" />
+                      </Button>
+                      <span className="min-w-[5.5rem] text-center font-medium text-foreground tabular-nums">
+                        Page {currentPage} of {totalPages}
+                      </span>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="icon-sm"
+                        aria-label="Next page"
+                        disabled={currentPage >= totalPages}
+                        onClick={() => setPage((p) => Math.min(totalPages, Math.min(p, totalPages) + 1))}
+                      >
+                        <ChevronRight className="size-4" />
+                      </Button>
+                    </div>
+                  </div>
+                </div>
               </>
             )}
           </section>
@@ -316,7 +413,7 @@ export function MyReportsModule() {
             <>
               <DialogHeader>
                 <DialogTitle className="flex flex-wrap items-center gap-2">
-                  <span>Report #{selected.id}</span>
+                  <span className="font-mono">{selected.reference_no}</span>
                   <StatusBadge status={selected.status} />
                   {selected.review_decision && (
                     <Tag>{REVIEW_DECISION_META[selected.review_decision]}</Tag>

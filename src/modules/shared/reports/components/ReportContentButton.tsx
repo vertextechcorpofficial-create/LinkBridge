@@ -21,6 +21,8 @@ import type { ContentTargetType } from "@/modules/vos-admin/reports/types/report
 import {
   CONTENT_REASON_BY_TARGET,
   CONTENT_TARGET_META,
+  formatReportReference,
+  reportRefPrefixForContent,
 } from "@/modules/vos-admin/reports/services/report-catalog";
 
 interface ReportContentButtonProps {
@@ -52,7 +54,7 @@ export function ReportContentButton({
   const [reasonCode, setReasonCode] = useState("");
   const [details, setDetails] = useState("");
   const [submitting, setSubmitting] = useState(false);
-  const [existingReportId, setExistingReportId] = useState<number | null>(null);
+  const [existingReportRef, setExistingReportRef] = useState<string | null>(null);
 
   const numericId = Number(targetId);
   if (!Number.isSafeInteger(numericId) || numericId <= 0) return null;
@@ -78,13 +80,13 @@ export function ReportContentButton({
     setOpen(false);
     setReasonCode("");
     setDetails("");
-    setExistingReportId(null);
+    setExistingReportRef(null);
   }
 
   async function handleSubmit() {
     if (!reasonCode || submitting) return;
     setSubmitting(true);
-    setExistingReportId(null);
+    setExistingReportRef(null);
     try {
       const res = await fetch("/api/shared/reports", {
         method: "POST",
@@ -98,11 +100,20 @@ export function ReportContentButton({
       });
       const payload = await res.json().catch(() => ({}));
       if (!res.ok) {
-        if (payload?.report_id) setExistingReportId(Number(payload.report_id));
+        if (payload?.reference_no || payload?.report_id) {
+          setExistingReportRef(
+            formatReportReference(
+              payload.reference_no,
+              reportRefPrefixForContent(targetType),
+              payload.report_id,
+            ),
+          );
+        }
         toast.error(payload?.error || "Could not submit your report. Please try again.");
         return;
       }
-      toast.success("Report submitted. You can track it under My Reports.");
+      const refText = payload?.reference_no ? ` (${payload.reference_no})` : "";
+      toast.success(`Report submitted${refText}. You can track it under My Reports.`);
       resetAndClose();
     } catch {
       toast.error("Could not submit your report. Please check your connection and try again.");
@@ -135,23 +146,23 @@ export function ReportContentButton({
           if (!next && !submitting) resetAndClose();
         }}
       >
-        <DialogContent className="sm:max-w-lg">
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2">
-              <Flag className="size-5 text-destructive" />
+        <DialogContent className="flex max-h-[90dvh] flex-col overflow-hidden sm:max-w-lg">
+          <DialogHeader className="min-w-0 shrink-0">
+            <DialogTitle className="flex items-center gap-2 wrap-anywhere">
+              <Flag className="size-5 shrink-0 text-destructive" />
               {label}
             </DialogTitle>
-            <DialogDescription>
+            <DialogDescription className="wrap-anywhere">
               Help keep LinkBridge safe. A snapshot of this content will be saved for Trust &amp; Safety review.
             </DialogDescription>
           </DialogHeader>
 
-          <div className="space-y-4 py-2 text-sm">
-            <div className="rounded-lg border bg-muted/40 p-3 font-medium wrap-anywhere">
+          <div className="min-w-0 flex-1 space-y-4 overflow-y-auto overflow-x-hidden py-2 text-sm wrap-anywhere">
+            <div className="max-h-24 overflow-y-auto rounded-lg border bg-muted/40 p-3 font-medium wrap-anywhere">
               {title || `${CONTENT_TARGET_META[targetType]} #${numericId}`}
             </div>
 
-            <div className="space-y-1.5">
+            <div className="min-w-0 space-y-1.5">
               <label className="text-sm font-medium">
                 Reason for reporting <span className="text-destructive">*</span>
               </label>
@@ -165,7 +176,7 @@ export function ReportContentButton({
               />
             </div>
 
-            <div className="space-y-1.5">
+            <div className="min-w-0 space-y-1.5">
               <label htmlFor="report-details" className="text-sm font-medium">
                 Additional details (optional)
               </label>
@@ -176,6 +187,7 @@ export function ReportContentButton({
                 disabled={submitting}
                 maxLength={2000}
                 rows={4}
+                className="field-sizing-fixed h-28 max-h-40 min-w-0 resize-none overflow-y-auto wrap-anywhere"
                 placeholder="Describe what looks suspicious, misleading, or abusive..."
               />
               <p className="text-right text-xs text-muted-foreground">{details.length} / 2,000</p>
@@ -186,11 +198,11 @@ export function ReportContentButton({
               Your identity is kept confidential from the reported party.
             </p>
 
-            {existingReportId && (
+            {existingReportRef && (
               <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 text-xs">
-                You already have an open report (#{existingReportId}) for this item.{" "}
+                You already have an open report ({existingReportRef}) for this item.{" "}
                 <Link
-                  href={`${myReportsHref}?report=C-${existingReportId}`}
+                  href={`${myReportsHref}?report=${encodeURIComponent(existingReportRef)}`}
                   onClick={resetAndClose}
                   className="font-semibold text-primary underline underline-offset-4"
                 >

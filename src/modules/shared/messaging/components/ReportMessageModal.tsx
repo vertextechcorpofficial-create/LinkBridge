@@ -49,6 +49,8 @@ const REPORT_REASONS: { code: MessageReportReasonCode; label: string; descriptio
   },
 ];
 
+const MAX_DETAILS_LENGTH = 2000;
+
 export default function ReportMessageModal({
   isOpen,
   onClose,
@@ -69,6 +71,11 @@ export default function ReportMessageModal({
       toast.error("Please select a reason for reporting.");
       return;
     }
+    const trimmedDetails = details.trim();
+    if (trimmedDetails.length > MAX_DETAILS_LENGTH) {
+      toast.error("Additional details must be 2,000 characters or fewer.");
+      return;
+    }
 
     setSubmitting(true);
     try {
@@ -77,7 +84,7 @@ export default function ReportMessageModal({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           reason_code: selectedReason,
-          report_details: details.trim() || undefined,
+          report_details: trimmedDetails || undefined,
           conversation_id: conversationId,
           reported_user_id: reportedUserId ?? undefined,
         }),
@@ -93,8 +100,9 @@ export default function ReportMessageModal({
         throw new Error(errMsg);
       }
 
+      const refText = data.reference_no ? ` (${data.reference_no})` : "";
       toast.success(
-        data.message || "Report submitted. Our moderation team will review this promptly.",
+        `${data.message || "Report submitted. Our moderation team will review this promptly."}${refText}`,
         {
           id: "report-success",
           duration: 4000,
@@ -178,18 +186,23 @@ export default function ReportMessageModal({
             </div>
           </div>
 
-          <div className="space-y-1.5">
+          <div className="min-w-0 space-y-1.5">
             <label htmlFor="report-details" className="text-xs font-medium text-foreground">
               Additional details <span className="text-muted-foreground font-normal">(optional)</span>
             </label>
             <textarea
               id="report-details"
               rows={3}
+              maxLength={MAX_DETAILS_LENGTH}
               value={details}
               onChange={(e) => setDetails(e.target.value)}
+              disabled={submitting}
               placeholder="Describe what occurred or paste relevant context..."
-              className="w-full resize-none rounded-xl border border-primary/15 bg-card/80 p-2.5 text-xs text-foreground placeholder:text-muted-foreground focus-visible:border-primary focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/15"
+              className="h-24 w-full min-w-0 resize-none overflow-y-auto wrap-anywhere rounded-xl border border-primary/15 bg-card/80 p-2.5 text-xs text-foreground placeholder:text-muted-foreground focus-visible:border-primary focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/15 disabled:opacity-50"
             />
+            <p className="text-right text-[11px] text-muted-foreground">
+              {details.length} / 2,000
+            </p>
           </div>
 
           <div className="flex items-center justify-end gap-2.5 pt-2">

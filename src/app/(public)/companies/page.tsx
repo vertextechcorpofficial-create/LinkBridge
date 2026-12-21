@@ -17,6 +17,9 @@ export const metadata: Metadata = {
   title: "Browse Verified Companies | LinkBridge",
   description:
     "Find compliance-verified employers hiring qualified professionals on LinkBridge. Explore industries, company sizes, and job vacancies.",
+  alternates: {
+    canonical: "/companies",
+  },
 };
 
 export default async function CompaniesPage() {

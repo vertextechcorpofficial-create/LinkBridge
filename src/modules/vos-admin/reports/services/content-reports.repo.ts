@@ -22,7 +22,10 @@ import {
   REPORT_SOURCE_META,
   contentReasonLabel,
   defaultSeverityForReason,
+  formatReportReference,
+  generateReportReferenceNo,
   openReportKey,
+  reportRefPrefixForContent,
 } from "./report-catalog";
 import { MESSAGE_REASON_META, REPORT_STATUS_META, REVIEW_REASON_META } from "./reports.helpers";
 import { countRows, fetchUsers, type ReportUpdate } from "./reports.repo";
@@ -141,6 +144,7 @@ export async function fetchContentReportsRepo(
   if (params.q) {
     const text = { _icontains: params.q };
     const or: Filter[] = [
+      { reference_no: text },
       { report_details: text },
       { reason_code: text },
       { reporter_user_id: { user_fname: text } },
@@ -155,18 +159,33 @@ export async function fetchContentReportsRepo(
     filter._or = or;
   }
 
-  const [rows, total, counts] = await Promise.all([
-    directusItems<ContentReportRow>(CONTENT_REPORT_COLLECTION, {
-      query: new URLSearchParams({
-        filter: JSON.stringify(filter),
-        sort: "-created_at,-report_id",
-        limit: String(params.pageSize),
-        offset: String((params.page - 1) * params.pageSize),
-      }).toString(),
-    }),
-    countRows(CONTENT_REPORT_COLLECTION, "report_id", filter),
-    contentCountsFor(params.target_type),
-  ]);
+  let rows: ContentReportRow[];
+  let total: number;
+  let counts: ReportCounts;
+  const runListQuery = (activeFilter: Filter) =>
+    Promise.all([
+      directusItems<ContentReportRow>(CONTENT_REPORT_COLLECTION, {
+        query: new URLSearchParams({
+          filter: JSON.stringify(activeFilter),
+          sort: "-created_at,-report_id",
+          limit: String(params.pageSize),
+          offset: String((params.page - 1) * params.pageSize),
+        }).toString(),
+      }),
+      countRows(CONTENT_REPORT_COLLECTION, "report_id", activeFilter),
+      contentCountsFor(params.target_type),
+    ]);
+
+  try {
+    [rows, total, counts] = await runListQuery(filter);
+  } catch (err) {
+    if (params.q && err instanceof DirectusError && /reference_no/i.test(err.message)) {
+      const fallbackOr = (filter._or as Filter[]).filter((entry) => !("reference_no" in entry));
+      [rows, total, counts] = await runListQuery({ ...filter, _or: fallbackOr });
+    } else {
+      throw err;
+    }
+  }
 
   const users = await fetchUsers(
     rows.flatMap((r) => [r.reporter_user_id, r.reported_user_id, r.reviewed_by_user_id]),
@@ -285,52 +304,100 @@ export async function createContentReportRepo(params: {
   reason_code: string;
   report_details: string | null;
   reporter_user_id: number;
-}): Promise<{ report_id: number; target_title: string; target_type: ContentTargetType; company_id: number | null; reported_user_id: number | null }> {
+}): Promise<{
+  report_id: number;
+  reference_no: string;
+  target_title: string;
+  target_type: ContentTargetType;
+  company_id: number | null;
+  reported_user_id: number | null;
+}> {
   const target = await resolveReportableContent(params.target_type, params.target_id, params.reporter_user_id);
   const key = openReportKey("USER", params.target_type, params.target_id, params.reporter_user_id);
+  const prefix = reportRefPrefixForContent(target.target_type);
 
   // Fast pre-check for duplicate open report from this user on the same target
-  const existing = await directusItems<{ report_id: number }>(CONTENT_REPORT_COLLECTION, {
+  const existing = await directusItems<{ report_id: number; reference_no?: string | null }>(CONTENT_REPORT_COLLECTION, {
     query: new URLSearchParams({
       filter: JSON.stringify({ open_report_key: { _eq: key } }),
-      fields: "report_id",
+      fields: "report_id,reference_no",
       limit: "1",
     }).toString(),
-  });
+  }).catch(() =>
+    directusItems<{ report_id: number }>(CONTENT_REPORT_COLLECTION, {
+      query: new URLSearchParams({
+        filter: JSON.stringify({ open_report_key: { _eq: key } }),
+        fields: "report_id",
+        limit: "1",
+      }).toString(),
+    }),
+  );
   if (existing[0]?.report_id) {
+    const existingId = Number(existing[0].report_id);
+    const existingRef = formatReportReference(
+      "reference_no" in existing[0] ? existing[0].reference_no : null,
+      prefix,
+      existingId,
+    );
     throw new HttpError(
       409,
       "You already have an open report for this item. Track its status in My Reports.",
-      { report_id: Number(existing[0].report_id) },
+      { report_id: existingId, reference_no: existingRef },
     );
   }
 
   const now = getPHTimeString();
+  const referenceNo = generateReportReferenceNo(prefix);
+  const payload: Record<string, unknown> = {
+    reference_no: referenceNo,
+    target_type: target.target_type,
+    target_id: target.target_id,
+    target_subtype: target.target_subtype,
+    source: "USER",
+    reporter_user_id: params.reporter_user_id,
+    reported_user_id: target.reported_user_id,
+    company_id: target.company_id,
+    reason_code: params.reason_code,
+    severity: defaultSeverityForReason(params.reason_code),
+    report_details: params.report_details,
+    content_snapshot: target.snapshot,
+    status: "PENDING",
+    open_report_key: key,
+    created_at: now,
+    updated_at: now,
+  };
   try {
-    const res = await directusRequest<{ data?: { report_id?: number } }>(`/items/${CONTENT_REPORT_COLLECTION}`, {
-      method: "POST",
-      body: {
-        target_type: target.target_type,
-        target_id: target.target_id,
-        target_subtype: target.target_subtype,
-        source: "USER",
-        reporter_user_id: params.reporter_user_id,
-        reported_user_id: target.reported_user_id,
-        company_id: target.company_id,
-        reason_code: params.reason_code,
-        severity: defaultSeverityForReason(params.reason_code),
-        report_details: params.report_details,
-        content_snapshot: target.snapshot,
-        status: "PENDING",
-        open_report_key: key,
-        created_at: now,
-        updated_at: now,
-      },
-    });
+    let res: { data?: { report_id?: number; reference_no?: string | null } };
+    try {
+      res = await directusRequest<{ data?: { report_id?: number; reference_no?: string | null } }>(
+        `/items/${CONTENT_REPORT_COLLECTION}`,
+        { method: "POST", body: payload },
+      );
+    } catch (insertErr) {
+      if (
+        insertErr instanceof DirectusError &&
+        /reference_no/i.test(insertErr.message) &&
+        !/RECORD_NOT_UNIQUE|Duplicate entry/i.test(insertErr.message)
+      ) {
+        delete payload.reference_no;
+        res = await directusRequest<{ data?: { report_id?: number } }>(
+          `/items/${CONTENT_REPORT_COLLECTION}`,
+          { method: "POST", body: payload },
+        );
+      } else {
+        throw insertErr;
+      }
+    }
     const reportId = Number(res?.data?.report_id);
     if (!reportId) throw new HttpError(502, "Could not confirm your report submission.");
+    const savedRef = formatReportReference(
+      res?.data?.reference_no ?? (payload.reference_no as string | undefined),
+      prefix,
+      reportId,
+    );
     return {
       report_id: reportId,
+      reference_no: savedRef,
       target_title: target.title,
       target_type: target.target_type,
       company_id: target.company_id,
@@ -401,11 +468,15 @@ async function readUserRowsWithOptionalResponse<T>(
 
   try {
     return await directusItems<T>(collection, {
-      query: buildQuery(`${baseFields},review_decision,admin_response`),
+      query: buildQuery(`${baseFields},reference_no,review_decision,admin_response`),
     });
   } catch (err) {
-    if (err instanceof DirectusError && /review_decision|admin_response/i.test(err.message)) {
-      return await directusItems<T>(collection, { query: buildQuery(baseFields) }).catch(() => [] as T[]);
+    if (err instanceof DirectusError && /reference_no|review_decision|admin_response/i.test(err.message)) {
+      return await directusItems<T>(collection, {
+        query: buildQuery(`${baseFields},review_decision,admin_response`),
+      })
+        .catch(() => directusItems<T>(collection, { query: buildQuery(baseFields) }))
+        .catch(() => [] as T[]);
     }
     return [];
   }
@@ -468,8 +539,10 @@ export async function fetchUserReportsRepo(userId: number): Promise<MyReportSumm
   const items: MyReportSummary[] = [
     ...contentRows.map((row) => {
       const meta = targetMetaFromSnapshot(row);
+      const ref = formatReportReference(row.reference_no, reportRefPrefixForContent(row.target_type), row.report_id);
       return {
-        id: `C-${row.report_id}`,
+        id: ref,
+        reference_no: ref,
         report_id: Number(row.report_id),
         target_type: row.target_type,
         target_title: meta.title,
@@ -489,8 +562,10 @@ export async function fetchUserReportsRepo(userId: number): Promise<MyReportSumm
         ? [targetUser.user_fname, targetUser.user_lname].filter(Boolean).join(" ") || `Conversation #${row.conversation_id}`
         : `Conversation #${row.conversation_id}`;
       const isConversation = row.report_scope === "CONVERSATION";
+      const ref = formatReportReference(row.reference_no, isConversation ? "CNV" : "MSG", row.report_id);
       return {
-        id: `M-${row.report_id}`,
+        id: ref,
+        reference_no: ref,
         report_id: Number(row.report_id),
         target_type: isConversation ? ("CONVERSATION" as const) : ("MESSAGE" as const),
         target_title: name,
@@ -504,20 +579,24 @@ export async function fetchUserReportsRepo(userId: number): Promise<MyReportSumm
         reviewed_at: row.reviewed_at,
       };
     }),
-    ...reviewRows.map((row) => ({
-      id: `R-${row.report_id}`,
-      report_id: Number(row.report_id),
-      target_type: "REVIEW" as const,
-      target_title: reviewMap.get(Number(row.review_id)) || `Company review #${row.review_id}`,
-      reason_code: row.reason_code,
-      reason_label: REVIEW_REASON_META[row.reason_code] ?? row.reason_code,
-      report_details: row.report_details,
-      status: row.status,
-      review_decision: row.review_decision ?? null,
-      admin_response: row.admin_response ?? null,
-      created_at: row.created_at,
-      reviewed_at: row.reviewed_at,
-    })),
+    ...reviewRows.map((row) => {
+      const ref = formatReportReference(row.reference_no, "REV", row.report_id);
+      return {
+        id: ref,
+        reference_no: ref,
+        report_id: Number(row.report_id),
+        target_type: "REVIEW" as const,
+        target_title: reviewMap.get(Number(row.review_id)) || `Company review #${row.review_id}`,
+        reason_code: row.reason_code,
+        reason_label: REVIEW_REASON_META[row.reason_code] ?? row.reason_code,
+        report_details: row.report_details,
+        status: row.status,
+        review_decision: row.review_decision ?? null,
+        admin_response: row.admin_response ?? null,
+        created_at: row.created_at,
+        reviewed_at: row.reviewed_at,
+      };
+    }),
   ];
 
   return items.sort((a, b) => b.created_at.localeCompare(a.created_at) || b.report_id - a.report_id);

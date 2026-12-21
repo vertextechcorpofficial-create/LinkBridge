@@ -34,6 +34,7 @@ export interface ReportUser {
 }
 export interface ReportRow {
   report_id: number;
+  reference_no?: string | null;
   reporter_user_id: number | null;
   report_details: string | null;
   content_snapshot?: Record<string, unknown> | null;
@@ -187,6 +188,7 @@ export interface ContentReportDetail extends ContentReportItem {
 }
 export interface MyReportSummary {
   id: string;
+  reference_no: string;
   report_id: number;
   target_type: "JOB" | "COMPANY" | "PROFILE" | "MESSAGE" | "CONVERSATION" | "REVIEW";
   target_title: string;

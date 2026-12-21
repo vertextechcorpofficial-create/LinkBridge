@@ -1,5 +1,6 @@
 // src/app/(public)/referral/[token]/page.tsx
 import * as React from "react";
+import type { Metadata } from "next";
 import Link from "next/link";
 import { cookies } from "next/headers";
 import { getReferralByToken } from "@/modules/freelancer/freelancer-referrals/services/referral.service";
@@ -7,6 +8,16 @@ import ReferralLandingClient from "./ReferralLandingClient";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
+
+export const metadata: Metadata = {
+  title: "Job Referral | LinkBridge",
+  description: "View a shared job referral invitation on LinkBridge.",
+  referrer: "no-referrer",
+  robots: {
+    index: false,
+    follow: false,
+  },
+};
 
 interface Props {
   params: Promise<{ token: string }>;

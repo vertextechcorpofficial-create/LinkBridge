@@ -13,6 +13,7 @@ import { Toaster } from "@/components/ui/sonner"
 import TopProgressBar from "@/components/shared/TopProgressBar"
 import RouteFetchGuard from "@/components/shared/RouteFetchGuard"
 import { getActiveSeason } from "@/modules/public/site-season/site-season.service"
+import { resolveMetadataBase } from "@/lib/seo"
 
 const geistSans = Geist({
     variable: "--font-geist-sans",
@@ -24,31 +25,18 @@ const geistMono = Geist_Mono({
     subsets: ["latin"],
 })
 
-function resolveMetadataBase(): URL {
-    const raw = (
-        process.env.NEXT_PUBLIC_SITE_URL ||
-        process.env.NEXT_PUBLIC_APP_URL ||
-        "http://localhost:4000"
-    )
-        .split("#")[0]
-        .trim()
-    try {
-        return new URL(raw)
-    } catch {
-        return new URL("http://localhost:4000")
-    }
-}
-
 export const metadata: Metadata = {
     metadataBase: resolveMetadataBase(),
     title: "LinkBridge",
-    description: "Connect verified employees, hiring companies, and academic institutions.",
+    description: "Connect with verified employers, explore job openings across the Philippines, and build your verified career profile on LinkBridge.",
     icons: {
         icon: [
-            { url: "/Link-Bridge-icon.png?v=3", type: "image/png" },
+            { url: "/favicon.ico", sizes: "any" },
+            { url: "/favicon-96x96.png", type: "image/png", sizes: "96x96" },
         ],
-        shortcut: "/Link-Bridge-icon.png?v=3",
-        apple: "/Link-Bridge-icon.png?v=3",
+        apple: [
+            { url: "/apple-touch-icon.png", type: "image/png", sizes: "180x180" },
+        ],
     },
 }
 

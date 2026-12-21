@@ -4,6 +4,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
+import { resolveCity } from "../utils/distance";
 import {
   TalentCard,
   TalentFilters,
@@ -63,8 +64,19 @@ export function useTalentSearch(initialQuery: string) {
   const [snapshot, setSnapshot] = useState<{ query: string; matches?: string[] } | null>(null);
   const [aiReranked, setAiReranked] = useState(false);
 
-  const [filters, setFilters] = useState<TalentFilters>(initial.filters);
+  const [draft, setFilters] = useState<TalentFilters>(initial.filters);
   const [jobIdForMatch, setJobIdForMatch] = useState(() => new URLSearchParams(initialQuery).get("job_id") ?? "");
+  const [companyLocation, setCompanyLocation] = useState("");
+  const [jobLocation, setJobLocation] = useState<{ jobId: string; city: string | null } | null>(null);
+  // Keep automatic defaults separate from explicit picks and restored searches.
+  // Wait for the owned posting before offering the company as its fallback.
+  const filters = useMemo<TalentFilters>(() => {
+    if (draft.distance.referenceLocation) return draft;
+    if (jobIdForMatch && jobLocation?.jobId !== jobIdForMatch) return draft;
+    const referenceLocation = (jobIdForMatch && jobLocation?.city) || resolveCity(companyLocation);
+    if (!referenceLocation) return draft;
+    return { ...draft, distance: { ...draft.distance, referenceLocation } };
+  }, [draft, companyLocation, jobIdForMatch, jobLocation]);
   const [searchContext, setSearchContext] = useState<RoleTaxonomyContext | null>(null);
   const [inferredHints, setInferredHints] = useState<InferredSearchHints | null>(null);
 
@@ -112,6 +124,9 @@ export function useTalentSearch(initialQuery: string) {
           throw new Error(json.error || "Failed to load talent.");
         }
 
+        if (activeJobId) {
+          setJobLocation({ jobId: activeJobId, city: json.job_reference_location ?? null });
+        }
         const newTalents: TalentCard[] = json.talents ?? [];
         if (!isAppend) {
           const query = buildTalentSearchParams(activeFilters, 1, activeLimit, activeJobId, activeSort).toString();
@@ -169,8 +184,16 @@ export function useTalentSearch(initialQuery: string) {
   const updateFilter = useCallback(
     <K extends keyof TalentFilters>(key: K, value: TalentFilters[K]) => {
       setFilters((prev) => ({ ...prev, [key]: value }));
+      if (key !== "distance") return;
+
+      const next = { ...filters, [key]: value };
+      const { range, referenceLocation } = next.distance;
+      const previous = filters.distance;
+      if (range !== previous.range || (range !== "any" && referenceLocation !== previous.referenceLocation)) {
+        void search({ filters: next, page: 1 });
+      }
     },
-    []
+    [filters, search]
   );
 
   /**
@@ -196,21 +219,12 @@ export function useTalentSearch(initialQuery: string) {
 
   /**
    * The panel's "Clear filters" empties every filter but keeps the keyword and
-   * the chosen order, and the panel only re-runs on Apply — so six setState calls
-   * alone would leave the grid showing the filtered page, page number included.
+   * the chosen order.
    * The cleared filters are passed straight to `search` because the `search`
    * callback still closes over the pre-clear `filters` within this tick.
    */
   const clearFilters = useCallback(() => {
-    const cleared: TalentFilters = {
-      ...filters,
-      skills: [],
-      locations: [],
-      experience_level: "",
-      experience_levels: [],
-      schools: [],
-      work_setups: [],
-    };
+    const cleared: TalentFilters = { ...EMPTY_FILTERS, keyword: filters.keyword };
     setFilters(cleared);
     void search({ filters: cleared, page: 1 });
   }, [filters, search]);
@@ -242,6 +256,7 @@ export function useTalentSearch(initialQuery: string) {
     setLimit(DEFAULT_LIMIT);
     setSort(DEFAULT_SORT);
     setJobIdForMatch("");
+    setJobLocation(null);
     setTalents([]);
     setTotal(0);
     setSearchContext(null);
@@ -308,6 +323,7 @@ export function useTalentSearch(initialQuery: string) {
     filters,
     jobIdForMatch,
     setJobIdForMatch,
+    setCompanyLocation,
     updateFilter,
     search,
     loadMore,

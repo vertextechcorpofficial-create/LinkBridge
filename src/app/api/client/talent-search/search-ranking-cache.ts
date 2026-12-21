@@ -2,7 +2,7 @@
 
 import type { ResolvedTaxonomyContext } from "@/modules/matching-engine";
 import type { TalentResult } from "@/modules/client/talent-search/services/talent-search.record";
-import type { InferredSearchHints } from "@/modules/client/talent-search/types";
+import type { DistanceFilter, InferredSearchHints } from "@/modules/client/talent-search/types";
 import { layerLog } from "@/modules/client/talent-search/services/talent-search.helpers";
 
 /**
@@ -34,6 +34,7 @@ export interface RankingKeyInput {
   keyword: string;
   skills: string[];
   locations: string[];
+  distance?: DistanceFilter;
   schools: string[];
   experienceLevel?: string;
   experienceLevels?: string[];
@@ -59,6 +60,9 @@ export function buildRankingKey(input: RankingKeyInput): string {
     (input.keyword || "").trim().toLowerCase(),
     input.skills,
     input.locations,
+    input.distance && input.distance.range !== "any"
+      ? [input.distance.referenceLocation, input.distance.range]
+      : null,
     input.schools,
     expLevels,
     input.workSetups ?? [],

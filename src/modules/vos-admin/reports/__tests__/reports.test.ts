@@ -11,7 +11,10 @@ import {
 } from "../services/reports.helpers";
 import {
   defaultSeverityForReason,
+  formatReportReference,
+  generateReportReferenceNo,
   openReportKey,
+  reportRefPrefixForContent,
   validateContentReportPatch,
   validateContentReportSubmission,
 } from "../services/report-catalog";
@@ -232,4 +235,16 @@ test("response template validation enforces bounds, generates clean keys, and pr
     defaultAdminResponseFor("DISMISSED", "NO_ACTION", "INVALID", customTemplates),
     "",
   );
+});
+
+test("report reference numbers use type prefix + 6-char non-ambiguous code and format cleanly", () => {
+  assert.equal(reportRefPrefixForContent("JOB"), "JOB");
+  assert.equal(reportRefPrefixForContent("COMPANY"), "CMP");
+  assert.equal(reportRefPrefixForContent("PROFILE"), "PRF");
+
+  const ref = generateReportReferenceNo("JOB");
+  assert.match(ref, /^RPT-JOB-[23456789ABCDEFGHJKLMNPQRSTUVWXYZ]{6}$/);
+  assert.notEqual(generateReportReferenceNo("MSG"), generateReportReferenceNo("MSG"));
+  assert.equal(formatReportReference("RPT-MSG-8F4K2M", "MSG", 10), "RPT-MSG-8F4K2M");
+  assert.equal(formatReportReference(null, "REV", 26), "RPT-REV-26");
 });

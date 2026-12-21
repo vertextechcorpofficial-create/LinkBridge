@@ -14,7 +14,7 @@ import type {
   ReportUser,
 } from "../types/reports.types";
 import { REPORT_STATUS_META } from "../services/reports.helpers";
-import { REPORT_SEVERITY_META, REPORT_SOURCE_META } from "../services/report-catalog";
+import { REPORT_SEVERITY_META, REPORT_SOURCE_META, formatReportReference, reportRefPrefixForContent } from "../services/report-catalog";
 
 export const selectStyle = "rounded-md border border-input bg-background px-3 py-2 text-sm shadow-xs focus-visible:ring-2 focus-visible:ring-ring";
 export function userName(user: ReportUser | null, id: number | null) {
@@ -79,6 +79,21 @@ interface QueueProps<T extends ReportRow> {
   children: (item: T) => ReactNode;
 }
 
+function referenceForItem(item: ReportRow): string {
+  if ("target_type" in item && typeof item.target_type === "string") {
+    return formatReportReference(
+      item.reference_no,
+      reportRefPrefixForContent(item.target_type as "JOB" | "COMPANY" | "PROFILE"),
+      item.report_id,
+    );
+  }
+  if ("message_id" in item) {
+    const scope = "report_scope" in item && item.report_scope === "CONVERSATION" ? "CNV" : "MSG";
+    return formatReportReference(item.reference_no, scope, item.report_id);
+  }
+  return formatReportReference(item.reference_no, "REV", item.report_id);
+}
+
 export function ReportQueue<T extends ReportRow>({
   queue,
   reasons,
@@ -124,8 +139,8 @@ export function ReportQueue<T extends ReportRow>({
                 placeholder={
                   searchPlaceholder ||
                   (messages
-                    ? "Search by name, email, job, details or report ID"
-                    : "Search by company, title, reporter, details or report ID")
+                    ? "Search by name, email, job, details or reference no."
+                    : "Search by company, title, reporter, details or reference no.")
                 }
                 value={queue.search} onChange={e => queue.setSearch(e.target.value)} />
             </div>
@@ -151,21 +166,25 @@ export function ReportQueue<T extends ReportRow>({
           : !data?.items.length ? <div className="p-12 text-center text-sm text-muted-foreground">No reports match this view.</div>
           : <Table>
             <TableHeader className="bg-muted/50"><TableRow>
-              {[...columns, "Report status", "Submitted", "Action"].map(c => <TableHead key={c} className="px-4 text-xs">{c}</TableHead>)}
+              {["Reference", ...columns, "Report status", "Submitted", "Action"].map(c => <TableHead key={c} className="px-4 text-xs">{c}</TableHead>)}
             </TableRow></TableHeader>
             <TableBody>
-              {data.items.map(item => (
+              {data.items.map(item => {
+                const refNo = referenceForItem(item);
+                return (
                 <TableRow key={item.report_id} className="[&>td]:px-4 [&>td]:py-4">
+                  <TableCell className="font-mono text-xs text-muted-foreground whitespace-nowrap">{refNo}</TableCell>
                   {children(item)}
                   <TableCell><StatusBadge status={item.status} /></TableCell>
                   <TableCell className="text-xs text-muted-foreground">{dateLabel(item.created_at)}</TableCell>
                   <TableCell><Button variant="outline" size="sm" disabled={!!queue.opening}
-                    onClick={() => queue.open(item.report_id)} aria-label={`Review report #${item.report_id}`}>
+                    onClick={() => queue.open(item.report_id)} aria-label={`Review report ${refNo}`}>
                     {queue.opening === item.report_id && <Loader2 className="animate-spin" />}
                     {["ACTIONED", "DISMISSED"].includes(item.status) ? "View" : "Review"}
                   </Button></TableCell>
                 </TableRow>
-              ))}
+                );
+              })}
             </TableBody>
           </Table>}
         <div className="flex flex-wrap items-center justify-between gap-2 border-t px-4 py-3 text-xs text-muted-foreground">

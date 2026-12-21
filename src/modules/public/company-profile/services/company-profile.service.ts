@@ -19,6 +19,8 @@ import {
 
 export { resolveTrustedCompanies };
 
+import { generateReportReferenceNo } from "@/modules/vos-admin/reports/services/report-catalog";
+
 const DIRECTUS_BASE = (process.env.NEXT_PUBLIC_API_BASE_URL || "").replace(/\/$/, "");
 const DIRECTUS_TOKEN = process.env.DIRECTUS_STATIC_TOKEN;
 
@@ -591,6 +593,7 @@ export async function createReviewReport(
     };
 
     const payload: Record<string, unknown> = {
+      reference_no: generateReportReferenceNo("REV"),
       review_id: reviewId,
       reporter_user_id: userId,
       reason_code: data.reason_code,
@@ -609,6 +612,11 @@ export async function createReviewReport(
     let res = await submitInsert();
     if (!res.ok) {
       let errText = await res.text();
+      if (/reference_no/i.test(errText) && !/RECORD_NOT_UNIQUE|Duplicate entry/i.test(errText)) {
+        delete payload.reference_no;
+        res = await submitInsert();
+        errText = res.ok ? "" : await res.text();
+      }
       if (/content_snapshot/i.test(errText) && !/RECORD_NOT_UNIQUE|Duplicate entry/i.test(errText)) {
         delete payload.content_snapshot;
         res = await submitInsert();

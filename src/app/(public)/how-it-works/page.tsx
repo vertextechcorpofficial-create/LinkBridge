@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import HowItWorksModule from "@/modules/public/how-it-works";
 import { getLandingPagePayload } from "@/modules/public/landing-content/server/landing-content.service";
 import { Metadata } from "next";
+import { resolveSiteUrl } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
 
@@ -14,7 +15,7 @@ export const metadata: Metadata = {
     title: "How LinkBridge Works | Step-by-Step Platform Roadmap",
     description:
       "Discover how LinkBridge connects verified job seekers, hiring companies, and academic institutions in a secure ecosystem.",
-    url: "https://linkbridge.com/how-it-works",
+    url: `${resolveSiteUrl()}/how-it-works`,
     siteName: "LinkBridge",
     type: "website",
   },

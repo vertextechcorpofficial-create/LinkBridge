@@ -46,11 +46,13 @@ function buildRecentSearchEntry(
         ? [filters.experience_level]
         : [];
 
+  const { range, referenceLocation } = filters.distance;
   const filterTags: string[] = [
     ...(filters.work_setups ?? []),
     ...expLevels.map((l) => EXPERIENCE_LEVEL_LABELS[l]),
     ...filters.skills,
     ...filters.locations,
+    ...(range === "any" ? [] : [range === "same-city" ? `${referenceLocation} only` : `${range} km from ${referenceLocation}`]),
     ...filters.schools.map((s) => s.name),
   ].filter(Boolean);
 

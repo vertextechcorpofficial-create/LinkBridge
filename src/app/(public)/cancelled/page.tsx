@@ -6,6 +6,10 @@ export const metadata: Metadata = {
   title: "Authorization Cancelled | LinkBridge",
   description:
     "The authentication or account connection process was cancelled. No changes were made to your account.",
+  robots: {
+    index: false,
+    follow: false,
+  },
 };
 
 export default function CancelledPage() {

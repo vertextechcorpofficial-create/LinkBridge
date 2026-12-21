@@ -1,4 +1,5 @@
 import { formatAssetUrl } from "@/lib/utils";
+import { parseDistanceFilter } from "./distance";
 import { TalentFilters, TalentSort, ExperienceLevel, WorkSetup, EXPERIENCE_LEVEL_LABELS, WORK_SETUP_LABELS, TALENT_SORTS } from "../types";
 
 /**
@@ -103,6 +104,12 @@ export function buildTalentSearchParams(
   if (filters.keyword) params.set("keyword", filters.keyword);
   for (const skill of filters.skills) params.append("skills", skill);
   for (const location of filters.locations) params.append("location", location);
+  const { referenceLocation, range } = filters.distance;
+  if (range !== "any") {
+    params.set("reference_location", referenceLocation);
+    if (range === "same-city") params.set("same_city", "1");
+    else params.set("radius_km", String(range));
+  }
   for (const school of filters.schools) {
     params.append("school_id", school.id !== null ? String(school.id) : school.name);
   }
@@ -145,6 +152,7 @@ export function parseTalentSearchQuery(search: string): TalentSearchQueryState {
       keyword: params.get("keyword") ?? "",
       skills: params.getAll("skills"),
       locations: params.getAll("location"),
+      distance: parseDistanceFilter(params),
       experience_level: "",
       experience_levels: params
         .getAll("experience_level")

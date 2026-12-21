@@ -43,6 +43,10 @@ export async function POST(
         (report_details != null && typeof report_details !== "string")) {
       return json({ error: "Invalid message or report details." }, 400);
     }
+    const trimmedDetails = typeof report_details === "string" ? report_details.trim() : "";
+    if (trimmedDetails.length > 2000) {
+      return json({ error: "Additional details must be 2,000 characters or fewer." }, 400);
+    }
 
     // Validate reason_code against allowed enum
     const ALLOWED_REASONS = [

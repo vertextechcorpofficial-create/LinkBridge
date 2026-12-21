@@ -18,7 +18,7 @@ import {
   ArrowRight,
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
-import { PublicCompanyProfile, TrustedCompany } from "./types";
+import { PublicCompanyProfile, TrustedCompany, type BrowseCompanySort } from "./types";
 import { TrustedEmployersMarquee } from "./components/TrustedEmployersMarquee";
 import { CompanyBrowseCard } from "./components/CompanyBrowseCard";
 import { CompanyBrowseSkeleton } from "./components/CompanyBrowseSkeleton";
@@ -27,6 +27,7 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { DEFAULT_PAGE_SECTIONS } from "@/modules/public/landing-content/defaults";
 import {
@@ -90,6 +91,7 @@ export default function CompaniesBrowseModule({
   const [industry, setIndustry] = useState("ALL");
   const [size, setSize] = useState("ALL");
   const [activeJobsOnly, setActiveJobsOnly] = useState(false);
+  const [sort, setSort] = useState<BrowseCompanySort>("most_jobs");
   const [page, setPage] = useState(1);
   const [isFilterSheetOpen, setIsFilterSheetOpen] = useState(false);
   const activeJobsSwitchBaseId = useId();
@@ -123,40 +125,18 @@ export default function CompaniesBrowseModule({
     ];
   }, [sizes]);
 
-  // Trigger AJAX data fetching with minimum 250ms threshold for smooth shimmer
-  const fetchCompanies = async () => {
-    setIsLoading(true);
-    const startTime = Date.now();
-    try {
-      const params = new URLSearchParams();
-      if (appliedSearch.trim()) params.append("search", appliedSearch.trim());
-      if (appliedLocation.trim()) params.append("location", appliedLocation.trim());
-      if (industry !== "ALL") params.append("industry", industry);
-      if (size !== "ALL") params.append("size", size);
-      if (activeJobsOnly) params.append("activeJobsOnly", "true");
-      params.append("page", String(page));
-      params.append("limit", String(limit));
+  // Debounce text inputs so results update as users type without synchronous setState in effects
+  useEffect(() => {
+    if (search === appliedSearch && location === appliedLocation) return;
+    const timer = setTimeout(() => {
+      setAppliedSearch(search);
+      setAppliedLocation(location);
+      setPage(1);
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [search, location, appliedSearch, appliedLocation]);
 
-      const res = await fetch(`/api/public/companies?${params.toString()}`);
-      if (res.ok) {
-        const json = await res.json();
-
-        const elapsed = Date.now() - startTime;
-        if (elapsed < 250) {
-          await new Promise((r) => setTimeout(r, 250 - elapsed));
-        }
-
-        setCompanies(json.companies || []);
-        setTotal(json.total || 0);
-      }
-    } catch (e) {
-      console.error("Failed to fetch companies:", e);
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  // Real-time filter trigger (fires only on committed search and filter changes)
+  // Real-time filter trigger with cancellation to avoid out-of-order responses
   const isInitialMount = useRef(true);
 
   useEffect(() => {
@@ -165,10 +145,52 @@ export default function CompaniesBrowseModule({
       return;
     }
 
-    fetchCompanies();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [appliedSearch, appliedLocation, industry, size, activeJobsOnly, page]);
+    const controller = new AbortController();
+    const startTime = Date.now();
 
+    const load = async () => {
+      setIsLoading(true);
+      try {
+        const params = new URLSearchParams();
+        if (appliedSearch.trim()) params.append("search", appliedSearch.trim());
+        if (appliedLocation.trim()) params.append("location", appliedLocation.trim());
+        if (industry !== "ALL") params.append("industry", industry);
+        if (size !== "ALL") params.append("size", size);
+        if (activeJobsOnly) params.append("activeJobsOnly", "true");
+        params.append("sort", sort);
+        params.append("page", String(page));
+        params.append("limit", String(limit));
+
+        const res = await fetch(`/api/public/companies?${params.toString()}`, {
+          signal: controller.signal,
+        });
+        if (res.ok) {
+          const json = await res.json();
+
+          const elapsed = Date.now() - startTime;
+          if (elapsed < 250) {
+            await new Promise((r) => setTimeout(r, 250 - elapsed));
+          }
+
+          if (!controller.signal.aborted) {
+            setCompanies(json.companies || []);
+            setTotal(json.total || 0);
+          }
+        }
+      } catch (e) {
+        if ((e as Error)?.name !== "AbortError") {
+          console.error("Failed to fetch companies:", e);
+        }
+      } finally {
+        if (!controller.signal.aborted) {
+          setIsLoading(false);
+        }
+      }
+    };
+
+    load();
+    return () => controller.abort();
+  }, [appliedSearch, appliedLocation, industry, size, activeJobsOnly, sort, page]);
 
   // Handle manual submit search triggers
   const handleSearchSubmit = (e: React.FormEvent) => {
@@ -380,19 +402,14 @@ export default function CompaniesBrowseModule({
       {/* Browse Container + Research Guide — listings lead on mobile, the guide leads on md+ */}
       <div className="flex flex-col">
         {/* Main Browse Container */}
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 max-md:mt-10 md:order-2">
-          <div className="flex flex-col lg:flex-row justify-between items-start lg:items-end gap-4 mb-8">
-            <div>
-              <h2 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
-                Find a company that&apos;s right for you
-              </h2>
-              <p className="text-muted-foreground mt-2 text-sm sm:text-base">
-                Explore verified employers and discover opportunities that align with your career goals, values, and expectations.
-              </p>
-            </div>
-            <div className="text-sm font-semibold text-muted-foreground bg-muted/40 px-3 py-1.5 rounded-xl border border-border select-none">
-              Showing {companies.length} of {total} {total === 1 ? "Company" : "Companies"}
-            </div>
+        <div className="max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 max-md:mt-10 md:order-2">
+          <div className="mb-8">
+            <h2 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
+              Find a company that&apos;s right for you
+            </h2>
+            <p className="text-muted-foreground mt-2 text-sm sm:text-base">
+              Explore verified employers and discover opportunities that align with your career goals, values, and expectations.
+            </p>
           </div>
 
           {/* 2. Filters & Content Grid */}
@@ -427,7 +444,37 @@ export default function CompaniesBrowseModule({
             </div>
 
             {/* Results List */}
-            <div className="lg:col-span-3 flex flex-col gap-6">
+            <div className="lg:col-span-3 flex flex-col gap-5">
+              {/* Plain-text result count & Sort control */}
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <p className="text-sm text-muted-foreground">
+                  Showing <strong className="font-semibold text-foreground">{companies.length}</strong> of{" "}
+                  <strong className="font-semibold text-foreground">{total}</strong>{" "}
+                  {total === 1 ? "company" : "companies"}
+                </p>
+                <div className="flex items-center gap-2">
+                  <span className="text-xs font-medium text-muted-foreground whitespace-nowrap">
+                    Sort by
+                  </span>
+                  <Select
+                    value={sort}
+                    onValueChange={(val) => {
+                      setSort(val as BrowseCompanySort);
+                      setPage(1);
+                    }}
+                  >
+                    <SelectTrigger className="h-9 w-[155px] rounded-xl text-xs font-medium bg-white/85 dark:bg-card/75 cursor-pointer">
+                      <SelectValue placeholder="Most jobs" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="most_jobs">Most jobs</SelectItem>
+                      <SelectItem value="highest_rated">Highest rated</SelectItem>
+                      <SelectItem value="newest">Newest</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+
               <AnimatePresence mode="wait">
                 {isLoading ? (
                   <motion.div
@@ -466,7 +513,7 @@ export default function CompaniesBrowseModule({
                   </motion.div>
                 ) : (
                   <motion.div
-                    key={`companies-grid-${appliedSearch}-${appliedLocation}-${industry}-${size}-${page}`}
+                    key={`companies-grid-${appliedSearch}-${appliedLocation}-${industry}-${size}-${activeJobsOnly}-${sort}-${page}`}
                     initial={{ opacity: 0 }}
                     animate={{ opacity: 1 }}
                     exit={{ opacity: 0 }}

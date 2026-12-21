@@ -38,6 +38,7 @@ export interface PublicCompanyProfile {
   verification_status: string;
   is_public: boolean;
   is_active: boolean;
+  created_at?: string | null;
   activeJobsCount: number;
   averageRating?: number | null;
   reviewCount?: number;
@@ -69,12 +70,15 @@ export interface CompanyJobFilters {
   experience_level?: string;
 }
 
+export type BrowseCompanySort = "most_jobs" | "highest_rated" | "newest";
+
 export interface BrowseCompanyFilters {
   search?: string;
   industry?: string;
   size?: string;
   location?: string;
   activeJobsOnly?: boolean;
+  sort?: BrowseCompanySort;
 }
 
 export interface PaginatedCompanyJobs {

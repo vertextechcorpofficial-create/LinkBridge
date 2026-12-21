@@ -443,6 +443,7 @@ export async function getBrowseCompanies(
         verification_status: raw.verification_status,
         is_public: !!raw.is_public,
         is_active: !!raw.is_active,
+        created_at: raw.created_at || null,
         activeJobsCount: jobCounts[raw.company_id] || 0,
         averageRating: avg > 0 ? avg : null,
         reviewCount: ratings.length,
@@ -452,6 +453,33 @@ export async function getBrowseCompanies(
     if (filters.activeJobsOnly) {
       companies = companies.filter(c => c.activeJobsCount > 0);
     }
+
+    const sort = filters.sort ?? "most_jobs";
+    const toTime = (value?: string | null) => {
+      if (!value) return 0;
+      const t = Date.parse(value);
+      return Number.isFinite(t) ? t : 0;
+    };
+
+    companies.sort((a, b) => {
+      if (sort === "highest_rated") {
+        const ratingDiff = (b.averageRating ?? -1) - (a.averageRating ?? -1);
+        if (ratingDiff !== 0) return ratingDiff;
+        const countDiff = (b.reviewCount ?? 0) - (a.reviewCount ?? 0);
+        if (countDiff !== 0) return countDiff;
+        return b.activeJobsCount - a.activeJobsCount;
+      }
+      if (sort === "newest") {
+        const timeDiff = toTime(b.created_at) - toTime(a.created_at);
+        if (timeDiff !== 0) return timeDiff;
+        return b.company_id - a.company_id;
+      }
+      const jobsDiff = b.activeJobsCount - a.activeJobsCount;
+      if (jobsDiff !== 0) return jobsDiff;
+      const ratingDiff = (b.averageRating ?? -1) - (a.averageRating ?? -1);
+      if (ratingDiff !== 0) return ratingDiff;
+      return b.company_id - a.company_id;
+    });
 
     const total = companies.length;
     const page = clampPage(pagination.page);

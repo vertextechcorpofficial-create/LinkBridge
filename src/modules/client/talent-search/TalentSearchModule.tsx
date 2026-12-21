@@ -5,7 +5,7 @@
 import React, { useState, useCallback, useEffect, useRef } from "react";
 import {
   Search, Users, Bookmark,
-  SlidersHorizontal, ArrowUpDown, AlertTriangle, Loader2,
+  SlidersHorizontal, AlertTriangle, Loader2,
   Sparkles, MapPin, Briefcase, Laptop,
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";

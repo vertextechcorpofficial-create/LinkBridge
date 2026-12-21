@@ -76,6 +76,7 @@ export function MyReportsModule() {
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState<number>(10);
   const [selected, setSelected] = useState<MyReportSummary | null>(null);
+  const [dismissedDeepLink, setDismissedDeepLink] = useState<string | null>(null);
   const [copiedRef, setCopiedRef] = useState<string | null>(null);
   const [expandedDetailsId, setExpandedDetailsId] = useState<string | null>(null);
   const loading = loadedTick !== reloadTick;
@@ -94,16 +95,6 @@ export function MyReportsModule() {
         if (!controller.signal.aborted) {
           const loaded: MyReportSummary[] = Array.isArray(payload.items) ? payload.items : [];
           setItems(loaded);
-          if (deepLinkId) {
-            const needle = deepLinkId.toLowerCase();
-            const match = loaded.find(
-              (r) =>
-                r.reference_no.toLowerCase() === needle ||
-                r.id.toLowerCase() === needle ||
-                String(r.report_id) === deepLinkId,
-            );
-            if (match) setSelected(match);
-          }
           setError(null);
           setLoadedTick(reloadTick);
         }
@@ -115,12 +106,27 @@ export function MyReportsModule() {
         }
       });
     return () => controller.abort();
-  }, [reloadTick, deepLinkId]);
+  }, [reloadTick]);
+
+  const activeSelected = useMemo(() => {
+    if (selected) return selected;
+    if (!deepLinkId || deepLinkId === dismissedDeepLink) return null;
+    const needle = deepLinkId.toLowerCase();
+    return (
+      items.find(
+        (r) =>
+          r.reference_no.toLowerCase() === needle ||
+          r.id.toLowerCase() === needle ||
+          String(r.report_id) === deepLinkId,
+      ) ?? null
+    );
+  }, [selected, deepLinkId, dismissedDeepLink, items]);
 
   function closeModal() {
     setSelected(null);
     setExpandedDetailsId(null);
     if (deepLinkId) {
+      setDismissedDeepLink(deepLinkId);
       const next = new URLSearchParams(searchParams.toString());
       next.delete("report");
       const qs = next.toString();
@@ -426,22 +432,22 @@ export function MyReportsModule() {
         </div>
       </div>
 
-      <Dialog open={!!selected} onOpenChange={(open) => !open && closeModal()}>
+      <Dialog open={!!activeSelected} onOpenChange={(open) => !open && closeModal()}>
         <DialogContent className="grid max-h-[90dvh] w-[calc(100vw-1rem)] max-w-[calc(100vw-1rem)] grid-rows-[auto_minmax(0,1fr)] gap-0 overflow-hidden p-0 sm:max-w-3xl">
-          {selected && (() => {
-            const isResolved = selected.status === "ACTIONED" || selected.status === "DISMISSED";
-            const isUnderReview = selected.status === "UNDER_REVIEW";
-            const detailsText = selected.report_details?.trim() || "";
+          {activeSelected && (() => {
+            const isResolved = activeSelected.status === "ACTIONED" || activeSelected.status === "DISMISSED";
+            const isUnderReview = activeSelected.status === "UNDER_REVIEW";
+            const detailsText = activeSelected.report_details?.trim() || "";
             const isLongDetails = detailsText.length > 260;
-            const isExpanded = expandedDetailsId === selected.id;
-            const isCopied = copiedRef === selected.reference_no;
+            const isExpanded = expandedDetailsId === activeSelected.id;
+            const isCopied = copiedRef === activeSelected.reference_no;
 
             const steps = [
               {
                 label: "Submitted",
                 done: true,
-                active: selected.status === "PENDING",
-                detail: dateLabel(selected.created_at),
+                active: activeSelected.status === "PENDING",
+                detail: dateLabel(activeSelected.created_at),
               },
               {
                 label: "Under review",
@@ -458,8 +464,8 @@ export function MyReportsModule() {
                 done: isResolved,
                 active: false,
                 detail: isResolved
-                  ? selected.reviewed_at
-                    ? dateLabel(selected.reviewed_at)
+                  ? activeSelected.reviewed_at
+                    ? dateLabel(activeSelected.reviewed_at)
                     : "Review completed"
                   : "Pending outcome",
               },
@@ -469,15 +475,15 @@ export function MyReportsModule() {
               <>
                 <DialogHeader className="min-w-0 border-b px-4 py-4 pr-12 text-left sm:px-6 sm:pr-12">
                   <DialogTitle className="flex flex-wrap items-center gap-2">
-                    <span className="font-mono text-base sm:text-lg">{selected.reference_no}</span>
+                    <span className="font-mono text-base sm:text-lg">{activeSelected.reference_no}</span>
                     <Button
                       type="button"
                       variant="ghost"
                       size="icon-sm"
                       className="size-7 text-muted-foreground hover:text-foreground"
                       title="Copy reference number"
-                      aria-label={`Copy reference number ${selected.reference_no}`}
-                      onClick={() => void handleCopyReference(selected.reference_no)}
+                      aria-label={`Copy reference number ${activeSelected.reference_no}`}
+                      onClick={() => void handleCopyReference(activeSelected.reference_no)}
                     >
                       {isCopied ? (
                         <Check className="size-3.5 text-emerald-600" />
@@ -485,10 +491,10 @@ export function MyReportsModule() {
                         <Copy className="size-3.5" />
                       )}
                     </Button>
-                    <StatusBadge status={selected.status} />
+                    <StatusBadge status={activeSelected.status} />
                   </DialogTitle>
                   <DialogDescription>
-                    {TARGET_LABELS[selected.target_type]} · Submitted {dateLabel(selected.created_at)}
+                    {TARGET_LABELS[activeSelected.target_type]} · Submitted {dateLabel(activeSelected.created_at)}
                   </DialogDescription>
                 </DialogHeader>
 
@@ -502,11 +508,11 @@ export function MyReportsModule() {
                     <div className="space-y-3 rounded-xl border bg-muted/20 p-3.5">
                       <div>
                         <p className="text-[11px] font-medium text-muted-foreground">Reported item</p>
-                        <p className="mt-0.5 font-semibold text-foreground">{selected.target_title}</p>
+                        <p className="mt-0.5 font-semibold text-foreground">{activeSelected.target_title}</p>
                       </div>
                       <div className="border-t pt-2.5">
                         <p className="mb-1 text-[11px] font-medium text-muted-foreground">Reason</p>
-                        <Tag>{selected.reason_label}</Tag>
+                        <Tag>{activeSelected.reason_label}</Tag>
                       </div>
                     </div>
 
@@ -518,7 +524,7 @@ export function MyReportsModule() {
                             type="button"
                             className="text-xs font-medium text-primary hover:underline md:hidden"
                             onClick={() =>
-                              setExpandedDetailsId(isExpanded ? null : selected.id)
+                              setExpandedDetailsId(isExpanded ? null : activeSelected.id)
                             }
                           >
                             {isExpanded ? "Show less" : "Show more"}
@@ -543,19 +549,19 @@ export function MyReportsModule() {
                       Review &amp; status
                     </p>
 
-                    {selected.admin_response || selected.review_decision ? (
+                    {activeSelected.admin_response || activeSelected.review_decision ? (
                       <div className="space-y-2.5 rounded-xl border border-primary/20 bg-primary/5 p-4">
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <p className="inline-flex items-center gap-1.5 text-xs font-semibold text-primary">
                             <ShieldCheck className="size-4 shrink-0" /> Trust &amp; Safety Response
                           </p>
-                          {selected.review_decision && (
-                            <Tag>{REVIEW_DECISION_META[selected.review_decision]}</Tag>
+                          {activeSelected.review_decision && (
+                            <Tag>{REVIEW_DECISION_META[activeSelected.review_decision]}</Tag>
                           )}
                         </div>
-                        {selected.admin_response && (
+                        {activeSelected.admin_response && (
                           <p className="whitespace-pre-wrap text-sm leading-relaxed text-foreground">
-                            {selected.admin_response}
+                            {activeSelected.admin_response}
                           </p>
                         )}
                       </div>

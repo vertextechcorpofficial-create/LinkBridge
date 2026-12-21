@@ -7,6 +7,7 @@ import {
   MapPin,
   SlidersHorizontal,
   Loader2,
+  Check,
   Building2,
   Briefcase,
   DollarSign,
@@ -27,7 +28,12 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { DEFAULT_PAGE_SECTIONS } from "@/modules/public/landing-content/defaults";
 import {
@@ -59,6 +65,12 @@ const GUIDE_TONE_MAP: Record<string, string> = {
   amber: "bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20",
   sky: "bg-sky-500/10 text-sky-600 dark:text-sky-400 border-sky-500/20",
 };
+
+const SORT_OPTIONS: { value: BrowseCompanySort; label: string }[] = [
+  { value: "most_jobs", label: "Most jobs" },
+  { value: "highest_rated", label: "Highest rated" },
+  { value: "newest", label: "Newest" },
+];
 
 interface BrowseModuleProps {
   initialCompanies: PublicCompanyProfile[];
@@ -456,22 +468,41 @@ export default function CompaniesBrowseModule({
                   <span className="text-xs font-medium text-muted-foreground whitespace-nowrap">
                     Sort by
                   </span>
-                  <Select
-                    value={sort}
-                    onValueChange={(val) => {
-                      setSort(val as BrowseCompanySort);
-                      setPage(1);
-                    }}
-                  >
-                    <SelectTrigger className="h-9 w-[155px] rounded-xl text-xs font-medium bg-white/85 dark:bg-card/75 cursor-pointer">
-                      <SelectValue placeholder="Most jobs" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="most_jobs">Most jobs</SelectItem>
-                      <SelectItem value="highest_rated">Highest rated</SelectItem>
-                      <SelectItem value="newest">Newest</SelectItem>
-                    </SelectContent>
-                  </Select>
+                  <DropdownMenu modal={false}>
+                    <DropdownMenuTrigger asChild>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        aria-label="Sort companies"
+                        className="h-9 w-[155px] justify-between rounded-xl px-3 text-xs font-medium bg-white/85 dark:bg-card/75 cursor-pointer"
+                      >
+                        <span className="truncate">
+                          {SORT_OPTIONS.find((opt) => opt.value === sort)?.label ?? "Most jobs"}
+                        </span>
+                        <ChevronDown className="size-4 opacity-50 shrink-0" aria-hidden="true" />
+                      </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent
+                      align="end"
+                      className="w-[var(--radix-dropdown-menu-trigger-width)] min-w-[155px] rounded-xl p-1"
+                    >
+                      {SORT_OPTIONS.map((opt) => (
+                        <DropdownMenuItem
+                          key={opt.value}
+                          onSelect={() => {
+                            setSort(opt.value);
+                            setPage(1);
+                          }}
+                          className="flex items-center justify-between text-xs cursor-pointer rounded-lg"
+                        >
+                          <span>{opt.label}</span>
+                          {sort === opt.value && (
+                            <Check className="size-3.5 text-primary shrink-0" aria-hidden="true" />
+                          )}
+                        </DropdownMenuItem>
+                      ))}
+                    </DropdownMenuContent>
+                  </DropdownMenu>
                 </div>
               </div>
 

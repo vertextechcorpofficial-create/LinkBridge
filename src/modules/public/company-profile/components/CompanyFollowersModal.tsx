@@ -45,10 +45,12 @@ export function CompanyFollowersModal({
   useEffect(() => {
     if (!open || !isOwnCompany) return;
     let active = true;
-    setLoading(true);
-    setError("");
-    fetch("/api/client/following", { cache: "no-store" })
-      .then(async (res) => {
+    void Promise.resolve().then(async () => {
+      if (!active) return;
+      setLoading(true);
+      setError("");
+      try {
+        const res = await fetch("/api/client/following", { cache: "no-store" });
         const json = await res.json().catch(() => ({}));
         if (!active) return;
         if (!res.ok) {
@@ -56,13 +58,12 @@ export function CompanyFollowersModal({
           return;
         }
         setFollowers(json.followers ?? []);
-      })
-      .catch(() => {
+      } catch {
         if (active) setError("Unable to load follower list.");
-      })
-      .finally(() => {
+      } finally {
         if (active) setLoading(false);
-      });
+      }
+    });
     return () => {
       active = false;
     };

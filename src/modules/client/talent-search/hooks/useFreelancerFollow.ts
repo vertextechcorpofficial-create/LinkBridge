@@ -28,7 +28,7 @@ export function useFreelancerFollow() {
   }, []);
 
   useEffect(() => {
-    void fetchFollowing();
+    void Promise.resolve().then(() => fetchFollowing());
   }, [fetchFollowing]);
 
   const isFollowing = useCallback(

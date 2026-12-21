@@ -47,7 +47,7 @@ export function useCompanyFollow(companyId?: number | null, companyCode?: string
   }, [companyCode]);
 
   useEffect(() => {
-    void refresh();
+    void Promise.resolve().then(() => refresh());
   }, [refresh]);
 
   const toggleFollow = useCallback(async () => {

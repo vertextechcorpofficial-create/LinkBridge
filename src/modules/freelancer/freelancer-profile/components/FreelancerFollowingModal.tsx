@@ -39,23 +39,23 @@ export function FreelancerFollowingModal({
   initialTab,
   onCountsChange,
 }: FreelancerFollowingModalProps) {
-  const [tab, setTab] = useState<"following" | "followers">(initialTab);
+  const [selectedTab, setSelectedTab] = useState<"following" | "followers" | null>(null);
   const [following, setFollowing] = useState<FreelancerFollowItem[]>([]);
   const [followers, setFollowers] = useState<FreelancerFollowItem[]>([]);
   const [loading, setLoading] = useState(false);
   const [busyId, setBusyId] = useState<number | null>(null);
   const [confirmUnfollow, setConfirmUnfollow] = useState<FreelancerFollowItem | null>(null);
 
-  useEffect(() => {
-    setTab(initialTab);
-  }, [initialTab, open]);
+  const activeTab = selectedTab ?? initialTab;
 
   useEffect(() => {
     if (!open) return;
     let active = true;
-    setLoading(true);
-    fetch("/api/freelancer/following", { cache: "no-store" })
-      .then(async (res) => {
+    void Promise.resolve().then(async () => {
+      if (!active) return;
+      setLoading(true);
+      try {
+        const res = await fetch("/api/freelancer/following", { cache: "no-store" });
         if (!res.ok) return;
         const json = await res.json();
         if (!active) return;
@@ -64,10 +64,10 @@ export function FreelancerFollowingModal({
         setFollowing(fList);
         setFollowers(rList);
         onCountsChange?.(fList.length, rList.length);
-      })
-      .finally(() => {
+      } finally {
         if (active) setLoading(false);
-      });
+      }
+    });
     return () => {
       active = false;
     };
@@ -135,7 +135,13 @@ export function FreelancerFollowingModal({
 
   return (
     <>
-      <Dialog open={open} onOpenChange={onOpenChange}>
+      <Dialog
+        open={open}
+        onOpenChange={(nextOpen) => {
+          if (!nextOpen) setSelectedTab(null);
+          onOpenChange(nextOpen);
+        }}
+      >
         <DialogContent className="max-w-md sm:max-w-lg rounded-2xl">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
@@ -147,7 +153,7 @@ export function FreelancerFollowingModal({
             </DialogDescription>
           </DialogHeader>
 
-          <Tabs value={tab} onValueChange={(v) => setTab(v as "following" | "followers")}>
+          <Tabs value={activeTab} onValueChange={(v) => setSelectedTab(v as "following" | "followers")}>
             <TabsList className="grid w-full grid-cols-2 rounded-xl">
               <TabsTrigger value="following" className="rounded-lg">
                 Following ({following.length})

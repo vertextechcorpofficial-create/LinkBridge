@@ -115,6 +115,7 @@ interface CompanyEnriched {
   instagram: string | null;
   x: string | null;
   youtube: string | null;
+  verification_status: string | null;
 }
 
 async function getCompanyNames(companyIds: number[]): Promise<Record<number, CompanyEnriched>> {
@@ -124,7 +125,8 @@ async function getCompanyNames(companyIds: number[]): Promise<Record<number, Com
   const companyFields = [
     "company_id", "company_code", "company_name", "company_logo", "company_cover",
     "company_email", "company_contact", "company_address", "company_city", "company_province",
-    "company_facebook", "company_linkedin", "company_instagram", "company_x", "company_youtube"
+    "company_facebook", "company_linkedin", "company_instagram", "company_x", "company_youtube",
+    "verification_status"
   ].join(",");
 
   try {
@@ -150,6 +152,7 @@ async function getCompanyNames(companyIds: number[]): Promise<Record<number, Com
       company_instagram?: string | null;
       company_x?: string | null;
       company_youtube?: string | null;
+      verification_status?: string | null;
     }[] = json.data ?? [];
     companies.forEach((c) => {
       result[c.company_id] = {
@@ -167,12 +170,72 @@ async function getCompanyNames(companyIds: number[]): Promise<Record<number, Com
         instagram: c.company_instagram ?? null,
         x: c.company_x ?? null,
         youtube: c.company_youtube ?? null,
+        verification_status: c.verification_status ?? null,
       };
     });
   } catch (err) {
     console.error("Error fetching companies:", err);
   }
   return result;
+}
+
+async function getCompanyRatings(companyIds: number[]): Promise<Record<number, number | null>> {
+  const result: Record<number, number | null> = {};
+  companyIds.forEach((id) => { result[id] = null; });
+  if (companyIds.length === 0) return result;
+
+  try {
+    const res = await fetch(
+      `${DIRECTUS_BASE}/items/vs_company_review?filter[company_id][_in]=${companyIds.join(",")}&filter[status][_eq]=PUBLISHED&fields=company_id,overall_rating&limit=1000`,
+      { headers: getHeaders(), cache: "no-store" }
+    );
+    if (!res.ok) return result;
+    const json = await res.json();
+    const rows: { company_id: number; overall_rating?: number | string | null }[] = json.data ?? [];
+    const totals: Record<number, { sum: number; count: number }> = {};
+
+    rows.forEach((row) => {
+      const rating = Number(row.overall_rating);
+      if (!row.company_id || !Number.isFinite(rating) || rating <= 0) return;
+      if (!totals[row.company_id]) totals[row.company_id] = { sum: 0, count: 0 };
+      totals[row.company_id].sum += rating;
+      totals[row.company_id].count += 1;
+    });
+
+    Object.entries(totals).forEach(([cid, { sum, count }]) => {
+      result[Number(cid)] = count > 0 ? Number((sum / count).toFixed(1)) : null;
+    });
+  } catch (err) {
+    console.error("Error fetching company ratings:", err);
+  }
+  return result;
+}
+
+async function getUserSkills(userId: number): Promise<string[]> {
+  try {
+    const res = await fetch(
+      `${DIRECTUS_BASE}/items/vs_user_skills_map?filter[user_id][_eq]=${userId}&fields=skill_id.skill_name&limit=200`,
+      { headers: getHeaders(), cache: "no-store" }
+    );
+    if (!res.ok) return [];
+    const json = await res.json();
+    const rows: { skill_id?: { skill_name?: string } | null }[] = json.data ?? [];
+    const seen = new Set<string>();
+    const skills: string[] = [];
+    rows.forEach((r) => {
+      const name = r.skill_id?.skill_name?.trim();
+      if (!name) return;
+      const key = name.toLowerCase();
+      if (!seen.has(key)) {
+        seen.add(key);
+        skills.push(name);
+      }
+    });
+    return skills;
+  } catch (err) {
+    console.error("Error fetching user skills:", err);
+    return [];
+  }
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -194,9 +257,11 @@ export async function GET(req: NextRequest) {
     const experienceLevelParam = searchParams.get("experience_levels") || searchParams.get("experience_level");
     const datePostedParam = searchParams.get("date_posted");
 
+    const session = await authenticateRequest(req);
+    const userId = session?.userId ? Number(session.userId) : null;
+
     const andConditions: Record<string, unknown>[] = [];
     if (requestedJobId) {
-      const session = await authenticateRequest(req);
       const isAdmin = Boolean(session && isAdministratorSession(session));
       andConditions.push({ job_id: { _eq: requestedJobId } });
       if (!isAdmin) {
@@ -308,22 +373,52 @@ export async function GET(req: NextRequest) {
         total: totalCount,
         filterCount: filterCount,
         hasMore: false,
+        suggestions: [],
       });
     }
 
     const jobIds = rawJobs.map((j) => j.job_id as number);
     const companyIds = [...new Set(rawJobs.map((j) => j.company_id as number).filter(Boolean))];
 
-    const [skillsMap, benefitsMap, questionsMap, companiesMap] = await Promise.all([
+    const [skillsMap, benefitsMap, questionsMap, companiesMap, ratingsMap, userSkills] = await Promise.all([
       getJobSkills(jobIds),
       getJobBenefits(jobIds),
       getJobScreeningQuestions(jobIds),
       getCompanyNames(companyIds),
+      getCompanyRatings(companyIds),
+      userId ? getUserSkills(userId) : Promise.resolve([]),
     ]);
+
+    const normalizedUserSkills = new Set(userSkills.map((s) => s.trim().toLowerCase()));
+
+    let suggestions: string[] = [];
+    if (userSkills.length > 0) {
+      suggestions = userSkills.slice(0, 3);
+    } else {
+      const freq = new Map<string, { label: string; count: number }>();
+      Object.values(skillsMap).forEach((skillList) => {
+        skillList.forEach((s) => {
+          const label = s.skill_name?.trim();
+          if (!label) return;
+          const key = label.toLowerCase();
+          const current = freq.get(key);
+          if (current) {
+            current.count += 1;
+          } else {
+            freq.set(key, { label, count: 1 });
+          }
+        });
+      });
+      suggestions = [...freq.values()]
+        .sort((a, b) => b.count - a.count)
+        .slice(0, 3)
+        .map((item) => item.label);
+    }
 
     const jobs = rawJobs.map((j) => {
       const jobId = j.job_id as number;
       const companyId = j.company_id as number;
+      const jobSkills = skillsMap[jobId] ?? [];
       const company = companiesMap[companyId] ?? {
         code: null,
         name: null,
@@ -339,7 +434,20 @@ export async function GET(req: NextRequest) {
         instagram: null,
         x: null,
         youtube: null,
+        verification_status: null,
       };
+
+      let matchPercentage: number | null = null;
+      if (userId && normalizedUserSkills.size > 0 && jobSkills.length > 0) {
+        let matchedCount = 0;
+        jobSkills.forEach((s) => {
+          if (normalizedUserSkills.has(s.skill_name.trim().toLowerCase())) {
+            matchedCount += 1;
+          }
+        });
+        matchPercentage = Math.max(0, Math.min(100, Math.round((matchedCount / jobSkills.length) * 100)));
+      }
+
       return {
         ...j,
         company_code: company.code,
@@ -356,9 +464,14 @@ export async function GET(req: NextRequest) {
         company_instagram: company.instagram,
         company_x: company.x,
         company_youtube: company.youtube,
-        skills: skillsMap[jobId] ?? [],
+        skills: jobSkills,
         benefits: benefitsMap[jobId] ?? [],
         screening_questions: questionsMap[jobId] ?? [],
+        match_percentage: matchPercentage,
+        client: {
+          is_verified: company.verification_status === "VERIFIED",
+          rating: ratingsMap[companyId] ?? null,
+        },
       };
     });
 
@@ -367,6 +480,7 @@ export async function GET(req: NextRequest) {
       total: totalCount,
       filterCount: filterCount,
       hasMore,
+      suggestions,
     });
   } catch (err: unknown) {
     console.error("GET /api/freelancer/jobs error:", err);

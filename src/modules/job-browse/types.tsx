@@ -56,6 +56,12 @@ export interface PublicJobPosting {
   skills?: { id: number; skill_name: string }[];
   benefits?: string[];
   screening_questions?: (JobScreeningQuestion | string)[];
+  // Trust & Match metadata
+  match_percentage?: number | null;
+  client?: {
+    is_verified: boolean;
+    rating: number | null;
+  };
 }
 
 export interface CustomFileAttachment {

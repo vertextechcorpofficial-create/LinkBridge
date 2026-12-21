@@ -12,6 +12,7 @@ import type { FreelancerReadinessProfile } from "./freelancer-readiness-loader";
 import {
   parseAndValidateInsightsJson,
   parseAndValidatePracticeEvaluationJson,
+  redactResumePii,
   sanitizeForPrompt,
   stripMarkdownCodeFences,
 } from "./career-readiness-ai-parsers";
@@ -19,6 +20,7 @@ import {
 export {
   parseAndValidateInsightsJson,
   parseAndValidatePracticeEvaluationJson,
+  redactResumePii,
   sanitizeForPrompt,
   stripMarkdownCodeFences,
 };
@@ -47,7 +49,7 @@ function buildBoundedCandidateExcerpt(
     `Experience: ${expSummary || "None"}`,
     `Education: ${eduSummary || "None"}`,
     `Certifications: ${certSummary || "None"}`,
-    `Primary Resume Excerpt: ${resumeText.slice(0, 2000) || "Not readable"}`,
+    `Primary Resume Excerpt: ${redactResumePii(resumeText.slice(0, 2000)) || "Not readable"}`,
   ].join("\n");
 
   return sanitizeForPrompt(rawCombined, MAX_AI_CONTEXT_CHARS);

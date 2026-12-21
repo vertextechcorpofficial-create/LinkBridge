@@ -4,6 +4,7 @@ import type { PrimaryResumeSummary, ResumeExtractionStatus } from "../types/care
 import { resumeTextCache, type CachedResumeText } from "./career-readiness-cache";
 
 const MAX_RESUME_BYTES = 10 * 1024 * 1024;
+const MAX_DOCX_XML_BYTES = 2 * 1024 * 1024;
 const MAX_PDF_PAGES = 15;
 const MAX_EXTRACTED_CHARS = 25_000;
 const MIN_MEANINGFUL_TEXT_CHARS = 30;
@@ -75,6 +76,7 @@ export function extractTextFromDocxBuffer(buffer: Buffer): string {
 
     const compressionMethod = buffer.readUInt16LE(cursor + 10);
     const compressedSize = buffer.readUInt32LE(cursor + 20);
+    const uncompressedSize = buffer.readUInt32LE(cursor + 24);
     const fileNameLen = buffer.readUInt16LE(cursor + 28);
     const extraLen = buffer.readUInt16LE(cursor + 30);
     const commentLen = buffer.readUInt16LE(cursor + 32);
@@ -89,7 +91,7 @@ export function extractTextFromDocxBuffer(buffer: Buffer): string {
       /^word\/header\d*\.xml$/i.test(fileName) ||
       /^word\/footer\d*\.xml$/i.test(fileName);
 
-    if (!isTargetXml || localHeaderOffset + 30 > buffer.length) continue;
+    if (!isTargetXml || uncompressedSize > MAX_DOCX_XML_BYTES || localHeaderOffset + 30 > buffer.length) continue;
     if (buffer.readUInt32LE(localHeaderOffset) !== 0x04034b50) continue;
 
     const localNameLen = buffer.readUInt16LE(localHeaderOffset + 26);
@@ -100,11 +102,18 @@ export function extractTextFromDocxBuffer(buffer: Buffer): string {
 
     const slice = buffer.subarray(dataStart, dataEnd);
     let xmlRaw = "";
-    if (compressionMethod === 0) {
-      xmlRaw = slice.toString("utf8");
-    } else if (compressionMethod === 8) {
-      xmlRaw = zlib.inflateRawSync(slice).toString("utf8");
-    } else {
+    try {
+      if (compressionMethod === 0) {
+        if (slice.length > MAX_DOCX_XML_BYTES) continue;
+        xmlRaw = slice.toString("utf8");
+      } else if (compressionMethod === 8) {
+        xmlRaw = zlib
+          .inflateRawSync(slice, { maxOutputLength: MAX_DOCX_XML_BYTES })
+          .toString("utf8");
+      } else {
+        continue;
+      }
+    } catch {
       continue;
     }
 
@@ -124,6 +133,10 @@ export function extractTextFromDocxBuffer(buffer: Buffer): string {
 }
 
 async function extractTextFromPdfBuffer(buffer: Buffer): Promise<string> {
+  const g = globalThis as typeof globalThis & { pdfjsWorker?: unknown };
+  if (!g.pdfjsWorker) {
+    g.pdfjsWorker = await import("pdfjs-dist/legacy/build/pdf.worker.mjs");
+  }
   const pdfjs = await import("pdfjs-dist/legacy/build/pdf.mjs");
   const loadingTask = pdfjs.getDocument({
     data: new Uint8Array(buffer),

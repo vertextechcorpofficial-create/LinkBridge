@@ -5,6 +5,7 @@ import { getPHTimeString } from "@/lib/utils";
 import { snapshotCompanyPipeline } from "@/modules/client/pipeline/services/job-pipeline.service";
 import { authenticateRequest, canReadClientPortal, isClientSession } from "@/lib/authenticated-session";
 import { safeErrorMessage } from "@/lib/api-error";
+import { notifyFollowersOfNewJob } from "./_follow-alerts";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -314,6 +315,15 @@ export async function POST(req: NextRequest) {
     }
 
     const jobWithCompany = await attachCompanyToJob(createdJob);
+
+    if (createdJob?.job_id && createdJob.status === "ACTIVE") {
+      void notifyFollowersOfNewJob({
+        companyId,
+        companyName: (jobWithCompany as { company_name?: string | null })?.company_name ?? null,
+        jobId: Number(createdJob.job_id),
+        jobTitle: createdJob.job_title ?? null,
+      });
+    }
 
     return NextResponse.json({
       success: true,

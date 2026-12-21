@@ -4,8 +4,10 @@ import Image from "next/image";
 import Link from "next/link";
 import { useState } from "react";
 import { ReportContentButton } from "@/modules/shared/reports/components/ReportContentButton";
-import { Globe, MapPin, Share2, CheckCircle2, Check, Maximize2, Building2 } from "lucide-react";
+import { Globe, MapPin, Share2, CheckCircle2, Check, Maximize2, Building2, UserPlus, UserCheck, Bell, BellOff, Users } from "lucide-react";
 import { PublicCompanyProfile } from "../types";
+import { useCompanyFollow } from "../hooks/useCompanyFollow";
+import { CompanyFollowersModal } from "./CompanyFollowersModal";
 import { Button } from "@/components/ui/button";
 import { useAuthSession } from "@/hooks/useAuthSession";
 import {
@@ -48,6 +50,8 @@ export function CompanyHeader({ company, onTabChange }: HeaderProps) {
   } = company;
 
   const [copied, setCopied] = useState(false);
+  const [followersModalOpen, setFollowersModalOpen] = useState(false);
+  const [confirmUnfollowOpen, setConfirmUnfollowOpen] = useState(false);
   const [coverLoaded, setCoverLoaded] = useState(false);
   const [coverError, setCoverError] = useState(false);
   const [logoLoaded, setLogoLoaded] = useState(false);
@@ -68,6 +72,7 @@ export function CompanyHeader({ company, onTabChange }: HeaderProps) {
     company.company_id &&
     Number(session.companyId) === Number(company.company_id)
   );
+  const follow = useCompanyFollow(company.company_id, company.company_code);
 
   const handleShare = async () => {
     const url = window.location.href;
@@ -216,6 +221,62 @@ export function CompanyHeader({ company, onTabChange }: HeaderProps) {
               title={company_name}
               className="rounded-xl h-11 md:h-9 border border-border/60"
             />
+            {/* Clickable Follower Count Pill (owner only) */}
+            {isOwnCompany && (
+              <Button
+                variant="outline"
+                size="default"
+                onClick={() => setFollowersModalOpen(true)}
+                className="rounded-xl flex items-center gap-1.5 font-semibold cursor-pointer shrink-0 h-11 md:h-9"
+                title="View followers"
+              >
+                <Users className="w-4 h-4" />
+                {follow.followerCount} {follow.followerCount === 1 ? "Follower" : "Followers"}
+              </Button>
+            )}
+
+            {/* Follow / Following toggle (hidden for own company) */}
+            {!isOwnCompany && (
+              <div className="flex items-center gap-1.5">
+                <Button
+                  variant={follow.isFollowing ? "outline" : "default"}
+                  size="default"
+                  onClick={() => {
+                    if (follow.isFollowing) {
+                      setConfirmUnfollowOpen(true);
+                    } else {
+                      void follow.toggleFollow();
+                    }
+                  }}
+                  disabled={follow.updating}
+                  className="rounded-xl flex items-center gap-1.5 font-semibold cursor-pointer shrink-0 h-11 md:h-9"
+                >
+                  {follow.isFollowing ? (
+                    <UserCheck className="w-4 h-4 text-emerald-600" />
+                  ) : (
+                    <UserPlus className="w-4 h-4" />
+                  )}
+                  {follow.isFollowing ? (follow.isMutual ? "Mutual" : "Following") : "Follow"}
+                </Button>
+                {follow.isFollowing && (
+                  <Button
+                    variant="outline"
+                    size="icon"
+                    onClick={follow.toggleJobAlerts}
+                    disabled={follow.updating}
+                    title={follow.notifyNewJobs ? "Mute new job alerts" : "Enable new job alerts"}
+                    className="rounded-xl h-11 w-11 md:h-9 md:w-9 shrink-0 cursor-pointer"
+                  >
+                    {follow.notifyNewJobs ? (
+                      <Bell className="w-4 h-4 text-primary" />
+                    ) : (
+                      <BellOff className="w-4 h-4 text-muted-foreground" />
+                    )}
+                  </Button>
+                )}
+              </div>
+            )}
+
             {/* Share action */}
             <Button
               variant="outline"
@@ -279,6 +340,48 @@ export function CompanyHeader({ company, onTabChange }: HeaderProps) {
         </div>
       </div>
 
+
+      <CompanyFollowersModal
+        open={followersModalOpen}
+        onOpenChange={setFollowersModalOpen}
+        companyName={company_name}
+        isOwnCompany={isOwnCompany}
+        followerCount={follow.followerCount}
+      />
+
+      {/* Confirm Unfollow Dialog */}
+      <Dialog open={confirmUnfollowOpen} onOpenChange={setConfirmUnfollowOpen}>
+        <DialogContent className="max-w-sm rounded-2xl">
+          <DialogHeader>
+            <DialogTitle>Unfollow {company_name}?</DialogTitle>
+            <DialogDescription>
+              You will stop receiving new job alerts from this company.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="flex justify-end gap-2 pt-2">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setConfirmUnfollowOpen(false)}
+              className="rounded-xl"
+            >
+              Cancel
+            </Button>
+            <Button
+              variant="destructive"
+              size="sm"
+              disabled={follow.updating}
+              onClick={() => {
+                setConfirmUnfollowOpen(false);
+                void follow.toggleFollow();
+              }}
+              className="rounded-xl"
+            >
+              Unfollow
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
 
       {/* Full View Lightbox Modal */}
       <Dialog open={!!previewImage} onOpenChange={(open) => !open && setPreviewImage(null)}>

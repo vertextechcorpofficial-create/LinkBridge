@@ -11,6 +11,7 @@ import {
 } from "@/lib/authenticated-session";
 
 import { safeErrorMessage } from "@/lib/api-error";
+import { notifyFollowersOfNewJob } from "../_follow-alerts";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
@@ -336,6 +337,19 @@ export async function PATCH(
       if (policyCheck.warning) {
         warnings.push(policyCheck.warning);
       }
+    }
+
+    if (
+      updatedJob?.job_id &&
+      existingJob.status !== "ACTIVE" &&
+      updatedJob.status === "ACTIVE"
+    ) {
+      void notifyFollowersOfNewJob({
+        companyId: Number(updatedJob.company_id),
+        companyName: (updatedJob as { company_name?: string | null }).company_name ?? null,
+        jobId: Number(updatedJob.job_id),
+        jobTitle: updatedJob.job_title ?? null,
+      });
     }
 
     const jobWithCompany = await attachCompanyToJob(updatedJob);

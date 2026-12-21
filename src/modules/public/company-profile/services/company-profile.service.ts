@@ -21,6 +21,7 @@ export { resolveTrustedCompanies };
 
 import { generateReportReferenceNo } from "@/modules/vos-admin/reports/services/report-catalog";
 import { averageRating } from "../reviews";
+import { matchesCompanyDistance } from "@/modules/shared/distance/job-distance";
 
 const DIRECTUS_BASE = (process.env.NEXT_PUBLIC_API_BASE_URL || "").replace(/\/$/, "");
 const DIRECTUS_TOKEN = process.env.DIRECTUS_STATIC_TOKEN;
@@ -452,6 +453,13 @@ export async function getBrowseCompanies(
 
     if (filters.activeJobsOnly) {
       companies = companies.filter(c => c.activeJobsCount > 0);
+    }
+
+    if (filters.distance && filters.distance.range !== "any") {
+      const distance = filters.distance;
+      companies = companies.filter((c) =>
+        matchesCompanyDistance(distance, c.company_city, c.company_province, c.company_address)
+      );
     }
 
     const sort = filters.sort ?? "most_jobs";

@@ -41,6 +41,12 @@ import {
   parseTrustedEmployersConfig,
   type PublicPageSectionRecord,
 } from "@/modules/public/landing-content/types";
+import { JobDistanceFilter } from "@/modules/shared/distance/JobDistanceFilter";
+import {
+  appendDistanceParams,
+  DEFAULT_DISTANCE,
+  type DistanceFilter,
+} from "@/modules/shared/distance/job-distance";
 
 interface ResearchGuideCard {
   icon: string;
@@ -104,6 +110,9 @@ export default function CompaniesBrowseModule({
   const [industry, setIndustry] = useState("ALL");
   const [size, setSize] = useState("ALL");
   const [activeJobsOnly, setActiveJobsOnly] = useState(false);
+  const [distanceFilter, setDistanceFilter] = useState<DistanceFilter>(DEFAULT_DISTANCE);
+  const activeDistanceRef = distanceFilter.range === "any" ? "" : distanceFilter.referenceLocation;
+  const activeDistanceRange = distanceFilter.range;
   const [sort, setSort] = useState<BrowseCompanySort>("most_jobs");
   const [page, setPage] = useState(1);
   const [isFilterSheetOpen, setIsFilterSheetOpen] = useState(false);
@@ -172,6 +181,10 @@ export default function CompaniesBrowseModule({
         if (industry !== "ALL") params.append("industry", industry);
         if (size !== "ALL") params.append("size", size);
         if (activeJobsOnly) params.append("activeJobsOnly", "true");
+        appendDistanceParams(params, {
+          referenceLocation: activeDistanceRef,
+          range: activeDistanceRange,
+        });
         params.append("sort", sort);
         params.append("page", String(page));
         params.append("limit", String(limit));
@@ -208,7 +221,7 @@ export default function CompaniesBrowseModule({
 
     load();
     return () => controller.abort();
-  }, [appliedSearch, appliedLocation, industry, size, activeJobsOnly, sort, page]);
+  }, [appliedSearch, appliedLocation, industry, size, activeJobsOnly, activeDistanceRef, activeDistanceRange, sort, page]);
 
   // Handle manual submit search triggers
   const handleSearchSubmit = (e: React.FormEvent) => {
@@ -219,11 +232,25 @@ export default function CompaniesBrowseModule({
     setIsFilterSheetOpen(false);
   };
 
+  const handleDistanceChange = (next: DistanceFilter) => {
+    const prevActive =
+      distanceFilter.range === "any"
+        ? "any"
+        : `${distanceFilter.referenceLocation}::${distanceFilter.range}`;
+    const nextActive =
+      next.range === "any" ? "any" : `${next.referenceLocation}::${next.range}`;
+    setDistanceFilter(next);
+    if (nextActive !== prevActive) {
+      setPage(1);
+    }
+  };
+
   const activeFilterCount =
     (appliedSearch.trim() ? 1 : 0) +
     (appliedLocation.trim() ? 1 : 0) +
     (industry !== "ALL" ? 1 : 0) +
     (size !== "ALL" ? 1 : 0) +
+    (distanceFilter.range !== "any" ? 1 : 0) +
     (activeJobsOnly ? 1 : 0);
 
   const hasAnyActiveFilter =
@@ -237,6 +264,7 @@ export default function CompaniesBrowseModule({
     setIndustry("ALL");
     setSize("ALL");
     setActiveJobsOnly(false);
+    setDistanceFilter(DEFAULT_DISTANCE);
     setPage(1);
   };
 
@@ -306,6 +334,16 @@ export default function CompaniesBrowseModule({
                 className="pl-9 h-10 rounded-xl"
               />
             </div>
+          </div>
+
+          {/* Distance Filter */}
+          <div className="py-4 border-y border-border">
+            <JobDistanceFilter
+              variant="sidebar"
+              entityLabel="companies"
+              value={distanceFilter}
+              onChange={handleDistanceChange}
+            />
           </div>
 
           {/* Industry Searchable Dropdown */}
@@ -579,7 +617,7 @@ export default function CompaniesBrowseModule({
                   </motion.div>
                 ) : (
                   <motion.div
-                    key={`companies-grid-${appliedSearch}-${appliedLocation}-${industry}-${size}-${activeJobsOnly}-${sort}-${page}`}
+                    key={`companies-grid-${appliedSearch}-${appliedLocation}-${industry}-${size}-${activeDistanceRange}-${activeDistanceRef}-${activeJobsOnly}-${sort}-${page}`}
                     initial={{ opacity: 0 }}
                     animate={{ opacity: 1 }}
                     exit={{ opacity: 0 }}

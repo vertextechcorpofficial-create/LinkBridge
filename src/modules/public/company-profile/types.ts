@@ -1,3 +1,5 @@
+import type { DistanceFilter } from "@/modules/shared/distance/job-distance";
+
 export interface TrustedCompany {
   companyId: number;
   companyCode: string;
@@ -77,6 +79,7 @@ export interface BrowseCompanyFilters {
   industry?: string;
   size?: string;
   location?: string;
+  distance?: DistanceFilter;
   activeJobsOnly?: boolean;
   sort?: BrowseCompanySort;
 }

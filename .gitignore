@@ -74,3 +74,4 @@ scripts/decode-messaging-protobuf.mjs
 /scripts
 /migrations
 *.test.ts
+*.log

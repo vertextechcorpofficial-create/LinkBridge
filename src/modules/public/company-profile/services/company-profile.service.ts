@@ -20,6 +20,7 @@ import {
 export { resolveTrustedCompanies };
 
 import { generateReportReferenceNo } from "@/modules/vos-admin/reports/services/report-catalog";
+import { averageRating } from "../reviews";
 
 const DIRECTUS_BASE = (process.env.NEXT_PUBLIC_API_BASE_URL || "").replace(/\/$/, "");
 const DIRECTUS_TOKEN = process.env.DIRECTUS_STATIC_TOKEN;
@@ -325,21 +326,6 @@ export async function getBrowseCompanies(
   try {
     const headers = getHeaders();
     
-    // Fetch active jobs maps
-    const jobsRes = await fetch(
-      `${DIRECTUS_BASE}/items/vs_job_posting?filter[status][_eq]=ACTIVE&limit=${DIRECTUS_SCAN_LIMIT}&fields=company_id`,
-      { headers, cache: "no-store" }
-    );
-    const jobsData = jobsRes.ok ? await jobsRes.json() : { data: [] };
-    const activeJobs = jobsData.data || [];
-    const jobCounts: Record<number, number> = {};
-    activeJobs.forEach((job: any) => {
-      const cid = job.company_id;
-      if (cid) {
-        jobCounts[cid] = (jobCounts[cid] || 0) + 1;
-      }
-    });
-
     const url = new URL(`${DIRECTUS_BASE}/items/vs_company`);
     url.searchParams.append("filter[verification_status][_eq]", "VERIFIED");
     url.searchParams.append("filter[is_public][_eq]", "true");
@@ -358,11 +344,59 @@ export async function getBrowseCompanies(
       url.searchParams.append("filter[company_city][_icontains]", filters.location);
     }
 
-    url.searchParams.append("fields", "company_id,company_code,company_name,company_legal_name,industry_id.industry_name,company_size_id.company_size_name,year_established,company_logo,company_cover,company_description,company_mission,company_vision,company_culture,company_benefits,company_tags,company_website,company_facebook,company_linkedin,company_instagram,company_x,company_youtube,company_contact,company_email,company_address,company_brgy,company_city,company_province,company_country,company_zipCode,verification_status,is_public,is_active");
+    url.searchParams.append(
+      "fields",
+      "company_id,company_code,company_name,company_legal_name,industry_id.industry_name,company_size_id.company_size_name,year_established,company_logo,company_cover,company_description,company_mission,company_vision,company_culture,company_benefits,company_tags,company_website,company_facebook,company_linkedin,company_instagram,company_x,company_youtube,company_contact,company_email,company_address,company_brgy,company_city,company_province,company_country,company_zipCode,verification_status,is_public,is_active,created_at"
+    );
     url.searchParams.append("limit", String(DIRECTUS_SCAN_LIMIT));
 
-    const res = await fetch(url.toString(), { headers, cache: "no-store" });
+    const reviewsUrl = new URL(`${DIRECTUS_BASE}/items/vs_company_review`);
+    reviewsUrl.searchParams.append("filter[status][_eq]", "PUBLISHED");
+    reviewsUrl.searchParams.append("fields", "company_id,overall_rating");
+    reviewsUrl.searchParams.append("limit", String(DIRECTUS_SCAN_LIMIT));
+
+    // Fetch active jobs, companies, and published review ratings in parallel so sorting works across all pages.
+    const [jobsRes, res, reviewsRes] = await Promise.all([
+      fetch(
+        `${DIRECTUS_BASE}/items/vs_job_posting?filter[status][_eq]=ACTIVE&limit=${DIRECTUS_SCAN_LIMIT}&fields=company_id`,
+        { headers, cache: "no-store" }
+      ),
+      fetch(url.toString(), { headers, cache: "no-store" }),
+      fetch(reviewsUrl.toString(), { headers, cache: "no-store" }).catch((err) => {
+        console.error("Error fetching browse company ratings:", err);
+        return null;
+      }),
+    ]);
+
     if (!res.ok) return { companies: [], total: 0 };
+
+    const jobsData = jobsRes.ok ? await jobsRes.json() : { data: [] };
+    const activeJobs = jobsData.data || [];
+    const jobCounts: Record<number, number> = {};
+    activeJobs.forEach((job: any) => {
+      const cid = job.company_id;
+      if (cid) {
+        jobCounts[cid] = (jobCounts[cid] || 0) + 1;
+      }
+    });
+
+    const ratingsByCompany: Record<number, number[]> = {};
+    if (reviewsRes?.ok) {
+      try {
+        const reviewsJson = await reviewsRes.json();
+        (reviewsJson.data || []).forEach((r: any) => {
+          const cid = Number(typeof r.company_id === "object" ? r.company_id?.company_id : r.company_id);
+          const rating = Number(r.overall_rating);
+          if (Number.isFinite(cid) && cid > 0 && Number.isFinite(rating) && rating > 0) {
+            if (!ratingsByCompany[cid]) ratingsByCompany[cid] = [];
+            ratingsByCompany[cid].push(rating);
+          }
+        });
+      } catch (err) {
+        console.error("Error parsing browse company ratings:", err);
+      }
+    }
+
     const json = await res.json();
     const data = json.data || [];
 
@@ -376,6 +410,8 @@ export async function getBrowseCompanies(
         raw.company_zipCode
       ].filter(Boolean);
       const fullAddress = addressParts.join(", ") || null;
+      const ratings = ratingsByCompany[raw.company_id] || [];
+      const avg = averageRating(ratings);
 
       return {
         company_id: raw.company_id,
@@ -402,16 +438,48 @@ export async function getBrowseCompanies(
         company_contact: raw.company_contact || null,
         company_email: raw.company_email || null,
         company_address: fullAddress,
+        company_city: raw.company_city || null,
+        company_province: raw.company_province || null,
         verification_status: raw.verification_status,
         is_public: !!raw.is_public,
         is_active: !!raw.is_active,
+        created_at: raw.created_at || null,
         activeJobsCount: jobCounts[raw.company_id] || 0,
+        averageRating: avg > 0 ? avg : null,
+        reviewCount: ratings.length,
       };
     });
 
     if (filters.activeJobsOnly) {
       companies = companies.filter(c => c.activeJobsCount > 0);
     }
+
+    const sort = filters.sort ?? "most_jobs";
+    const toTime = (value?: string | null) => {
+      if (!value) return 0;
+      const t = Date.parse(value);
+      return Number.isFinite(t) ? t : 0;
+    };
+
+    companies.sort((a, b) => {
+      if (sort === "highest_rated") {
+        const ratingDiff = (b.averageRating ?? -1) - (a.averageRating ?? -1);
+        if (ratingDiff !== 0) return ratingDiff;
+        const countDiff = (b.reviewCount ?? 0) - (a.reviewCount ?? 0);
+        if (countDiff !== 0) return countDiff;
+        return b.activeJobsCount - a.activeJobsCount;
+      }
+      if (sort === "newest") {
+        const timeDiff = toTime(b.created_at) - toTime(a.created_at);
+        if (timeDiff !== 0) return timeDiff;
+        return b.company_id - a.company_id;
+      }
+      const jobsDiff = b.activeJobsCount - a.activeJobsCount;
+      if (jobsDiff !== 0) return jobsDiff;
+      const ratingDiff = (b.averageRating ?? -1) - (a.averageRating ?? -1);
+      if (ratingDiff !== 0) return ratingDiff;
+      return b.company_id - a.company_id;
+    });
 
     const total = companies.length;
     const page = clampPage(pagination.page);

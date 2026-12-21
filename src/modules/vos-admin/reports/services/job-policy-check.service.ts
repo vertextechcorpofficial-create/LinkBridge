@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { callGeminiMonitored } from "@/lib/gemini/geminiMonitoring";
 import { resolveWorkloadModel } from "@/lib/ai/aiConfigStore";
-import { directusItems, directusRequest } from "@/lib/server/directus";
+import { directusItems, directusRequest, DirectusError } from "@/lib/server/directus";
 import { getPHTimeString } from "@/lib/utils";
 import { createAuditRecordStrictRepo } from "../../audit-trail/services/audit.repo";
 import type { JobPolicyCheckRow } from "../types/reports.types";
@@ -13,7 +13,7 @@ import {
   type PolicyCategory,
   type PolicyRiskLevel,
 } from "./job-policy-rules";
-import { openReportKey } from "./report-catalog";
+import { generateReportReferenceNo, openReportKey } from "./report-catalog";
 import { captureJobSnapshot } from "./snapshot.service";
 
 export type { PolicyCategory, PolicyRiskLevel };
@@ -76,33 +76,48 @@ async function createOrReuseAiReport(params: {
   if (params.matchedRules.length) detailsParts.push(`Matched rules: ${params.matchedRules.join(", ")}`);
   if (params.riskScore !== null) detailsParts.push(`AI risk score: ${params.riskScore}/100`);
 
-  const created = await directusRequest<{ data?: { report_id?: number } }>("/items/vs_content_report", {
-    method: "POST",
-    body: {
-      target_type: "JOB",
-      target_id: params.jobId,
-      target_subtype: null,
-      source: "AI_POLICY_CHECK",
-      reporter_user_id: null,
-      reported_user_id: params.createdByUserId,
-      company_id: params.companyId,
-      reason_code: reasonCode,
-      severity: params.riskLevel,
-      report_details: detailsParts.join(" · ") || "Flagged by automated job policy check.",
-      content_snapshot: params.snapshot,
-      ai_policy_score: params.riskScore,
-      ai_policy_flags: {
-        category: params.category ?? "OTHER",
-        matched_rules: params.matchedRules,
-        summary: params.summary ?? "",
-        model_id: params.modelId,
-      },
-      status: "PENDING",
-      open_report_key: key,
-      created_at: params.now,
-      updated_at: params.now,
+  const aiPayload: Record<string, unknown> = {
+    reference_no: generateReportReferenceNo("JOB"),
+    target_type: "JOB",
+    target_id: params.jobId,
+    target_subtype: null,
+    source: "AI_POLICY_CHECK",
+    reporter_user_id: null,
+    reported_user_id: params.createdByUserId,
+    company_id: params.companyId,
+    reason_code: reasonCode,
+    severity: params.riskLevel,
+    report_details: detailsParts.join(" · ") || "Flagged by automated job policy check.",
+    content_snapshot: params.snapshot,
+    ai_policy_score: params.riskScore,
+    ai_policy_flags: {
+      category: params.category ?? "OTHER",
+      matched_rules: params.matchedRules,
+      summary: params.summary ?? "",
+      model_id: params.modelId,
     },
-  });
+    status: "PENDING",
+    open_report_key: key,
+    created_at: params.now,
+    updated_at: params.now,
+  };
+  let created: { data?: { report_id?: number } };
+  try {
+    created = await directusRequest<{ data?: { report_id?: number } }>("/items/vs_content_report", {
+      method: "POST",
+      body: aiPayload,
+    });
+  } catch (err) {
+    if (err instanceof DirectusError && /reference_no/i.test(err.message)) {
+      delete aiPayload.reference_no;
+      created = await directusRequest<{ data?: { report_id?: number } }>("/items/vs_content_report", {
+        method: "POST",
+        body: aiPayload,
+      });
+    } else {
+      throw err;
+    }
+  }
   return created?.data?.report_id ? Number(created.data.report_id) : null;
 }
 

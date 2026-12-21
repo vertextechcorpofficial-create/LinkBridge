@@ -29,6 +29,7 @@ import {
   REVIEW_DECISION_META,
   defaultAdminResponseFor,
 } from "../services/reports.helpers";
+import { formatReportReference, reportRefPrefixForContent } from "../services/report-catalog";
 import { useResponseTemplates } from "../hooks/useResponseTemplates";
 import { dateLabel, StatusBadge, Tag, userName } from "./ReportQueue";
 
@@ -44,6 +45,17 @@ interface DecisionProps {
 export function DecisionDialog({ item, queue, title, reason, actions, children }: DecisionProps) {
   const { activeTemplates } = useResponseTemplates();
   const resolved = item.status === "ACTIONED" || item.status === "DISMISSED";
+  const reportRef =
+    "target_type" in item
+      ? formatReportReference(item.reference_no, reportRefPrefixForContent(item.target_type), item.report_id)
+      : "message_id" in item
+        ? formatReportReference(
+            item.reference_no,
+            item.report_scope === "CONVERSATION" ? "CNV" : "MSG",
+            item.report_id,
+          )
+        : formatReportReference(item.reference_no, "REV", item.report_id);
+
   const controlsDisabled = resolved || queue.saving;
 
   const reviewDecisionOptions = useMemo(
@@ -186,7 +198,7 @@ export function DecisionDialog({ item, queue, title, reason, actions, children }
       >
         <DialogHeader className="border-b p-4 pr-12 text-left sm:p-5 sm:pr-12">
           <DialogTitle className="wrap-anywhere">
-            {title} · #{item.report_id}
+            {title} · <span className="font-mono text-base font-semibold">{reportRef}</span>
           </DialogTitle>
           <DialogDescription>Submitted {dateLabel(item.created_at)}</DialogDescription>
         </DialogHeader>
@@ -382,7 +394,7 @@ export function DecisionDialog({ item, queue, title, reason, actions, children }
             <DialogHeader>
               <DialogTitle>{actions[action]}?</DialogTitle>
               <DialogDescription className="wrap-anywhere">
-                {impact[action]} This will resolve report #{item.report_id}.
+                {impact[action]} This will resolve report {reportRef}.
               </DialogDescription>
             </DialogHeader>
             <div className="space-y-3 text-xs">

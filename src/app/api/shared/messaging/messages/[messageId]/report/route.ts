@@ -5,6 +5,7 @@ import { getPHTimeString } from "@/lib/utils";
 import { safeErrorMessage } from "@/lib/api-error";
 import { createAuditRecordStrictRepo } from "@/modules/vos-admin/audit-trail/services/audit.repo";
 import { captureMessageReportSnapshot } from "@/modules/vos-admin/reports/services/snapshot.service";
+import { formatReportReference, generateReportReferenceNo } from "@/modules/vos-admin/reports/services/report-catalog";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -193,8 +194,12 @@ export async function POST(
       reportScope,
     ).catch(() => null);
 
+    const referencePrefix = reportScope === "CONVERSATION" ? "CNV" : "MSG";
+    const generatedRef = generateReportReferenceNo(referencePrefix);
+
     // Prepare report payload matching vs_message_report schema
     const reportPayload: Record<string, unknown> = {
+      reference_no: generatedRef,
       message_id: targetMessageId,
       conversation_id: targetConversationId,
       report_scope: reportScope,
@@ -216,6 +221,11 @@ export async function POST(
 
     let postRes = await insert();
     let errText = postRes.ok ? "" : await postRes.text();
+    if (!postRes.ok && /reference_no/i.test(errText) && !/RECORD_NOT_UNIQUE|Duplicate entry/i.test(errText)) {
+      delete reportPayload.reference_no;
+      postRes = await insert();
+      errText = postRes.ok ? "" : await postRes.text();
+    }
     if (!postRes.ok && /content_snapshot/i.test(errText) && !/RECORD_NOT_UNIQUE|Duplicate entry/i.test(errText)) {
       delete reportPayload.content_snapshot;
       postRes = await insert();
@@ -270,6 +280,11 @@ export async function POST(
 
     const createdJson = await postRes.json().catch(() => null);
     const createdReportId = createdJson?.data?.report_id;
+    const savedReferenceNo = formatReportReference(
+      createdJson?.data?.reference_no ?? (reportPayload.reference_no as string | undefined),
+      referencePrefix,
+      createdReportId ?? targetMessageId,
+    );
 
     await createAuditRecordStrictRepo({
       event_type: "MESSAGE_REPORT_CREATED",
@@ -282,6 +297,7 @@ export async function POST(
       resource_id: String(createdReportId ?? targetMessageId),
       reason: reason_code,
       new_values: {
+        reference_no: savedReferenceNo,
         message_id: targetMessageId,
         conversation_id: targetConversationId,
         report_scope: reportScope,
@@ -295,6 +311,7 @@ export async function POST(
     return json({
       success: true,
       report_id: createdReportId,
+      reference_no: savedReferenceNo,
       message: "Thank you. Your report has been submitted and will be reviewed by our moderation team.",
     });
   } catch (err: unknown) {

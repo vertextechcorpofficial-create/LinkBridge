@@ -57,6 +57,7 @@ function searchFilter(kind: ReportKind, q: string) {
   const text = { _icontains: q };
   const users = ["user_fname", "user_lname", "user_email"].map(field => ({ [field]: text }));
   const or: Filter[] = [
+    { reference_no: text },
     { report_details: text },
     ...users.map(filter => ({ reporter_user_id: filter })),
   ];
@@ -91,6 +92,20 @@ export async function reportRows<T extends ReportRow>(kind: ReportKind, params: 
     ]);
     return { rows, total };
   } catch (err) {
+    if (params.q && err instanceof DirectusError && /reference_no/i.test(err.message)) {
+      const nextOr = (filter._or as Filter[]).filter((entry) => !("reference_no" in entry));
+      const fallbackFilter = { ...filter, _or: nextOr };
+      const [rows, total] = await Promise.all([
+        directusItems<T>(collection, {
+          query: new URLSearchParams({
+            filter: JSON.stringify(fallbackFilter), sort: "-created_at,-report_id",
+            limit: String(params.pageSize), offset: String((params.page - 1) * params.pageSize),
+          }).toString(),
+        }),
+        countRows(collection, "report_id", fallbackFilter),
+      ]);
+      return { rows, total };
+    }
     if (!params.scope || !(err instanceof DirectusError) || !/report_scope/i.test(err.message)) throw err;
     if (params.scope === "CONVERSATION") return { rows: [], total: 0 };
     return reportRows<T>(kind, { ...params, scope: "" });

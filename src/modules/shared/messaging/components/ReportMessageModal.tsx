@@ -100,8 +100,9 @@ export default function ReportMessageModal({
         throw new Error(errMsg);
       }
 
+      const refText = data.reference_no ? ` (${data.reference_no})` : "";
       toast.success(
-        data.message || "Report submitted. Our moderation team will review this promptly.",
+        `${data.message || "Report submitted. Our moderation team will review this promptly."}${refText}`,
         {
           id: "report-success",
           duration: 4000,

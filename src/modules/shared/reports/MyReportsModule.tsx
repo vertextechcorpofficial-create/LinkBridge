@@ -77,8 +77,12 @@ export function MyReportsModule() {
           const loaded: MyReportSummary[] = Array.isArray(payload.items) ? payload.items : [];
           setItems(loaded);
           if (deepLinkId) {
+            const needle = deepLinkId.toLowerCase();
             const match = loaded.find(
-              (r) => r.id.toLowerCase() === deepLinkId.toLowerCase() || String(r.report_id) === deepLinkId,
+              (r) =>
+                r.reference_no.toLowerCase() === needle ||
+                r.id.toLowerCase() === needle ||
+                String(r.report_id) === deepLinkId,
             );
             if (match) setSelected(match);
           }
@@ -119,6 +123,7 @@ export function MyReportsModule() {
       if (statusFilter && item.status !== statusFilter) return false;
       if (!q) return true;
       return [
+        item.reference_no,
         item.id,
         item.target_title,
         TARGET_LABELS[item.target_type],
@@ -232,9 +237,10 @@ export function MyReportsModule() {
                 {/* Mobile Card List */}
                 <div className="md:hidden divide-y divide-border">
                   {filtered.map((item) => (
+                  {paginated.map((item) => (
                     <div key={item.id} className="p-4 space-y-2.5">
                       <div className="flex items-start justify-between gap-2">
-                        <span className="font-mono text-xs text-muted-foreground">#{item.id}</span>
+                        <span className="font-mono text-xs text-muted-foreground">{item.reference_no}</span>
                         <StatusBadge status={item.status} />
                       </div>
                       <p className="text-sm font-medium text-foreground line-clamp-2 wrap-anywhere">
@@ -277,8 +283,9 @@ export function MyReportsModule() {
                     </TableHeader>
                     <TableBody>
                       {filtered.map((item) => (
+                      {paginated.map((item) => (
                         <TableRow key={item.id} className="[&>td]:px-4 [&>td]:py-4">
-                          <TableCell className="font-mono text-xs text-muted-foreground">#{item.id}</TableCell>
+                          <TableCell className="font-mono text-xs text-muted-foreground whitespace-nowrap">{item.reference_no}</TableCell>
                           <TableCell className="min-w-44 max-w-64 whitespace-normal">
                             <div className="line-clamp-2 font-medium wrap-anywhere">{item.target_title}</div>
                           </TableCell>
@@ -316,7 +323,7 @@ export function MyReportsModule() {
             <>
               <DialogHeader>
                 <DialogTitle className="flex flex-wrap items-center gap-2">
-                  <span>Report #{selected.id}</span>
+                  <span className="font-mono">{selected.reference_no}</span>
                   <StatusBadge status={selected.status} />
                   {selected.review_decision && (
                     <Tag>{REVIEW_DECISION_META[selected.review_decision]}</Tag>

@@ -10,7 +10,11 @@ import { createAuditRecordStrictRepo } from "../../audit-trail/services/audit.re
 import type { ContentReportDetail, ContentReportItem, MessageReportItem, ReviewReportItem, ReportUser } from "../types/reports.types";
 import { patchContentReportRepo } from "./content-reports.repo";
 import { patchMessageReportRepo, softDeleteMessagesRepo, verifyMessageTargets } from "./message-reports.repo";
-import { CONTENT_TARGET_META, validateContentReportPatch } from "./report-catalog";
+import {
+  formatReportReference,
+  reportRefPrefixForContent,
+  validateContentReportPatch,
+} from "./report-catalog";
 import { moderateCompanyReviewRepo, patchReviewReportRepo } from "./review-reports.repo";
 import { validateMessageReportPatch, validateReviewReportPatch } from "./reports.helpers";
 import { fetchUsers, type ReportUpdate } from "./reports.repo";
@@ -200,19 +204,25 @@ export async function decideReport(item: Item, input: unknown, session: Authenti
         .map((part) => part.trim())
         .join(" ");
       summary = targetName
-        ? `Your ${scopeLabel} regarding ${targetName} (Report #${item.report_id}) has been reviewed.`
-        : `Your ${scopeLabel} (Report #${item.report_id}) has been reviewed.`;
+        ? `Your ${scopeLabel} regarding ${targetName} has been reviewed.`
+        : `Your ${scopeLabel} has been reviewed.`;
     } else if ("review_id" in item) {
       const companyName = item.company?.company_name?.trim() || "";
       summary = companyName
-        ? `Your company review report on ${companyName} (Report #${item.report_id}) has been reviewed.`
-        : `Your company review report (Report #${item.report_id}) has been reviewed.`;
+        ? `Your company review report on ${companyName} has been reviewed.`
+        : `Your company review report has been reviewed.`;
     }
 
-    const reportRef = "message_id" in item ? `M-${item.report_id}` : `R-${item.report_id}`;
+    const reportRef = "message_id" in item
+      ? formatReportReference(
+          item.reference_no,
+          item.report_scope === "CONVERSATION" ? "CNV" : "MSG",
+          item.report_id,
+        )
+      : formatReportReference(item.reference_no, "REV", item.report_id);
     await notify(warnings, {
       event_type: "report_reviewed", recipient_user_id: item.reporter_user_id, category: "System Activity",
-      title: "Your report has been reviewed",
+      title: "Report reviewed",
       message: `${summary} Thank you for helping keep LinkBridge safe.`,
       resolveActionUrl: (portal) => `/linkbridge/${portal}/reports?report=${encodeURIComponent(reportRef)}`,
     }, "The reporter notification could not be sent.");
@@ -509,11 +519,11 @@ export async function decideContentReport(
   }
 
   if (decision.status !== "UNDER_REVIEW" && item.reporter_user_id) {
-    const label =
-      item.target_type === "JOB"
-        ? "job post"
-        : CONTENT_TARGET_META[item.target_type].toLowerCase();
-    const reportRef = `C-${item.report_id}`;
+    const reportRef = formatReportReference(
+      item.reference_no,
+      reportRefPrefixForContent(item.target_type),
+      item.report_id,
+    );
     await notify(
       warnings,
       {
@@ -521,7 +531,7 @@ export async function decideContentReport(
         recipient_user_id: item.reporter_user_id,
         category: "System Activity",
         title: "Your report has been reviewed",
-        message: `Your ${label} report on "${item.target_title}" (Report #${item.report_id}) has been reviewed. Thank you for helping keep LinkBridge safe.`,
+        message: `We've finished reviewing your report on "${item.target_title}" . Thank you for helping keep LinkBridge safe.`,
         resolveActionUrl: (portal) => `/linkbridge/${portal}/reports?report=${encodeURIComponent(reportRef)}`,
       },
       "The reporter notification could not be sent.",

@@ -41,7 +41,7 @@ export function ContentReportsTab({
         columns={columns}
         showSeverity
         showSource={targetType === "JOB"}
-        searchPlaceholder={`Search ${TARGET_LABEL[targetType].toLowerCase()} reports by name, email, details or ID`}
+        searchPlaceholder={`Search ${TARGET_LABEL[targetType].toLowerCase()} reports by name, email, details or reference no.`}
       >
         {(item) => (
           <>

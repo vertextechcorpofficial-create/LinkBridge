@@ -3,10 +3,12 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
+  Check,
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
   Clock,
+  Copy,
   Flag,
   Inbox,
   Loader2,
@@ -15,6 +17,7 @@ import {
   SearchCheck,
   ShieldCheck,
 } from "lucide-react";
+import { toast } from "sonner";
 import { PortalPageHeader } from "@/components/shared/layout/PortalPageHeader";
 import { Button } from "@/components/ui/button";
 import {
@@ -73,6 +76,8 @@ export function MyReportsModule() {
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState<number>(10);
   const [selected, setSelected] = useState<MyReportSummary | null>(null);
+  const [copiedRef, setCopiedRef] = useState<string | null>(null);
+  const [expandedDetailsId, setExpandedDetailsId] = useState<string | null>(null);
   const loading = loadedTick !== reloadTick;
 
   const refresh = useCallback(() => {
@@ -114,11 +119,25 @@ export function MyReportsModule() {
 
   function closeModal() {
     setSelected(null);
+    setExpandedDetailsId(null);
     if (deepLinkId) {
       const next = new URLSearchParams(searchParams.toString());
       next.delete("report");
       const qs = next.toString();
       router.replace(qs ? `?${qs}` : window.location.pathname, { scroll: false });
+    }
+  }
+
+  async function handleCopyReference(referenceNo: string) {
+    try {
+      await navigator.clipboard.writeText(referenceNo);
+      setCopiedRef(referenceNo);
+      toast.success(`Copied ${referenceNo} to clipboard.`);
+      setTimeout(() => {
+        setCopiedRef((prev) => (prev === referenceNo ? null : prev));
+      }, 2000);
+    } catch {
+      toast.error("Could not copy reference number.");
     }
   }
 
@@ -408,71 +427,216 @@ export function MyReportsModule() {
       </div>
 
       <Dialog open={!!selected} onOpenChange={(open) => !open && closeModal()}>
-        <DialogContent className="max-h-[88dvh] overflow-y-auto sm:max-w-lg">
-          {selected && (
-            <>
-              <DialogHeader>
-                <DialogTitle className="flex flex-wrap items-center gap-2">
-                  <span className="font-mono">{selected.reference_no}</span>
-                  <StatusBadge status={selected.status} />
-                  {selected.review_decision && (
-                    <Tag>{REVIEW_DECISION_META[selected.review_decision]}</Tag>
-                  )}
-                </DialogTitle>
-                <DialogDescription>
-                  {TARGET_LABELS[selected.target_type]} · Submitted {dateLabel(selected.created_at)}
-                </DialogDescription>
-              </DialogHeader>
-              <div className="space-y-4 text-sm wrap-anywhere">
-                <div className="rounded-xl border bg-muted/30 p-3">
-                  <p className="text-xs font-semibold text-muted-foreground">Reported item</p>
-                  <p className="mt-0.5 font-medium">{selected.target_title}</p>
-                </div>
-                <div className="space-y-1">
-                  <p className="text-xs font-semibold text-muted-foreground">Reason</p>
-                  <Tag>{selected.reason_label}</Tag>
-                </div>
-                <div className="space-y-1">
-                  <p className="text-xs font-semibold text-muted-foreground">Your details</p>
-                  <p className="whitespace-pre-wrap rounded-xl border bg-muted/20 p-3 text-muted-foreground">
-                    {selected.report_details || "No additional details were provided."}
-                  </p>
-                </div>
+        <DialogContent className="grid max-h-[90dvh] w-[calc(100vw-1rem)] max-w-[calc(100vw-1rem)] grid-rows-[auto_minmax(0,1fr)] gap-0 overflow-hidden p-0 sm:max-w-3xl">
+          {selected && (() => {
+            const isResolved = selected.status === "ACTIONED" || selected.status === "DISMISSED";
+            const isUnderReview = selected.status === "UNDER_REVIEW";
+            const detailsText = selected.report_details?.trim() || "";
+            const isLongDetails = detailsText.length > 260;
+            const isExpanded = expandedDetailsId === selected.id;
+            const isCopied = copiedRef === selected.reference_no;
 
-                {(selected.admin_response || selected.review_decision) && (
-                  <div className="space-y-2 rounded-xl border border-primary/20 bg-primary/5 p-3.5">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <p className="inline-flex items-center gap-1.5 text-xs font-semibold text-primary">
-                        <ShieldCheck className="size-4" /> Trust &amp; Safety Response
-                      </p>
-                      {selected.review_decision && (
-                        <Tag>{REVIEW_DECISION_META[selected.review_decision]}</Tag>
+            const steps = [
+              {
+                label: "Submitted",
+                done: true,
+                active: selected.status === "PENDING",
+                detail: dateLabel(selected.created_at),
+              },
+              {
+                label: "Under review",
+                done: isResolved,
+                active: isUnderReview,
+                detail: isUnderReview
+                  ? "In progress with Trust & Safety"
+                  : isResolved
+                    ? "Reviewed by Trust & Safety"
+                    : "Waiting for reviewer",
+              },
+              {
+                label: "Resolved",
+                done: isResolved,
+                active: false,
+                detail: isResolved
+                  ? selected.reviewed_at
+                    ? dateLabel(selected.reviewed_at)
+                    : "Review completed"
+                  : "Pending outcome",
+              },
+            ];
+
+            return (
+              <>
+                <DialogHeader className="min-w-0 border-b px-4 py-4 pr-12 text-left sm:px-6 sm:pr-12">
+                  <DialogTitle className="flex flex-wrap items-center gap-2">
+                    <span className="font-mono text-base sm:text-lg">{selected.reference_no}</span>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon-sm"
+                      className="size-7 text-muted-foreground hover:text-foreground"
+                      title="Copy reference number"
+                      aria-label={`Copy reference number ${selected.reference_no}`}
+                      onClick={() => void handleCopyReference(selected.reference_no)}
+                    >
+                      {isCopied ? (
+                        <Check className="size-3.5 text-emerald-600" />
+                      ) : (
+                        <Copy className="size-3.5" />
                       )}
-                    </div>
-                    {selected.admin_response && (
-                      <p className="whitespace-pre-wrap text-sm leading-relaxed text-foreground">
-                        {selected.admin_response}
-                      </p>
-                    )}
-                  </div>
-                )}
+                    </Button>
+                    <StatusBadge status={selected.status} />
+                  </DialogTitle>
+                  <DialogDescription>
+                    {TARGET_LABELS[selected.target_type]} · Submitted {dateLabel(selected.created_at)}
+                  </DialogDescription>
+                </DialogHeader>
 
-                <div className="space-y-2 border-t pt-3 text-xs text-muted-foreground">
-                  <p className="font-semibold text-foreground">Status timeline</p>
-                  <p>• Submitted on {dateLabel(selected.created_at)}</p>
-                  {selected.status === "UNDER_REVIEW" && (
-                    <p>• Currently under review by LinkBridge Trust &amp; Safety.</p>
-                  )}
-                  {(selected.status === "ACTIONED" || selected.status === "DISMISSED") && (
-                    <p>
-                      • Review completed
-                      {selected.reviewed_at ? ` on ${dateLabel(selected.reviewed_at)}` : ""}.
+                <div className="grid min-h-0 overflow-y-auto md:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] md:overflow-hidden">
+                  {/* Left Column: Your Submission */}
+                  <div className="order-2 min-w-0 space-y-4 p-4 text-sm wrap-anywhere sm:p-6 md:order-1 md:overflow-y-auto">
+                    <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                      Your submission
                     </p>
-                  )}
+
+                    <div className="space-y-3 rounded-xl border bg-muted/20 p-3.5">
+                      <div>
+                        <p className="text-[11px] font-medium text-muted-foreground">Reported item</p>
+                        <p className="mt-0.5 font-semibold text-foreground">{selected.target_title}</p>
+                      </div>
+                      <div className="border-t pt-2.5">
+                        <p className="mb-1 text-[11px] font-medium text-muted-foreground">Reason</p>
+                        <Tag>{selected.reason_label}</Tag>
+                      </div>
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <div className="flex items-center justify-between gap-2">
+                        <p className="text-xs font-semibold text-muted-foreground">Your details</p>
+                        {isLongDetails && (
+                          <button
+                            type="button"
+                            className="text-xs font-medium text-primary hover:underline md:hidden"
+                            onClick={() =>
+                              setExpandedDetailsId(isExpanded ? null : selected.id)
+                            }
+                          >
+                            {isExpanded ? "Show less" : "Show more"}
+                          </button>
+                        )}
+                      </div>
+                      <div
+                        className={cn(
+                          "rounded-xl border bg-background p-3.5 text-sm leading-relaxed text-muted-foreground whitespace-pre-wrap wrap-anywhere",
+                          "md:max-h-64 md:overflow-y-auto",
+                          isLongDetails && !isExpanded && "max-md:line-clamp-4",
+                        )}
+                      >
+                        {detailsText || "No additional details were provided."}
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Right Column: Review & Status */}
+                  <div className="order-1 min-w-0 space-y-5 border-b bg-muted/25 p-4 text-sm wrap-anywhere sm:p-6 md:order-2 md:overflow-y-auto md:border-b-0 md:border-l">
+                    <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                      Review &amp; status
+                    </p>
+
+                    {selected.admin_response || selected.review_decision ? (
+                      <div className="space-y-2.5 rounded-xl border border-primary/20 bg-primary/5 p-4">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <p className="inline-flex items-center gap-1.5 text-xs font-semibold text-primary">
+                            <ShieldCheck className="size-4 shrink-0" /> Trust &amp; Safety Response
+                          </p>
+                          {selected.review_decision && (
+                            <Tag>{REVIEW_DECISION_META[selected.review_decision]}</Tag>
+                          )}
+                        </div>
+                        {selected.admin_response && (
+                          <p className="whitespace-pre-wrap text-sm leading-relaxed text-foreground">
+                            {selected.admin_response}
+                          </p>
+                        )}
+                      </div>
+                    ) : (
+                      <div className="space-y-1.5 rounded-xl border bg-background p-4">
+                        <p className="inline-flex items-center gap-1.5 text-xs font-semibold text-foreground">
+                          {isUnderReview ? (
+                            <>
+                              <SearchCheck className="size-4 text-sky-600 dark:text-sky-400" />
+                              Review in progress
+                            </>
+                          ) : (
+                            <>
+                              <Clock className="size-4 text-amber-600 dark:text-amber-400" />
+                              Waiting for review
+                            </>
+                          )}
+                        </p>
+                        <p className="text-xs leading-relaxed text-muted-foreground">
+                          {isUnderReview
+                            ? "LinkBridge Trust & Safety is currently reviewing your report. We will notify you as soon as a decision is made."
+                            : "Your report is in the Trust & Safety queue. You will receive a notification once our team finishes reviewing it."}
+                        </p>
+                      </div>
+                    )}
+
+                    <div className="space-y-3">
+                      <p className="text-xs font-semibold text-foreground">Status timeline</p>
+                      <ol className="space-y-3">
+                        {steps.map((step, index) => (
+                          <li key={step.label} className="relative flex items-start gap-3">
+                            {index < steps.length - 1 && (
+                              <span
+                                aria-hidden="true"
+                                className={cn(
+                                  "absolute top-5 left-[9px] h-[calc(100%+0.25rem)] w-px",
+                                  step.done ? "bg-primary/40" : "bg-border",
+                                )}
+                              />
+                            )}
+                            <span
+                              className={cn(
+                                "relative z-10 mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full border",
+                                step.done
+                                  ? "border-primary bg-primary text-primary-foreground"
+                                  : step.active
+                                    ? "border-sky-500 bg-sky-500/15 text-sky-600 dark:text-sky-300"
+                                    : "border-border bg-background text-muted-foreground",
+                              )}
+                            >
+                              {step.done ? (
+                                <Check className="size-3" />
+                              ) : (
+                                <span
+                                  className={cn(
+                                    "size-1.5 rounded-full",
+                                    step.active ? "bg-sky-500" : "bg-muted-foreground/40",
+                                  )}
+                                />
+                              )}
+                            </span>
+                            <div className="min-w-0 flex-1">
+                              <p
+                                className={cn(
+                                  "text-xs font-semibold",
+                                  step.done || step.active ? "text-foreground" : "text-muted-foreground",
+                                )}
+                              >
+                                {step.label}
+                              </p>
+                              <p className="text-[11px] text-muted-foreground">{step.detail}</p>
+                            </div>
+                          </li>
+                        ))}
+                      </ol>
+                    </div>
+                  </div>
                 </div>
-              </div>
-            </>
-          )}
+              </>
+            );
+          })()}
         </DialogContent>
       </Dialog>
     </div>

@@ -31,7 +31,7 @@ export default async function CompaniesPage() {
   const shouldLoadTrusted = trustedEmployersSection?.is_visible !== false;
 
   const [browseResult, industries, sizes, trustedCompanies] = await Promise.all([
-    getBrowseCompanies({}, { page: 1, limit: 10 }),
+    getBrowseCompanies({ sort: "most_jobs" }, { page: 1, limit: 10 }),
     getIndustries(),
     getCompanySizes(),
     shouldLoadTrusted

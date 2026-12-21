@@ -63,6 +63,7 @@ export default function TalentSearchModule({ initialQuery = "" }: { initialQuery
     filters,
     jobIdForMatch,
     setJobIdForMatch,
+    setCompanyLocation,
     updateFilter,
     clearFilters,
     search,
@@ -225,7 +226,7 @@ export default function TalentSearchModule({ initialQuery = "" }: { initialQuery
   );
 
   return (
-    <CompanyVerificationGuard moduleName="Talent Search">
+    <CompanyVerificationGuard moduleName="Talent Search" onCompanyLocation={setCompanyLocation}>
       <motion.div
         initial={{ opacity: 0, y: 8 }}
         animate={{ opacity: 1, y: 0 }}
@@ -290,8 +291,8 @@ export default function TalentSearchModule({ initialQuery = "" }: { initialQuery
               className="flex gap-4 md:gap-6"
             >
               {/* Sidebar filters — desktop */}
-              <div className="hidden lg:flex flex-col w-64 shrink-0">
-                <div className="sticky top-4 bg-card/80 backdrop-blur-sm rounded-2xl border border-border p-4 shadow-sm">
+              <div className="hidden lg:flex flex-col w-72 shrink-0">
+                <div className="bg-card/80 backdrop-blur-sm rounded-2xl border border-border p-4 shadow-sm">
                   <TalentFiltersPanel
                     filters={filters}
                     onFilterChange={updateFilter}

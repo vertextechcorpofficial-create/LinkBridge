@@ -32,12 +32,15 @@ import type {
 } from "./talent-search.record";
 import type { ResolvedTaxonomyContext } from "./talent-search.taxonomy";
 import type {
+  DistanceFilter,
   ExperienceLevel,
   InferredSearchHints,
   TalentSort,
   WorkSetup,
 } from "../types";
 import type { GeminiQueryIntent } from "@/lib/gemini/queryUnderstanding";
+import { cityDistanceKm } from "./talent-search.distance";
+import { resolveCity } from "../utils/distance";
 
 /**
  * What one search has to admit to the recruiter as it runs: an optional section
@@ -297,6 +300,7 @@ export function filterTalentResults(
   talents: TalentResult[],
   filters: {
     locations?: string[];
+    distance?: DistanceFilter;
     schools?: string[];
     workSetups?: string[];
     experienceLevels?: string[];
@@ -330,6 +334,16 @@ export function filterTalentResults(
     res = res.filter((t) => {
       const setups = (t.work_setup ?? "").toLowerCase().split(",").map((s) => s.trim()).filter(Boolean);
       return setups.some((s) => wanted.includes(s));
+    });
+  }
+
+  const { distance } = filters;
+  if (distance && distance.range !== "any") {
+    const { range, referenceLocation } = distance;
+    res = res.filter((t) => {
+      if (range === "same-city") return resolveCity(t.location) === referenceLocation;
+      const km = cityDistanceKm(referenceLocation, t.location);
+      return km !== null && km <= range;
     });
   }
 

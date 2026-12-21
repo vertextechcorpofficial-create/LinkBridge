@@ -9,6 +9,7 @@ import { Card, CardContent } from "@/components/ui/card";
 interface CompanyVerificationGuardProps {
   moduleName: string;
   children: React.ReactNode;
+  onCompanyLocation?: (location: string) => void;
 }
 
 const STORAGE_KEY = "vos_client_company_verification";
@@ -16,6 +17,7 @@ const STORAGE_KEY = "vos_client_company_verification";
 export default function CompanyVerificationGuard({
   moduleName,
   children,
+  onCompanyLocation,
 }: CompanyVerificationGuardProps) {
   const router = useRouter();
 
@@ -39,6 +41,11 @@ export default function CompanyVerificationGuard({
           : "DRAFT";
         const status = hasVerifiedAt ? "VERIFIED" : rawStatus;
         setVerificationStatus(status);
+        if (status === "VERIFIED" && onCompanyLocation) {
+          const city = json.company?.company_city?.trim();
+          const province = json.company?.company_province?.trim();
+          onCompanyLocation(city ? [city, province].filter(Boolean).join(", ") : "");
+        }
         try {
           sessionStorage.setItem(STORAGE_KEY, status);
         } catch {
@@ -99,7 +106,7 @@ export default function CompanyVerificationGuard({
       setErrorMessage("Unable to connect to the verification service. Please check your network connection.");
       setLoading(false);
     }
-  }, []);
+  }, [onCompanyLocation]);
 
   useEffect(() => {
     queueMicrotask(() => {

@@ -225,11 +225,23 @@ export interface InferredSearchHints {
 /** The route clamps `limit` at 50, so nothing larger may be offered. */
 export const PAGE_SIZE_OPTIONS = [20, 30, 50];
 
+export interface DistanceFilter {
+  referenceLocation: string;
+  /** Numeric limits are in kilometres. */
+  range: "any" | "same-city" | number;
+}
+
+export const DEFAULT_DISTANCE: DistanceFilter = {
+  referenceLocation: "",
+  range: "any",
+};
+
 /** Search filters */
 export interface TalentFilters {
   keyword: string;
   skills: string[];
   locations: string[];
+  distance: DistanceFilter;
   experience_level?: ExperienceLevel | "";
   experience_levels: ExperienceLevel[];
   schools: SchoolFilter[];
@@ -260,6 +272,7 @@ export const EMPTY_FILTERS: TalentFilters = {
   keyword: "",
   skills: [],
   locations: [],
+  distance: DEFAULT_DISTANCE,
   experience_level: "",
   experience_levels: [],
   schools: [],

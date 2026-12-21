@@ -45,10 +45,12 @@ export const metadata: Metadata = {
     description: "Connect verified employees, hiring companies, and academic institutions.",
     icons: {
         icon: [
-            { url: "/Link-Bridge-icon.png?v=3", type: "image/png" },
+            { url: "/favicon.ico", sizes: "any" },
+            { url: "/favicon-96x96.png", type: "image/png", sizes: "96x96" },
         ],
-        shortcut: "/Link-Bridge-icon.png?v=3",
-        apple: "/Link-Bridge-icon.png?v=3",
+        apple: [
+            { url: "/apple-touch-icon.png", type: "image/png", sizes: "180x180" },
+        ],
     },
 }
 

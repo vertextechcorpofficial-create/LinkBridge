@@ -19,6 +19,7 @@ import {
   ArrowRight,
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
+import { toast } from "sonner";
 import { PublicCompanyProfile, TrustedCompany, type BrowseCompanySort } from "./types";
 import { TrustedEmployersMarquee } from "./components/TrustedEmployersMarquee";
 import { CompanyBrowseCard } from "./components/CompanyBrowseCard";
@@ -190,10 +191,13 @@ export default function CompaniesBrowseModule({
             setCompanies(json.companies || []);
             setTotal(json.total || 0);
           }
+        } else if (!controller.signal.aborted) {
+          toast.error("Failed to load companies. Please try again.");
         }
       } catch (e) {
         if ((e as Error)?.name !== "AbortError") {
           console.error("Failed to fetch companies:", e);
+          toast.error("Failed to load companies. Please try again.");
         }
       } finally {
         if (!controller.signal.aborted) {

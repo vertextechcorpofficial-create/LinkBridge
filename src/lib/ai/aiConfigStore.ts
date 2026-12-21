@@ -201,6 +201,13 @@ const DEFAULT_WORKLOAD_ROUTING: Record<string, WorkloadRoutingRule> = {
     enableFailover: true,
     notes: "High-volume candidate reranking",
   },
+  CAREER_READINESS_AI: {
+    feature: "CAREER_READINESS_AI",
+    primaryModelId: "gemini-3.5-flash-lite",
+    fallbackModelId: "gemini-3.1-flash-lite",
+    enableFailover: true,
+    notes: "Career readiness gap explanations, study plans, and screening practice",
+  },
 };
 
 function defaultConfig(): AiSystemConfig {

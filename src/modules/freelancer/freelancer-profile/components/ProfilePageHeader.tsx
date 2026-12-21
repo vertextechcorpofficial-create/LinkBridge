@@ -6,6 +6,7 @@ import { Loader2, User } from "lucide-react";
 import { toast } from "sonner";
 import { useFreelancerProfileContext } from "../providers/FreelancerProfileProvider";
 import { useUnsavedChangesGuard } from "../hooks/useUnsavedChangesGuard";
+import { CareerReadinessModalTrigger } from "@/modules/freelancer/career-readiness/components/CareerReadinessModalTrigger";
 
 export function ProfilePageHeader() {
     const { saveAllChanges, isSaving, hasPendingChanges } = useFreelancerProfileContext();
@@ -36,21 +37,24 @@ export function ProfilePageHeader() {
                             </p>
                         </div>
                     </div>
-                    {hasPendingChanges && (
-                        <div className="flex items-center gap-3 max-md:flex-wrap">
-                            <span className="text-sm font-medium text-amber-300 bg-amber-500/20 px-3 py-1 rounded-full border border-amber-500/30">
-                                Unsaved changes
-                            </span>
-                            <Button 
-                                onClick={handleSave} 
-                                disabled={isSaving}
-                                className="bg-primary hover:bg-primary/90 text-primary-foreground font-semibold px-4 py-2 rounded-xl h-10 max-md:min-h-11"
-                            >
-                                {isSaving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                                {isSaving ? "Saving..." : "Save Changes"}
-                            </Button>
-                        </div>
-                    )}
+                    <div className="flex flex-wrap items-center gap-3">
+                        <CareerReadinessModalTrigger />
+                        {hasPendingChanges && (
+                            <div className="flex items-center gap-3 max-md:flex-wrap">
+                                <span className="text-sm font-medium text-amber-300 bg-amber-500/20 px-3 py-1 rounded-full border border-amber-500/30">
+                                    Unsaved changes
+                                </span>
+                                <Button 
+                                    onClick={handleSave} 
+                                    disabled={isSaving}
+                                    className="bg-primary hover:bg-primary/90 text-primary-foreground font-semibold px-4 py-2 rounded-xl h-10 max-md:min-h-11"
+                                >
+                                    {isSaving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                                    {isSaving ? "Saving..." : "Save Changes"}
+                                </Button>
+                            </div>
+                        )}
+                    </div>
                 </div>
             </div>
         </div>

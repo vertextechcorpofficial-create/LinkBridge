@@ -86,7 +86,7 @@ const WORKLOAD_CATEGORIES: WorkloadCategory[] = [
     id: "intelligence",
     title: "Matching & Scoring Intelligence",
     description: "Complex candidate evaluation, match summaries, and applicant ranking.",
-    features: ["MATCH_EXPLAINER", "CAMPUS_MATCH_EXPLAINER", "BEST_MATCH", "AI_RERANKER"],
+    features: ["MATCH_EXPLAINER", "CAMPUS_MATCH_EXPLAINER", "BEST_MATCH", "AI_RERANKER", "CAREER_READINESS_AI"],
   },
 ];
 

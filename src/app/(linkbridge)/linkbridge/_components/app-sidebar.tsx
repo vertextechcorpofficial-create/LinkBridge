@@ -24,7 +24,7 @@ import {
 } from "@/components/ui/sidebar";
 import { usePathname, useSearchParams } from "next/navigation";
 import { DashboardSidebar, type SidebarConfig } from "@/components/shared/layout/DashboardSidebar";
-import { LayoutDashboard, Briefcase, FileText, User, CalendarDays, GraduationCap, ClipboardCheck, LogOut, ShieldCheck, Building2, Building, Share2, ShieldAlert, Search, Cpu, Target, TrendingUp, GitFork, Layers, Palette } from "lucide-react";
+import { LayoutDashboard, Briefcase, FileText, User, CalendarDays, GraduationCap, ClipboardCheck, LogOut, ShieldCheck, Building2, Building, Share2, ShieldAlert, Search, Cpu, Target, TrendingUp, GitFork, Layers, Palette, Sparkles } from "lucide-react";
 import { useUserProfile } from "@/components/shared/providers/UserProfileProvider";
 
 // Module scope keeps `config.navItems` reference-stable; defined inside the
@@ -37,8 +37,10 @@ const FREELANCER_SIDEBAR_CONFIG: SidebarConfig = {
     navItems: [
         { label: "Dashboard", href: "/linkbridge/freelancer/dashboard", icon: LayoutDashboard, group: "Overview" },
         { label: "My Profile", href: "/linkbridge/freelancer/profile", icon: User },
+        { label: "Career Readiness", href: "/linkbridge/freelancer/career-readiness", icon: Sparkles },
         { label: "Find Work", href: "/linkbridge/freelancer/jobs", icon: Briefcase, group: "Work" },
         { label: "My Applications", href: "/linkbridge/freelancer/applications", icon: FileText },
+        { label: "Career Fairs", href: "/linkbridge/freelancer/career-fairs", icon: CalendarDays },
         { label: "Messages", href: "/linkbridge/freelancer/messaging", icon: MessageSquare, group: "Inbox" },
         { label: "Referrals", href: "/linkbridge/freelancer/referrals", icon: Share2 },
         { label: "Notifications", href: "/linkbridge/freelancer/notifications", icon: Bell },
@@ -92,6 +94,7 @@ const SCHOOL_DASHBOARD_SIDEBAR_CONFIG: SidebarConfig = {
         { label: "Student Roster", href: "/linkbridge/school-admin/students", icon: Users },
         { label: "Requests", href: "/linkbridge/school-admin/requests", icon: ClipboardCheck },
         { label: "Job Referrals", href: "/linkbridge/school-admin/job-referrals", icon: Briefcase, group: "Careers" },
+        { label: "Career Fairs", href: "/linkbridge/school-admin/career-fairs", icon: CalendarDays },
         { label: "Success Metrics", href: "/linkbridge/school-admin/success-metrics", icon: TrendingUp },
         { label: "My Reports", href: "/linkbridge/school-admin/reports", icon: Flag, group: "Account" },
         { label: "Configuration", href: "/linkbridge/school-admin/settings", icon: Settings2 },
@@ -108,6 +111,7 @@ const ADMIN_SIDEBAR_CONFIG: SidebarConfig = {
     navItems: [
         { label: "Dashboard", href: "/linkbridge/admin", icon: LayoutDashboard, group: "Overview" },
         { label: "Request Management", href: "/linkbridge/admin/requests", icon: ClipboardCheck, group: "Management" },
+        { label: "Career Fairs", href: "/linkbridge/admin/career-fairs", icon: CalendarDays },
         { label: "Contact Messages", href: "/linkbridge/admin/contact-messages", icon: MessageSquare },
         { label: "Trust & Safety", href: "/linkbridge/admin/reports", icon: Flag },
         { label: "User Management", href: "/linkbridge/admin/users", icon: Users },

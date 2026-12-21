@@ -478,9 +478,24 @@ export default function CompaniesBrowseModule({
               {/* Plain-text result count & Sort control */}
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <p className="text-sm text-muted-foreground">
-                  Showing <strong className="font-semibold text-foreground">{companies.length}</strong> of{" "}
-                  <strong className="font-semibold text-foreground">{total}</strong>{" "}
-                  {total === 1 ? "company" : "companies"}
+                  {total === 0 || companies.length === 0 ? (
+                    "Showing 0 companies"
+                  ) : totalPages > 1 ? (
+                    <>
+                      Showing{" "}
+                      <strong className="font-semibold text-foreground">
+                        {(page - 1) * limit + 1}–{Math.min((page - 1) * limit + companies.length, total)}
+                      </strong>{" "}
+                      of <strong className="font-semibold text-foreground">{total}</strong>{" "}
+                      {total === 1 ? "company" : "companies"}
+                    </>
+                  ) : (
+                    <>
+                      Showing <strong className="font-semibold text-foreground">{companies.length}</strong> of{" "}
+                      <strong className="font-semibold text-foreground">{total}</strong>{" "}
+                      {total === 1 ? "company" : "companies"}
+                    </>
+                  )}
                 </p>
                 <div className="flex items-center gap-2">
                   <span className="text-xs font-medium text-muted-foreground whitespace-nowrap">

@@ -238,7 +238,9 @@ export default function CompaniesBrowseModule({
 
   // Single source of truth for the filter panel: rendered inline at >=1024px and inside the mobile sheet below lg.
   const renderFilterPanel = (scope: "desktop" | "mobile") => {
-    const switchId = `${activeJobsSwitchBaseId}-${scope}`;
+    const searchId = `${activeJobsSwitchBaseId}-${scope}-search`;
+    const locationId = `${activeJobsSwitchBaseId}-${scope}-location`;
+    const switchId = `${activeJobsSwitchBaseId}-${scope}-active-jobs`;
     return (
       <>
         <div className="flex items-center justify-between pb-4 border-b border-border mb-6">
@@ -260,12 +262,16 @@ export default function CompaniesBrowseModule({
         <form onSubmit={handleSearchSubmit} className="space-y-6">
           {/* Search text */}
           <div>
-            <label className="text-xs font-bold text-foreground uppercase tracking-wider block mb-2">
+            <label
+              htmlFor={searchId}
+              className="text-xs font-bold text-foreground uppercase tracking-wider block mb-2 cursor-pointer"
+            >
               Company Name
             </label>
             <div className="relative">
               <Search className="w-4 h-4 text-muted-foreground absolute left-3 top-1/2 -translate-y-1/2" />
               <Input
+                id={searchId}
                 type="text"
                 placeholder="Search name..."
                 value={search}
@@ -278,12 +284,16 @@ export default function CompaniesBrowseModule({
 
           {/* Location filter */}
           <div>
-            <label className="text-xs font-bold text-foreground uppercase tracking-wider block mb-2">
+            <label
+              htmlFor={locationId}
+              className="text-xs font-bold text-foreground uppercase tracking-wider block mb-2 cursor-pointer"
+            >
               City Location
             </label>
             <div className="relative">
               <MapPin className="w-4 h-4 text-muted-foreground absolute left-3 top-1/2 -translate-y-1/2" />
               <Input
+                id={locationId}
                 type="text"
                 placeholder="e.g. Malolos..."
                 value={location}

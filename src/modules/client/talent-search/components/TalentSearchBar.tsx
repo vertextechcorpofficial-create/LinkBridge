@@ -31,7 +31,6 @@ interface TalentSearchBarProps {
   onSelectRecent?: (item: RecentSearch) => void;
   onSelectSuggestion?: (value: string) => void;
   onRemoveRecent?: (query: string) => void;
-  onClearRecent?: () => void;
 }
 
 function HighlightedMatch({ text, query }: { text: string; query: string }) {
@@ -61,7 +60,6 @@ export default function TalentSearchBar({
   onSelectRecent,
   onSelectSuggestion,
   onRemoveRecent,
-  onClearRecent,
 }: TalentSearchBarProps) {
   const [keywordFocused, setKeywordFocused] = useState(false);
   const [dropdownOpen, setDropdownOpen] = useState(false);
@@ -260,22 +258,6 @@ export default function TalentSearchBar({
                   {/* Recent searches section */}
                   {visibleRecent.length > 0 && (
                     <div>
-                      {!isTyping && onClearRecent && (
-                        <div className="flex items-center justify-end px-3 pt-2 pb-1">
-                          <button
-                            type="button"
-                            onClick={() => {
-                              onClearRecent();
-                              setDropdownOpen(false);
-                              setActiveIndex(-1);
-                            }}
-                            title="Clear recent search history"
-                            className="text-xs font-medium text-muted-foreground transition-colors hover:text-destructive cursor-pointer"
-                          >
-                            Clear all
-                          </button>
-                        </div>
-                      )}
                       <div className="p-1">
                         {visibleRecent.map((item, idx) => {
                           const isActive = clampedActiveIndex === idx;

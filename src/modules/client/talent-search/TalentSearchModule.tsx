@@ -199,7 +199,6 @@ export default function TalentSearchModule({ initialQuery = "" }: { initialQuery
     recordSearch,
     touchRecent,
     removeRecent,
-    clearRecent,
   } = useRecentSearches();
 
   const handleSearch = useCallback(() => {
@@ -318,7 +317,6 @@ export default function TalentSearchModule({ initialQuery = "" }: { initialQuery
                     onSelectRecent={handleSelectRecent}
                     onSelectSuggestion={handleSelectSuggestion}
                     onRemoveRecent={removeRecent}
-                    onClearRecent={clearRecent}
                   />
 
                   {/* Mobile filters panel */}

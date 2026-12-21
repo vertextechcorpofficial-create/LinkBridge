@@ -16,9 +16,13 @@ import {
 import {
   parseAndValidateInsightsJson,
   parseAndValidatePracticeEvaluationJson,
+  redactResumePii,
   sanitizeForPrompt,
 } from "../services/career-readiness-ai-parsers";
-import { extractTextFromDocxBuffer } from "../services/resume-text-extractor";
+import {
+  extractTextFromDocxBuffer,
+  extractTextFromResumeBuffer,
+} from "../services/resume-text-extractor";
 import type { FreelancerReadinessProfile } from "../services/freelancer-readiness-loader";
 import type { InsightsResponse, PrimaryResumeSummary } from "../types/career-readiness.types";
 
@@ -255,4 +259,76 @@ test("DOCX XML extractor reads plain text from zipped word/document.xml", () => 
 
   assert.ok(text.includes("Jane Doe"));
   assert.ok(text.includes("Skills: TypeScript & PostgreSQL"));
+});
+
+function buildMinimalPdfBuffer(lineText: string): Buffer {
+  const escaped = lineText.replace(/\\/g, "\\\\").replace(/\(/g, "\\(").replace(/\)/g, "\\)");
+  const stream = `BT\n/F1 12 Tf\n72 720 Td\n(${escaped}) Tj\nET\n`;
+  const objects = [
+    "1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n",
+    "2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n",
+    "3 0 obj\n<< /Type /Page /Parent 2 0 R /Resources << /Font << /F1 4 0 R >> >> /MediaBox [0 0 612 792] /Contents 5 0 R >>\nendobj\n",
+    "4 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>\nendobj\n",
+    `5 0 obj\n<< /Length ${Buffer.byteLength(stream, "utf8")} >>\nstream\n${stream}endstream\nendobj\n`,
+  ];
+
+  let pdf = "%PDF-1.4\n";
+  const offsets: number[] = [0];
+  for (const obj of objects) {
+    offsets.push(Buffer.byteLength(pdf, "utf8"));
+    pdf += obj;
+  }
+
+  const xrefOffset = Buffer.byteLength(pdf, "utf8");
+  pdf += `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n`;
+  for (let i = 1; i <= objects.length; i++) {
+    pdf += `${String(offsets[i]).padStart(10, "0")} 00000 n \n`;
+  }
+  pdf += `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${xrefOffset}\n%%EOF\n`;
+  return Buffer.from(pdf, "utf8");
+}
+
+test("PDF extractor reads text via pdfjs-dist main-thread worker without workerSrc errors", async () => {
+  const pdfBuffer = buildMinimalPdfBuffer(
+    "Senior TypeScript React Engineer with PostgreSQL experience"
+  );
+  const result = await extractTextFromResumeBuffer(pdfBuffer, "application/pdf", "sample.pdf");
+
+  assert.equal(result.status, "OK");
+  assert.ok(result.text.includes("TypeScript"));
+  assert.ok(result.text.includes("PostgreSQL"));
+});
+
+test("DOCX extractor safely skips corrupt deflated ZIP entries without throwing", () => {
+  const validBuf = buildMinimalZip([
+    {
+      name: "word/document.xml",
+      content: `<w:document><w:body><w:p><w:r><w:t>Hello</w:t></w:r></w:p></w:body></w:document>`,
+    },
+  ]);
+  // Corrupt the deflated stream payload bytes while keeping ZIP headers intact
+  const corrupted = Buffer.from(validBuf);
+  const localNameLen = corrupted.readUInt16LE(26);
+  const localExtraLen = corrupted.readUInt16LE(28);
+  const payloadOffset = 30 + localNameLen + localExtraLen;
+  corrupted[payloadOffset] = 0xff;
+  corrupted[payloadOffset + 1] = 0xff;
+
+  const text = extractTextFromDocxBuffer(corrupted);
+  assert.equal(text, "");
+});
+
+test("redactResumePii masks emails and phone numbers while preserving skills, versions, and years", () => {
+  const input =
+    "Jane Doe | jane.doe@example.com | +63 917 123 4567 | 0917-555-1234 | Python 3.11 | React 19 | 2022-2026";
+  const redacted = redactResumePii(input);
+
+  assert.equal(redacted.includes("jane.doe@example.com"), false);
+  assert.equal(redacted.includes("+63 917 123 4567"), false);
+  assert.equal(redacted.includes("0917-555-1234"), false);
+  assert.ok(redacted.includes("[REDACTED_EMAIL]"));
+  assert.ok(redacted.includes("[REDACTED_PHONE]"));
+  assert.ok(redacted.includes("Python 3.11"));
+  assert.ok(redacted.includes("React 19"));
+  assert.ok(redacted.includes("2022-2026"));
 });

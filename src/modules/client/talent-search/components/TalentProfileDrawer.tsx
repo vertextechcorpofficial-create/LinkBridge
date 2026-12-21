@@ -18,7 +18,17 @@ import {
   MapPin, Briefcase, GraduationCap, Award, Link2, FileText,
   Send, BookmarkPlus, BookmarkCheck, AlertCircle, Download, ExternalLink,
   Sparkles, Loader2, Check, Mail, Banknote, Building2, ChevronRight, ChevronDown, ChevronUp, Laptop,
+  UserPlus, UserCheck,
 } from "lucide-react";
+import { useFreelancerFollow } from "../hooks/useFreelancerFollow";
+import { useAuthSession } from "@/hooks/useAuthSession";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
 import { TalentProfile, MatchBreakdown, } from "../types";
 import { formatExperienceYears, formatDateRange, getInitials, getPlatformIcon, getImageUrl } from "../utils/talentUtils";
@@ -280,6 +290,9 @@ export default function TalentProfileDrawer({
   onInvite,
   saving,
 }: TalentProfileDrawerProps) {
+  const session = useAuthSession();
+  const follow = useFreelancerFollow();
+  const [confirmUnfollowOpen, setConfirmUnfollowOpen] = useState(false);
   // Tab selection is remembered per candidate, so opening someone new always starts on Overview
   const [tabState, setTabState] = useState<{ userId: number | null; tab: string }>({
     userId: null,
@@ -1241,6 +1254,45 @@ export default function TalentProfileDrawer({
               {...drawerFootMotion}
               className="flex shrink-0 items-center gap-2 sm:gap-3 border-t border-border bg-background/95 px-4 sm:px-6 py-3 backdrop-blur-sm"
             >
+              {Number(session.userId) !== Number(profile.user_id) && (
+                <Button
+                  id={`drawer-follow-${profile.user_id}`}
+                  variant="outline"
+                  size="sm"
+                  onClick={() => {
+                    if (follow.isFollowing(profile.user_id)) {
+                      setConfirmUnfollowOpen(true);
+                    } else {
+                      void follow.toggleFollow(profile.user_id);
+                    }
+                  }}
+                  disabled={follow.updatingId === profile.user_id}
+                  title={
+                    follow.isMutual(profile.user_id)
+                      ? "Mutual connection — both of you follow each other"
+                      : follow.isFollowing(profile.user_id)
+                      ? "Click to unfollow talent"
+                      : "Follow this talent"
+                  }
+                  className={cn(
+                    "h-9 flex-1 gap-1.5 rounded-xl text-sm max-md:min-h-10 max-md:text-xs",
+                    follow.isFollowing(profile.user_id) && "border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400"
+                  )}
+                >
+                  {follow.updatingId === profile.user_id ? (
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  ) : follow.isFollowing(profile.user_id) ? (
+                    <UserCheck className="h-4 w-4" />
+                  ) : (
+                    <UserPlus className="h-4 w-4" />
+                  )}
+                  {follow.isFollowing(profile.user_id)
+                    ? follow.isMutual(profile.user_id)
+                      ? "Mutual"
+                      : "Following"
+                    : "Follow"}
+                </Button>
+              )}
               <Button
                 id={`drawer-save-${profile.user_id}`}
                 variant="outline"
@@ -1282,6 +1334,40 @@ export default function TalentProfileDrawer({
           </>
         )}
       </SheetContent>
+      {profile && (
+        <Dialog open={confirmUnfollowOpen} onOpenChange={setConfirmUnfollowOpen}>
+          <DialogContent className="max-w-sm rounded-2xl">
+            <DialogHeader>
+              <DialogTitle>Unfollow {profile.name || "this talent"}?</DialogTitle>
+              <DialogDescription>
+                Are you sure you want to stop following this freelancer?
+              </DialogDescription>
+            </DialogHeader>
+            <div className="flex justify-end gap-2 pt-2">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setConfirmUnfollowOpen(false)}
+                className="rounded-xl"
+              >
+                Cancel
+              </Button>
+              <Button
+                variant="destructive"
+                size="sm"
+                disabled={follow.updatingId === profile.user_id}
+                onClick={() => {
+                  setConfirmUnfollowOpen(false);
+                  void follow.toggleFollow(profile.user_id);
+                }}
+                className="rounded-xl"
+              >
+                Unfollow
+              </Button>
+            </div>
+          </DialogContent>
+        </Dialog>
+      )}
     </Sheet>
   );
 }

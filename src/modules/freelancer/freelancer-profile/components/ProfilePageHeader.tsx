@@ -1,16 +1,38 @@
 "use client";
 
-import React from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Loader2, User } from "lucide-react";
+import { Loader2, User, Users } from "lucide-react";
 import { toast } from "sonner";
 import { useFreelancerProfileContext } from "../providers/FreelancerProfileProvider";
 import { useUnsavedChangesGuard } from "../hooks/useUnsavedChangesGuard";
 import { CareerReadinessModalTrigger } from "@/modules/freelancer/career-readiness/components/CareerReadinessModalTrigger";
+import { FreelancerFollowingModal } from "./FreelancerFollowingModal";
 
 export function ProfilePageHeader() {
     const { saveAllChanges, isSaving, hasPendingChanges } = useFreelancerProfileContext();
     useUnsavedChangesGuard(hasPendingChanges, isSaving);
+
+    const [followModalOpen, setFollowModalOpen] = useState(false);
+    const [followModalTab, setFollowModalTab] = useState<"following" | "followers">("following");
+    const [followingCount, setFollowingCount] = useState(0);
+    const [followersCount, setFollowersCount] = useState(0);
+
+    useEffect(() => {
+        fetch("/api/freelancer/following", { cache: "no-store" })
+            .then(async (res) => {
+                if (!res.ok) return;
+                const json = await res.json();
+                setFollowingCount((json.following ?? []).length);
+                setFollowersCount((json.followers ?? []).length);
+            })
+            .catch(() => {});
+    }, []);
+
+    const handleCountsChange = useCallback((fCount: number, rCount: number) => {
+        setFollowingCount(fCount);
+        setFollowersCount(rCount);
+    }, []);
 
     const handleSave = async () => {
         const res = await saveAllChanges();
@@ -38,6 +60,31 @@ export function ProfilePageHeader() {
                         </div>
                     </div>
                     <div className="flex flex-wrap items-center gap-3">
+                        <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            onClick={() => {
+                                setFollowModalTab("following");
+                                setFollowModalOpen(true);
+                            }}
+                            className="bg-white/10 hover:bg-white/20 text-white border-white/20 rounded-xl h-9 gap-1.5"
+                        >
+                            <Users className="h-4 w-4" />
+                            Following ({followingCount})
+                        </Button>
+                        <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            onClick={() => {
+                                setFollowModalTab("followers");
+                                setFollowModalOpen(true);
+                            }}
+                            className="bg-white/10 hover:bg-white/20 text-white border-white/20 rounded-xl h-9 gap-1.5"
+                        >
+                            Followers ({followersCount})
+                        </Button>
                         <CareerReadinessModalTrigger />
                         {hasPendingChanges && (
                             <div className="flex items-center gap-3 max-md:flex-wrap">
@@ -57,6 +104,12 @@ export function ProfilePageHeader() {
                     </div>
                 </div>
             </div>
+            <FreelancerFollowingModal
+                open={followModalOpen}
+                onOpenChange={setFollowModalOpen}
+                initialTab={followModalTab}
+                onCountsChange={handleCountsChange}
+            />
         </div>
     );
 }

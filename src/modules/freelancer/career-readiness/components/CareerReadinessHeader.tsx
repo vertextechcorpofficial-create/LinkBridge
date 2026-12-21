@@ -93,7 +93,7 @@ export function CareerReadinessHeader({
             </h2>
           </div>
           <p className="text-sm text-muted-foreground">
-            Compare your profile and primary resume against canonical role skills or active jobs.
+            Compare your profile and primary resume against target role skills or job postings.
           </p>
         </div>
 
@@ -136,7 +136,7 @@ export function CareerReadinessHeader({
               )}
             >
               <Target className="h-3.5 w-3.5" />
-              Canonical Roles ({roles.length})
+              Target Roles ({roles.length})
             </button>
             <button
               type="button"
@@ -150,7 +150,7 @@ export function CareerReadinessHeader({
               )}
             >
               <Briefcase className="h-3.5 w-3.5" />
-              Saved &amp; Jobs ({savedJobs.length + activeJobs.length})
+              Job Postings ({savedJobs.length + activeJobs.length})
             </button>
           </div>
 
@@ -162,8 +162,8 @@ export function CareerReadinessHeader({
               onValueChange={onSelectedTargetChange}
               placeholder={
                 targetType === "ROLE"
-                  ? "Select a canonical target role..."
-                  : "Select a saved or active job posting..."
+                  ? "Select a target role..."
+                  : "Select a saved or open job posting..."
               }
               ariaLabel="Select target role or job"
               disabled={isScanning || currentOptions.length === 0}

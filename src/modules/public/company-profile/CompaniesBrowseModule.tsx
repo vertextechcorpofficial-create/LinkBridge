@@ -567,13 +567,15 @@ export default function CompaniesBrowseModule({
                     <p className="text-sm text-muted-foreground max-w-sm">
                       We couldn&apos;t find any companies matching your filter criteria. Try adjusting your settings.
                     </p>
-                    <Button
-                      variant="outline"
-                      onClick={handleResetFilters}
-                      className="mt-6 rounded-xl font-semibold cursor-pointer"
-                    >
-                      Reset all filters
-                    </Button>
+                    {hasAnyActiveFilter && (
+                      <Button
+                        variant="outline"
+                        onClick={handleResetFilters}
+                        className="mt-6 rounded-xl font-semibold cursor-pointer"
+                      >
+                        Reset all filters
+                      </Button>
+                    )}
                   </motion.div>
                 ) : (
                   <motion.div

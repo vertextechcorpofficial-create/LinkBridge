@@ -33,10 +33,14 @@ export interface PublicCompanyProfile {
   company_contact: string | null;
   company_email: string | null;
   company_address: string | null;
+  company_city?: string | null;
+  company_province?: string | null;
   verification_status: string;
   is_public: boolean;
   is_active: boolean;
   activeJobsCount: number;
+  averageRating?: number | null;
+  reviewCount?: number;
 }
 
 export interface CompanyJob {

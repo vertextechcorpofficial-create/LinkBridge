@@ -8,6 +8,10 @@ export const metadata: Metadata = {
   title: "Student Registration | LinkBridge",
   description:
     "Accept your school invitation and link your student record to your LinkBridge account.",
+  robots: {
+    index: false,
+    follow: false,
+  },
   // Invitation tokens travel in the URL query string; never leak them to
   // third parties through the Referer header.
   referrer: "no-referrer",

@@ -9,7 +9,10 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
   title: "Contact Us | LinkBridge",
   description:
-    "Get in touch with the LinkBridge team for job seeker support, employer verification, or school partnerships.",
+    "Get in touch with the LinkBridge support team for job seeker assistance, employer compliance verification, or academic school partnerships.",
+  alternates: {
+    canonical: "/contact-us",
+  },
 };
 
 export default async function ContactPage() {

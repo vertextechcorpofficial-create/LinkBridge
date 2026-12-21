@@ -17,6 +17,10 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   if (!company) {
     return {
       title: "Company Not Found | LinkBridge",
+      robots: {
+        index: false,
+        follow: false,
+      },
     };
   }
 
@@ -25,6 +29,9 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     description: company.company_description
       ? `${company.company_description.slice(0, 150)}...`
       : `Learn more about working at ${company.company_name}. View active job listings and corporate information on LinkBridge.`,
+    alternates: {
+      canonical: `/companies/${encodeURIComponent(company.company_code || companyCode)}`,
+    },
   };
 }
 

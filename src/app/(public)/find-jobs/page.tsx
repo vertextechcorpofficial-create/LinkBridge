@@ -1,4 +1,5 @@
 // src/app/(public)/find-jobs/page.tsx
+import type { Metadata } from "next";
 import { Suspense } from "react";
 import FindJobsModule from "@/modules/public/find-jobs";
 import { getPublicJobs } from "@/app/api/public/find-jobs/route";
@@ -7,10 +8,13 @@ import type { PublicJobPosting, PopularPreset } from "@/modules/public/find-jobs
 
 export const dynamic = "force-dynamic";
 
-export const metadata = {
+export const metadata: Metadata = {
   title: "Find Jobs & Career Opportunities | LinkBridge",
   description:
-    "Explore open job listings, remote positions, and career opportunities across verified companies in the Philippines.",
+    "Explore active job listings, remote roles, and full-time career opportunities across verified employers in the Philippines on LinkBridge.",
+  alternates: {
+    canonical: "/find-jobs",
+  },
 };
 
 export default async function FindJobsPage() {

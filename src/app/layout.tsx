@@ -13,6 +13,7 @@ import { Toaster } from "@/components/ui/sonner"
 import TopProgressBar from "@/components/shared/TopProgressBar"
 import RouteFetchGuard from "@/components/shared/RouteFetchGuard"
 import { getActiveSeason } from "@/modules/public/site-season/site-season.service"
+import { resolveMetadataBase } from "@/lib/seo"
 
 const geistSans = Geist({
     variable: "--font-geist-sans",
@@ -24,25 +25,10 @@ const geistMono = Geist_Mono({
     subsets: ["latin"],
 })
 
-function resolveMetadataBase(): URL {
-    const raw = (
-        process.env.NEXT_PUBLIC_SITE_URL ||
-        process.env.NEXT_PUBLIC_APP_URL ||
-        "http://localhost:4000"
-    )
-        .split("#")[0]
-        .trim()
-    try {
-        return new URL(raw)
-    } catch {
-        return new URL("http://localhost:4000")
-    }
-}
-
 export const metadata: Metadata = {
     metadataBase: resolveMetadataBase(),
     title: "LinkBridge",
-    description: "Connect verified employees, hiring companies, and academic institutions.",
+    description: "Connect with verified employers, explore job openings across the Philippines, and build your verified career profile on LinkBridge.",
     icons: {
         icon: [
             { url: "/favicon.ico", sizes: "any" },

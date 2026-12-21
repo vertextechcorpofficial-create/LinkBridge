@@ -9,7 +9,10 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
   title: "About Us | LinkBridge",
   description:
-    "Learn about LinkBridge's mission to connect job seekers, verified employers, and partner schools in one trusted hiring ecosystem.",
+    "Learn about LinkBridge's mission to connect job seekers, verified employers, and partner schools across one trusted hiring ecosystem in the Philippines.",
+  alternates: {
+    canonical: "/about-us",
+  },
 };
 
 export default async function AboutUsPage() {

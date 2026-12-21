@@ -2,13 +2,18 @@
 // src/modules/job-browse/hooks/useJobBrowse.ts
 "use client";
 
-import { useState, useCallback, useEffect } from "react";
+import { useState, useCallback, useEffect, useMemo } from "react";
 import { toast } from "sonner";
 import { PublicJobPosting, JobType, WorkArrangement, ExperienceLevel, DatePostedFilter } from "../types";
+import {
+  appendDistanceParams,
+  resolveCity,
+  type DistanceFilter,
+} from "@/modules/shared/distance/job-distance";
 
 export const PAGE_SIZE = 15;
 
-export function useJobBrowse() {
+export function useJobBrowse(defaultLocation = "") {
   const [jobs, setJobs] = useState<PublicJobPosting[]>([]);
   const [totalCount, setTotalCount] = useState(0);
   const [filteredCount, setFilteredCount] = useState(0);
@@ -18,12 +23,23 @@ export function useJobBrowse() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
-  // Filter state — all multi-select arrays + date posted
+  const defaultReferenceLocation = useMemo(
+    () => resolveCity(defaultLocation) ?? "",
+    [defaultLocation]
+  );
+
+  // Filter state — all multi-select arrays + date posted + distance
   const [search, setSearch] = useState("");
   const [filterJobTypes, setFilterJobTypes] = useState<JobType[]>([]);
   const [filterArrangements, setFilterArrangements] = useState<WorkArrangement[]>([]);
   const [filterExperienceLevels, setFilterExperienceLevels] = useState<ExperienceLevel[]>([]);
   const [filterDatePosted, setFilterDatePosted] = useState<DatePostedFilter>("ALL");
+  const [filterDistance, setFilterDistance] = useState<DistanceFilter>(() => ({
+    referenceLocation: resolveCity(defaultLocation) ?? "",
+    range: "any",
+  }));
+  const activeDistanceRef = filterDistance.range === "any" ? "" : filterDistance.referenceLocation;
+  const activeDistanceRange = filterDistance.range;
 
   // Detail sheet state
   const [selectedJob, setSelectedJob] = useState<PublicJobPosting | null>(null);
@@ -44,7 +60,7 @@ export function useJobBrowse() {
   // Reset to page 1 on filter or search changes
   useEffect(() => {
     setPage(1);
-  }, [debouncedSearch, filterJobTypes, filterArrangements, filterExperienceLevels, filterDatePosted]);
+  }, [debouncedSearch, filterJobTypes, filterArrangements, filterExperienceLevels, filterDatePosted, activeDistanceRef, activeDistanceRange]);
 
   const fetchApplications = useCallback(async () => {
     try {
@@ -80,6 +96,10 @@ export function useJobBrowse() {
     if (filterArrangements.length > 0) params.set("work_arrangement", filterArrangements.join(","));
     if (filterExperienceLevels.length > 0) params.set("experience_level", filterExperienceLevels.join(","));
     if (filterDatePosted !== "ALL") params.set("date_posted", filterDatePosted);
+    appendDistanceParams(params, {
+      referenceLocation: activeDistanceRef,
+      range: activeDistanceRange,
+    });
 
     try {
       const startTime = Date.now();
@@ -109,7 +129,7 @@ export function useJobBrowse() {
     } finally {
       setLoading(false);
     }
-  }, [debouncedSearch, filterJobTypes, filterArrangements, filterExperienceLevels, filterDatePosted, page]);
+  }, [debouncedSearch, filterJobTypes, filterArrangements, filterExperienceLevels, filterDatePosted, activeDistanceRef, activeDistanceRange, page]);
 
   // Fetch whenever page or filters change
   useEffect(() => {
@@ -147,15 +167,17 @@ export function useJobBrowse() {
     setFilterArrangements([]);
     setFilterExperienceLevels([]);
     setFilterDatePosted("ALL");
+    setFilterDistance({ referenceLocation: defaultReferenceLocation, range: "any" });
     setPage(1);
-  }, []);
+  }, [defaultReferenceLocation]);
 
   const hasActiveFilters = Boolean(
     search.trim() ||
     filterJobTypes.length > 0 ||
     filterArrangements.length > 0 ||
     filterExperienceLevels.length > 0 ||
-    filterDatePosted !== "ALL"
+    filterDatePosted !== "ALL" ||
+    filterDistance.range !== "any"
   );
 
   return {
@@ -180,6 +202,8 @@ export function useJobBrowse() {
     setFilterExperienceLevels,
     filterDatePosted,
     setFilterDatePosted,
+    filterDistance,
+    setFilterDistance,
     hasActiveFilters,
     clearAllFilters,
     selectedJob,

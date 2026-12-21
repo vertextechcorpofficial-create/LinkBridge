@@ -5,12 +5,16 @@ import React from "react";
 import { Filter, RotateCcw, Briefcase, Laptop } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { motion, AnimatePresence } from "framer-motion";
+import { JobDistanceFilter } from "@/modules/shared/distance/JobDistanceFilter";
+import type { DistanceFilter } from "@/modules/shared/distance/job-distance";
 
 interface Props {
   selectedJobType: string;
   selectedWorkSetup: string;
+  distanceFilter: DistanceFilter;
   onJobTypeChange: (type: string) => void;
   onWorkSetupChange: (setup: string) => void;
+  onDistanceChange: (next: DistanceFilter) => void;
   onResetFilters: () => void;
   activeFilterCount: number;
 }
@@ -21,8 +25,10 @@ const WORK_SETUPS = ["All", "Remote", "On-site", "Hybrid"];
 export function JobFilterSidebar({
   selectedJobType,
   selectedWorkSetup,
+  distanceFilter,
   onJobTypeChange,
   onWorkSetupChange,
+  onDistanceChange,
   onResetFilters,
   activeFilterCount,
 }: Props) {
@@ -171,6 +177,15 @@ export function JobFilterSidebar({
             );
           })}
         </div>
+      </div>
+
+      {/* Distance Filter */}
+      <div className="relative z-10 pt-3 border-t border-border/70">
+        <JobDistanceFilter
+          variant="sidebar"
+          value={distanceFilter}
+          onChange={onDistanceChange}
+        />
       </div>
     </div>
   );

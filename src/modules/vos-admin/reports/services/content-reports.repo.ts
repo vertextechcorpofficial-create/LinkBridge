@@ -98,7 +98,7 @@ function targetMetaFromSnapshot(row: ContentReportRow): {
   const snap = row.content_snapshot ?? {};
   if (row.target_type === "JOB") {
     return {
-      title: String(snap.job_title || `Job #${row.target_id}`),
+      title: String(snap.job_title || "Untitled job posting"),
       subtitle: snap.company_name ? String(snap.company_name) : null,
       status: snap.status ? String(snap.status) : null,
       url: `/linkbridge/freelancer/jobs/${row.target_id}`,
@@ -107,7 +107,7 @@ function targetMetaFromSnapshot(row: ContentReportRow): {
   if (row.target_type === "COMPANY") {
     const code = typeof snap.company_code === "string" && snap.company_code ? snap.company_code : null;
     return {
-      title: String(snap.company_name || `Company #${row.target_id}`),
+      title: String(snap.company_name || "Unnamed company"),
       subtitle: snap.company_location ? String(snap.company_location) : null,
       status: snap.verification_status ? String(snap.verification_status) : null,
       url: code ? `/companies/${encodeURIComponent(code)}` : null,
@@ -126,7 +126,7 @@ function targetMetaFromSnapshot(row: ContentReportRow): {
         ? `/school-admin/${row.target_id}`
         : `/freelancer/${row.target_id}`;
   return {
-    title: String(snap.full_name || `User #${row.target_id}`),
+    title: String(snap.full_name || "Unnamed user"),
     subtitle: [roleLabel, snap.company_name || snap.school_name || snap.headline].filter(Boolean).join(" · "),
     status: snap.account_status ? String(snap.account_status) : null,
     url: publicPath,
@@ -532,7 +532,7 @@ export async function fetchUserReportsRepo(userId: number): Promise<MyReportSumm
   const reviewMap = new Map(
     reviews.map((r) => [
       Number(r.review_id),
-      [r.review_title, companyMap.get(Number(r.company_id))].filter(Boolean).join(" · ") || `Review #${r.review_id}`,
+      [r.review_title, companyMap.get(Number(r.company_id))].filter(Boolean).join(" · ") || "Company review",
     ]),
   );
 
@@ -559,8 +559,8 @@ export async function fetchUserReportsRepo(userId: number): Promise<MyReportSumm
     ...messageRows.map((row) => {
       const targetUser = reportedUsers.get(row.reported_user_id);
       const name = targetUser
-        ? [targetUser.user_fname, targetUser.user_lname].filter(Boolean).join(" ") || `Conversation #${row.conversation_id}`
-        : `Conversation #${row.conversation_id}`;
+        ? [targetUser.user_fname, targetUser.user_lname].filter(Boolean).join(" ") || "Conversation"
+        : "Conversation";
       const isConversation = row.report_scope === "CONVERSATION";
       const ref = formatReportReference(row.reference_no, isConversation ? "CNV" : "MSG", row.report_id);
       return {
@@ -586,7 +586,7 @@ export async function fetchUserReportsRepo(userId: number): Promise<MyReportSumm
         reference_no: ref,
         report_id: Number(row.report_id),
         target_type: "REVIEW" as const,
-        target_title: reviewMap.get(Number(row.review_id)) || `Company review #${row.review_id}`,
+        target_title: reviewMap.get(Number(row.review_id)) || "Company review",
         reason_code: row.reason_code,
         reason_label: REVIEW_REASON_META[row.reason_code] ?? row.reason_code,
         report_details: row.report_details,

@@ -159,7 +159,7 @@ export function ReportContentButton({
 
           <div className="min-w-0 flex-1 space-y-4 overflow-y-auto overflow-x-hidden py-2 text-sm wrap-anywhere">
             <div className="max-h-24 overflow-y-auto rounded-lg border bg-muted/40 p-3 font-medium wrap-anywhere">
-              {title || `${CONTENT_TARGET_META[targetType]} #${numericId}`}
+              {title || CONTENT_TARGET_META[targetType]}
             </div>
 
             <div className="min-w-0 space-y-1.5">

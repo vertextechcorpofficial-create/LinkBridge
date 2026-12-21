@@ -196,7 +196,7 @@ export async function decideReport(item: Item, input: unknown, session: Authenti
   }
 
   if (decision.status !== "UNDER_REVIEW") {
-    let summary = `Your report (Report #${item.report_id}) has been reviewed.`;
+    let summary = "Your report has been reviewed.";
     if ("message_id" in item) {
       const scopeLabel = item.report_scope === "CONVERSATION" ? "conversation report" : "message report";
       const targetName = [item.reported_user?.user_fname, item.reported_user?.user_lname]

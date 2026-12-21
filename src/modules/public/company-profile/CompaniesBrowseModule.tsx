@@ -7,6 +7,7 @@ import {
   MapPin,
   SlidersHorizontal,
   Loader2,
+  Check,
   Building2,
   Briefcase,
   DollarSign,
@@ -18,6 +19,7 @@ import {
   ArrowRight,
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
+import { toast } from "sonner";
 import { PublicCompanyProfile, TrustedCompany, type BrowseCompanySort } from "./types";
 import { TrustedEmployersMarquee } from "./components/TrustedEmployersMarquee";
 import { CompanyBrowseCard } from "./components/CompanyBrowseCard";
@@ -27,13 +29,24 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { DEFAULT_PAGE_SECTIONS } from "@/modules/public/landing-content/defaults";
 import {
   parseTrustedEmployersConfig,
   type PublicPageSectionRecord,
 } from "@/modules/public/landing-content/types";
+import { JobDistanceFilter } from "@/modules/shared/distance/JobDistanceFilter";
+import {
+  appendDistanceParams,
+  DEFAULT_DISTANCE,
+  type DistanceFilter,
+} from "@/modules/shared/distance/job-distance";
 
 interface ResearchGuideCard {
   icon: string;
@@ -59,6 +72,12 @@ const GUIDE_TONE_MAP: Record<string, string> = {
   amber: "bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20",
   sky: "bg-sky-500/10 text-sky-600 dark:text-sky-400 border-sky-500/20",
 };
+
+const SORT_OPTIONS: { value: BrowseCompanySort; label: string }[] = [
+  { value: "most_jobs", label: "Most jobs" },
+  { value: "highest_rated", label: "Highest rated" },
+  { value: "newest", label: "Newest" },
+];
 
 interface BrowseModuleProps {
   initialCompanies: PublicCompanyProfile[];
@@ -91,6 +110,9 @@ export default function CompaniesBrowseModule({
   const [industry, setIndustry] = useState("ALL");
   const [size, setSize] = useState("ALL");
   const [activeJobsOnly, setActiveJobsOnly] = useState(false);
+  const [distanceFilter, setDistanceFilter] = useState<DistanceFilter>(DEFAULT_DISTANCE);
+  const activeDistanceRef = distanceFilter.range === "any" ? "" : distanceFilter.referenceLocation;
+  const activeDistanceRange = distanceFilter.range;
   const [sort, setSort] = useState<BrowseCompanySort>("most_jobs");
   const [page, setPage] = useState(1);
   const [isFilterSheetOpen, setIsFilterSheetOpen] = useState(false);
@@ -127,10 +149,12 @@ export default function CompaniesBrowseModule({
 
   // Debounce text inputs so results update as users type without synchronous setState in effects
   useEffect(() => {
-    if (search === appliedSearch && location === appliedLocation) return;
+    const trimmedSearch = search.trim();
+    const trimmedLocation = location.trim();
+    if (trimmedSearch === appliedSearch && trimmedLocation === appliedLocation) return;
     const timer = setTimeout(() => {
-      setAppliedSearch(search);
-      setAppliedLocation(location);
+      setAppliedSearch(trimmedSearch);
+      setAppliedLocation(trimmedLocation);
       setPage(1);
     }, 300);
     return () => clearTimeout(timer);
@@ -157,6 +181,10 @@ export default function CompaniesBrowseModule({
         if (industry !== "ALL") params.append("industry", industry);
         if (size !== "ALL") params.append("size", size);
         if (activeJobsOnly) params.append("activeJobsOnly", "true");
+        appendDistanceParams(params, {
+          referenceLocation: activeDistanceRef,
+          range: activeDistanceRange,
+        });
         params.append("sort", sort);
         params.append("page", String(page));
         params.append("limit", String(limit));
@@ -176,10 +204,13 @@ export default function CompaniesBrowseModule({
             setCompanies(json.companies || []);
             setTotal(json.total || 0);
           }
+        } else if (!controller.signal.aborted) {
+          toast.error("Failed to load companies. Please try again.");
         }
       } catch (e) {
         if ((e as Error)?.name !== "AbortError") {
           console.error("Failed to fetch companies:", e);
+          toast.error("Failed to load companies. Please try again.");
         }
       } finally {
         if (!controller.signal.aborted) {
@@ -190,15 +221,28 @@ export default function CompaniesBrowseModule({
 
     load();
     return () => controller.abort();
-  }, [appliedSearch, appliedLocation, industry, size, activeJobsOnly, sort, page]);
+  }, [appliedSearch, appliedLocation, industry, size, activeJobsOnly, activeDistanceRef, activeDistanceRange, sort, page]);
 
   // Handle manual submit search triggers
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    setAppliedSearch(search);
-    setAppliedLocation(location);
+    setAppliedSearch(search.trim());
+    setAppliedLocation(location.trim());
     setPage(1);
     setIsFilterSheetOpen(false);
+  };
+
+  const handleDistanceChange = (next: DistanceFilter) => {
+    const prevActive =
+      distanceFilter.range === "any"
+        ? "any"
+        : `${distanceFilter.referenceLocation}::${distanceFilter.range}`;
+    const nextActive =
+      next.range === "any" ? "any" : `${next.referenceLocation}::${next.range}`;
+    setDistanceFilter(next);
+    if (nextActive !== prevActive) {
+      setPage(1);
+    }
   };
 
   const activeFilterCount =
@@ -206,6 +250,7 @@ export default function CompaniesBrowseModule({
     (appliedLocation.trim() ? 1 : 0) +
     (industry !== "ALL" ? 1 : 0) +
     (size !== "ALL" ? 1 : 0) +
+    (distanceFilter.range !== "any" ? 1 : 0) +
     (activeJobsOnly ? 1 : 0);
 
   const hasAnyActiveFilter =
@@ -219,12 +264,15 @@ export default function CompaniesBrowseModule({
     setIndustry("ALL");
     setSize("ALL");
     setActiveJobsOnly(false);
+    setDistanceFilter(DEFAULT_DISTANCE);
     setPage(1);
   };
 
   // Single source of truth for the filter panel: rendered inline at >=1024px and inside the mobile sheet below lg.
   const renderFilterPanel = (scope: "desktop" | "mobile") => {
-    const switchId = `${activeJobsSwitchBaseId}-${scope}`;
+    const searchId = `${activeJobsSwitchBaseId}-${scope}-search`;
+    const locationId = `${activeJobsSwitchBaseId}-${scope}-location`;
+    const switchId = `${activeJobsSwitchBaseId}-${scope}-active-jobs`;
     return (
       <>
         <div className="flex items-center justify-between pb-4 border-b border-border mb-6">
@@ -246,15 +294,20 @@ export default function CompaniesBrowseModule({
         <form onSubmit={handleSearchSubmit} className="space-y-6">
           {/* Search text */}
           <div>
-            <label className="text-xs font-bold text-foreground uppercase tracking-wider block mb-2">
+            <label
+              htmlFor={searchId}
+              className="text-xs font-bold text-foreground uppercase tracking-wider block mb-2 cursor-pointer"
+            >
               Company Name
             </label>
             <div className="relative">
               <Search className="w-4 h-4 text-muted-foreground absolute left-3 top-1/2 -translate-y-1/2" />
               <Input
+                id={searchId}
                 type="text"
                 placeholder="Search name..."
                 value={search}
+                maxLength={100}
                 onChange={(e) => setSearch(e.target.value)}
                 className="pl-9 h-10 rounded-xl"
               />
@@ -263,19 +316,34 @@ export default function CompaniesBrowseModule({
 
           {/* Location filter */}
           <div>
-            <label className="text-xs font-bold text-foreground uppercase tracking-wider block mb-2">
+            <label
+              htmlFor={locationId}
+              className="text-xs font-bold text-foreground uppercase tracking-wider block mb-2 cursor-pointer"
+            >
               City Location
             </label>
             <div className="relative">
               <MapPin className="w-4 h-4 text-muted-foreground absolute left-3 top-1/2 -translate-y-1/2" />
               <Input
+                id={locationId}
                 type="text"
                 placeholder="e.g. Malolos..."
                 value={location}
+                maxLength={100}
                 onChange={(e) => setLocation(e.target.value)}
                 className="pl-9 h-10 rounded-xl"
               />
             </div>
+          </div>
+
+          {/* Distance Filter */}
+          <div className="py-4 border-y border-border">
+            <JobDistanceFilter
+              variant="sidebar"
+              entityLabel="companies"
+              value={distanceFilter}
+              onChange={handleDistanceChange}
+            />
           </div>
 
           {/* Industry Searchable Dropdown */}
@@ -448,30 +516,64 @@ export default function CompaniesBrowseModule({
               {/* Plain-text result count & Sort control */}
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <p className="text-sm text-muted-foreground">
-                  Showing <strong className="font-semibold text-foreground">{companies.length}</strong> of{" "}
-                  <strong className="font-semibold text-foreground">{total}</strong>{" "}
-                  {total === 1 ? "company" : "companies"}
+                  {total === 0 || companies.length === 0 ? (
+                    "Showing 0 companies"
+                  ) : totalPages > 1 ? (
+                    <>
+                      Showing{" "}
+                      <strong className="font-semibold text-foreground">
+                        {(page - 1) * limit + 1}–{Math.min((page - 1) * limit + companies.length, total)}
+                      </strong>{" "}
+                      of <strong className="font-semibold text-foreground">{total}</strong>{" "}
+                      {total === 1 ? "company" : "companies"}
+                    </>
+                  ) : (
+                    <>
+                      Showing <strong className="font-semibold text-foreground">{companies.length}</strong> of{" "}
+                      <strong className="font-semibold text-foreground">{total}</strong>{" "}
+                      {total === 1 ? "company" : "companies"}
+                    </>
+                  )}
                 </p>
                 <div className="flex items-center gap-2">
                   <span className="text-xs font-medium text-muted-foreground whitespace-nowrap">
                     Sort by
                   </span>
-                  <Select
-                    value={sort}
-                    onValueChange={(val) => {
-                      setSort(val as BrowseCompanySort);
-                      setPage(1);
-                    }}
-                  >
-                    <SelectTrigger className="h-9 w-[155px] rounded-xl text-xs font-medium bg-white/85 dark:bg-card/75 cursor-pointer">
-                      <SelectValue placeholder="Most jobs" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="most_jobs">Most jobs</SelectItem>
-                      <SelectItem value="highest_rated">Highest rated</SelectItem>
-                      <SelectItem value="newest">Newest</SelectItem>
-                    </SelectContent>
-                  </Select>
+                  <DropdownMenu modal={false}>
+                    <DropdownMenuTrigger asChild>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        aria-label="Sort companies"
+                        className="h-9 w-[155px] justify-between rounded-xl px-3 text-xs font-medium bg-white/85 dark:bg-card/75 cursor-pointer"
+                      >
+                        <span className="truncate">
+                          {SORT_OPTIONS.find((opt) => opt.value === sort)?.label ?? "Most jobs"}
+                        </span>
+                        <ChevronDown className="size-4 opacity-50 shrink-0" aria-hidden="true" />
+                      </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent
+                      align="end"
+                      className="w-[var(--radix-dropdown-menu-trigger-width)] min-w-[155px] rounded-xl p-1"
+                    >
+                      {SORT_OPTIONS.map((opt) => (
+                        <DropdownMenuItem
+                          key={opt.value}
+                          onSelect={() => {
+                            setSort(opt.value);
+                            setPage(1);
+                          }}
+                          className="flex items-center justify-between text-xs cursor-pointer rounded-lg"
+                        >
+                          <span>{opt.label}</span>
+                          {sort === opt.value && (
+                            <Check className="size-3.5 text-primary shrink-0" aria-hidden="true" />
+                          )}
+                        </DropdownMenuItem>
+                      ))}
+                    </DropdownMenuContent>
+                  </DropdownMenu>
                 </div>
               </div>
 
@@ -503,17 +605,19 @@ export default function CompaniesBrowseModule({
                     <p className="text-sm text-muted-foreground max-w-sm">
                       We couldn&apos;t find any companies matching your filter criteria. Try adjusting your settings.
                     </p>
-                    <Button
-                      variant="outline"
-                      onClick={handleResetFilters}
-                      className="mt-6 rounded-xl font-semibold cursor-pointer"
-                    >
-                      Reset all filters
-                    </Button>
+                    {hasAnyActiveFilter && (
+                      <Button
+                        variant="outline"
+                        onClick={handleResetFilters}
+                        className="mt-6 rounded-xl font-semibold cursor-pointer"
+                      >
+                        Reset all filters
+                      </Button>
+                    )}
                   </motion.div>
                 ) : (
                   <motion.div
-                    key={`companies-grid-${appliedSearch}-${appliedLocation}-${industry}-${size}-${activeJobsOnly}-${sort}-${page}`}
+                    key={`companies-grid-${appliedSearch}-${appliedLocation}-${industry}-${size}-${activeDistanceRange}-${activeDistanceRef}-${activeJobsOnly}-${sort}-${page}`}
                     initial={{ opacity: 0 }}
                     animate={{ opacity: 1 }}
                     exit={{ opacity: 0 }}

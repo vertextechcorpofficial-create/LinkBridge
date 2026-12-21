@@ -17,11 +17,17 @@ import { REPORT_STATUS_META } from "../services/reports.helpers";
 import { REPORT_SEVERITY_META, REPORT_SOURCE_META, formatReportReference, reportRefPrefixForContent } from "../services/report-catalog";
 
 export const selectStyle = "rounded-md border border-input bg-background px-3 py-2 text-sm shadow-xs focus-visible:ring-2 focus-visible:ring-ring";
-export function userName(user: ReportUser | null, id: number | null) {
-  return [user?.user_fname, user?.user_lname].filter(Boolean).join(" ") || user?.user_email || "User #" + id;
+export function userName(user: ReportUser | null, _id?: number | null) {
+  void _id;
+  return [user?.user_fname, user?.user_lname].filter(Boolean).join(" ") || user?.user_email || "Unknown user";
 }
-export function dateLabel(value: string) {
-  return new Date(value.replace(" ", "T")).toLocaleString("en-PH", {
+export function dateLabel(value: string | null | undefined) {
+  if (!value || !value.trim()) return "—";
+  const normalized = value.trim().replace(" ", "T");
+  const iso = /([zZ]|[+-]\d{2}:?\d{2})$/.test(normalized) ? normalized : `${normalized}+08:00`;
+  const parsed = new Date(iso);
+  if (Number.isNaN(parsed.getTime())) return value;
+  return parsed.toLocaleString("en-PH", {
     month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit", timeZone: "Asia/Manila",
   });
 }

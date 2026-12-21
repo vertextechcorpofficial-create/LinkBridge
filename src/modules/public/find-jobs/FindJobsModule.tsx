@@ -21,6 +21,12 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sh
 import { useAuthSession } from "@/hooks/useAuthSession";
 import { motion, AnimatePresence } from "framer-motion";
 import type { PublicPageSectionRecord } from "@/modules/public/landing-content/types";
+import {
+  appendDistanceParams,
+  DEFAULT_DISTANCE,
+  parseDistanceFilter,
+  type DistanceFilter,
+} from "@/modules/shared/distance/job-distance";
 
 interface FindJobsModuleProps {
   initialJobs?: PublicJobPosting[];
@@ -50,6 +56,11 @@ export default function FindJobsModule({
   const [appliedLocationQuery, setAppliedLocationQuery] = useState(() => searchParams.get("location") || "");
   const [selectedJobType, setSelectedJobType] = useState("All");
   const [selectedWorkSetup, setSelectedWorkSetup] = useState("All");
+  const [distanceFilter, setDistanceFilter] = useState<DistanceFilter>(() =>
+    parseDistanceFilter(new URLSearchParams(searchParams.toString()))
+  );
+  const activeDistanceRef = distanceFilter.range === "any" ? "" : distanceFilter.referenceLocation;
+  const activeDistanceRange = distanceFilter.range;
   const [popularPresets, setPopularPresets] = useState<PopularPreset[]>(initialPopularPresets);
   const [searchTrigger, setSearchTrigger] = useState(0);
   
@@ -87,6 +98,7 @@ export default function FindJobsModule({
       setAppliedSearchQuery(qParam);
       setLocationQuery(locParam);
       setAppliedLocationQuery(locParam);
+      setDistanceFilter(parseDistanceFilter(new URLSearchParams(currentParams)));
       setPage(1);
     }
   }, [searchParams]);
@@ -136,6 +148,7 @@ export default function FindJobsModule({
       !appliedLocationQuery &&
       selectedJobType === "All" &&
       selectedWorkSetup === "All" &&
+      activeDistanceRange === "any" &&
       page === 1
     ) {
       isFirstMountRef.current = false;
@@ -156,6 +169,10 @@ export default function FindJobsModule({
         if (appliedLocationQuery.trim()) params.set("location", appliedLocationQuery.trim());
         if (selectedJobType !== "All") params.set("job_type", selectedJobType);
         if (selectedWorkSetup !== "All") params.set("work_setup", selectedWorkSetup);
+        appendDistanceParams(params, {
+          referenceLocation: activeDistanceRef,
+          range: activeDistanceRange,
+        });
         params.set("page", String(page));
         params.set("limit", "12");
 
@@ -197,7 +214,7 @@ export default function FindJobsModule({
     return () => {
       isMounted = false;
     };
-  }, [appliedSearchQuery, appliedLocationQuery, selectedJobType, selectedWorkSetup, page, isPaginating, initialJobs.length, initialPopularPresets.length, searchTrigger]);
+  }, [appliedSearchQuery, appliedLocationQuery, selectedJobType, selectedWorkSetup, activeDistanceRef, activeDistanceRange, page, isPaginating, initialJobs.length, initialPopularPresets.length, searchTrigger]);
 
 
   const handlePageChange = (newPage: number) => {
@@ -264,6 +281,21 @@ export default function FindJobsModule({
     setPage(1);
   };
 
+  const handleDistanceChange = (next: DistanceFilter) => {
+    const prevActive =
+      distanceFilter.range === "any"
+        ? "any"
+        : `${distanceFilter.referenceLocation}::${distanceFilter.range}`;
+    const nextActive =
+      next.range === "any" ? "any" : `${next.referenceLocation}::${next.range}`;
+    setDistanceFilter(next);
+    if (nextActive !== prevActive) {
+      setPaginationDirection(0);
+      setIsPaginating(false);
+      setPage(1);
+    }
+  };
+
   const handleResetFilters = () => {
     setPaginationDirection(0);
     setIsPaginating(false);
@@ -273,12 +305,14 @@ export default function FindJobsModule({
     setAppliedLocationQuery("");
     setSelectedJobType("All");
     setSelectedWorkSetup("All");
+    setDistanceFilter(DEFAULT_DISTANCE);
     setPage(1);
   };
 
   const activeFilterCount =
     (selectedJobType !== "All" ? 1 : 0) +
     (selectedWorkSetup !== "All" ? 1 : 0) +
+    (distanceFilter.range !== "any" ? 1 : 0) +
     (appliedSearchQuery.trim() ? 1 : 0) +
     (appliedLocationQuery.trim() ? 1 : 0);
 
@@ -333,6 +367,7 @@ export default function FindJobsModule({
             <JobFilterSidebar
               selectedJobType={selectedJobType}
               selectedWorkSetup={selectedWorkSetup}
+              distanceFilter={distanceFilter}
               onJobTypeChange={(type) => {
                 setPaginationDirection(0);
                 setIsPaginating(false);
@@ -345,6 +380,7 @@ export default function FindJobsModule({
                 setSelectedWorkSetup(setup);
                 setPage(1);
               }}
+              onDistanceChange={handleDistanceChange}
               onResetFilters={handleResetFilters}
               activeFilterCount={activeFilterCount}
             />
@@ -454,7 +490,7 @@ export default function FindJobsModule({
                 ) : (
                   /* Job Grid */
                   <motion.div
-                    key={`job-grid-${selectedJobType}-${selectedWorkSetup}-${appliedSearchQuery}-${appliedLocationQuery}-${page}`}
+                    key={`job-grid-${selectedJobType}-${selectedWorkSetup}-${activeDistanceRange}-${activeDistanceRef}-${appliedSearchQuery}-${appliedLocationQuery}-${page}`}
                     custom={paginationDirection}
                     initial={{
                       x: paginationDirection !== 0 ? (paginationDirection > 0 ? 28 : -28) : 0,
@@ -576,6 +612,7 @@ export default function FindJobsModule({
             <JobFilterSidebar
               selectedJobType={selectedJobType}
               selectedWorkSetup={selectedWorkSetup}
+              distanceFilter={distanceFilter}
               onJobTypeChange={(type) => {
                 setPaginationDirection(0);
                 setIsPaginating(false);
@@ -588,6 +625,7 @@ export default function FindJobsModule({
                 setSelectedWorkSetup(setup);
                 setPage(1);
               }}
+              onDistanceChange={handleDistanceChange}
               onResetFilters={handleResetFilters}
               activeFilterCount={activeFilterCount}
             />

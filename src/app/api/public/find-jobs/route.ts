@@ -1,6 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import type { PublicJobPosting, PopularPreset } from "@/modules/public/find-jobs/types";
 import { safeErrorMessage } from "@/lib/api-error";
+import {
+  matchesJobDistance,
+  parseDistanceFilter,
+  type DistanceFilter,
+} from "@/modules/shared/distance/job-distance";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -216,6 +221,7 @@ export interface GetPublicJobsOptions {
   jobType?: string;
   workSetup?: string;
   location?: string;
+  distance?: DistanceFilter;
   jobId?: string;
   limit?: number;
   page?: number;
@@ -339,6 +345,21 @@ export async function getPublicJobs(options: GetPublicJobsOptions = {}) {
     });
   }
 
+  // Distance Filter (city-to-city straight-line radius or same city)
+  if (options.distance && options.distance.range !== "any") {
+    const distance = options.distance;
+    rawJobs = rawJobs.filter((j) => {
+      const cid = Number(j.company_id);
+      const comp = companyMap[cid] || {};
+      return matchesJobDistance(
+        distance,
+        String(j.job_location || j.location || ""),
+        typeof comp.company_city === "string" ? comp.company_city : null,
+        typeof comp.company_province === "string" ? comp.company_province : null
+      );
+    });
+  }
+
   const totalCount = rawJobs.length;
   const paginatedJobs = rawJobs.slice(offset, offset + limit);
 
@@ -405,11 +426,12 @@ export async function GET(req: NextRequest) {
     const jobType = searchParams.get("job_type")?.trim() || "";
     const workSetup = searchParams.get("work_setup")?.trim() || "";
     const location = searchParams.get("location")?.trim() || "";
+    const distance = parseDistanceFilter(searchParams);
     const jobId = searchParams.get("job_id")?.trim() || "";
     const limit = Math.min(Number(searchParams.get("limit") || 12), 50);
     const page = Math.max(Number(searchParams.get("page") || 1), 1);
 
-    const result = await getPublicJobs({ q, jobType, workSetup, location, jobId, limit, page });
+    const result = await getPublicJobs({ q, jobType, workSetup, location, distance, jobId, limit, page });
     return NextResponse.json(result);
   } catch (err: unknown) {
     console.error("GET /api/public/find-jobs error:", err);

@@ -69,10 +69,12 @@ export function ReportsModerationModule() {
                 className="gap-1.5 rounded-lg px-2.5 py-2 text-xs whitespace-nowrap sm:gap-2 sm:px-4 sm:text-sm"
               >
                 <Icon className="hidden size-4 sm:block" /> {label}
-                <span className="rounded-full bg-primary/10 px-2 py-0.5 text-xs font-semibold text-primary">
-                  {count ?? "—"}
-                  <span className="sr-only"> pending</span>
-                </span>
+                {typeof count === "number" && count > 0 && (
+                  <span className="rounded-full bg-primary/10 px-2 py-0.5 text-xs font-semibold text-primary">
+                    {count}
+                    <span className="sr-only"> pending</span>
+                  </span>
+                )}
               </TabsTrigger>
             ))}
             <TabsTrigger

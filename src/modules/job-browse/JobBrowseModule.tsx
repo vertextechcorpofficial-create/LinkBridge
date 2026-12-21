@@ -15,7 +15,7 @@ import { RegisterRequiredModal } from "./components/RegisterRequiredModal";
 import { PublicJobSkeleton } from "@/modules/public/find-jobs/components/PublicJobSkeleton";
 import { PublicJobPosting } from "./types";
 
-export default function JobBrowseModule() {
+export default function JobBrowseModule({ defaultLocation = "" }: { defaultLocation?: string } = {}) {
   const {
     jobs,
     totalCount,
@@ -37,6 +37,8 @@ export default function JobBrowseModule() {
     setFilterExperienceLevels,
     filterDatePosted,
     setFilterDatePosted,
+    filterDistance,
+    setFilterDistance,
     hasActiveFilters,
     clearAllFilters,
     selectedJob,
@@ -49,7 +51,7 @@ export default function JobBrowseModule() {
     closeDetail,
     openApply,
     closeApply,
-  } = useJobBrowse();
+  } = useJobBrowse(defaultLocation);
 
   const { bookmarkedJobIds, toggleBookmark, fetchBookmarks } = useFreelancerBookmarks();
   const userProfile = useUserProfile();
@@ -153,6 +155,8 @@ export default function JobBrowseModule() {
           onExperienceLevelsChange={setFilterExperienceLevels}
           filterDatePosted={filterDatePosted}
           onDatePostedChange={setFilterDatePosted}
+          filterDistance={filterDistance}
+          onDistanceChange={setFilterDistance}
           hasActiveFilters={hasActiveFilters}
           onClearAll={clearAllFilters}
           totalCount={totalCount}
@@ -197,7 +201,7 @@ export default function JobBrowseModule() {
           ) : (
             <div className="space-y-6">
               <motion.div
-                key={`freelancer-jobs-grid-${page}-${filterJobTypes.join(",")}-${filterArrangements.join(",")}-${filterExperienceLevels.join(",")}-${filterDatePosted}`}
+                key={`freelancer-jobs-grid-${page}-${filterJobTypes.join(",")}-${filterArrangements.join(",")}-${filterExperienceLevels.join(",")}-${filterDatePosted}-${filterDistance.range}-${filterDistance.range === "any" ? "" : filterDistance.referenceLocation}`}
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
                 exit={{ opacity: 0 }}

@@ -15,12 +15,16 @@ export default async function FreelancerJobsRoute() {
         avatar: "",
     };
 
+    const defaultLocation = profile?.user_city?.trim()
+        ? [profile.user_city.trim(), profile.user_province?.trim()].filter(Boolean).join(", ")
+        : "";
+
     return (
         <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-background">
             <FreelancerPageHeader label="Jobs" user={user} />
 
             <main className="min-h-0 min-w-0 flex-1 overflow-y-auto overflow-x-hidden bg-secondary/10">
-                <JobBrowseModule />
+                <JobBrowseModule defaultLocation={defaultLocation} />
             </main>
         </div>
     );

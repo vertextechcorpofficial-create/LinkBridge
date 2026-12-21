@@ -35,7 +35,7 @@ export function useReportQueue<T extends ReportRow, D extends T>(
   });
   const [search, setSearch] = useState("");
   const [reload, setReload] = useState(0);
-  const [result, setResult] = useState<{ key: string; data?: ReportPage<T>; error?: string }>();
+  const [result, setResult] = useState<{ key: string; queryKey: string; data?: ReportPage<T>; error?: string }>();
   const [detail, setDetail] = useState<D | null>(null);
   const [opening, setOpening] = useState<number | null>(null);
   const [saving, setSaving] = useState(false);
@@ -46,6 +46,7 @@ export function useReportQueue<T extends ReportRow, D extends T>(
       .filter(([, v]) => v !== undefined && v !== "")
       .map(([k, v]) => [k, String(v)]),
   ).toString();
+  const queryKey = [revision, query].join(":");
   const key = [revision, reload, query].join(":");
 
   useEffect(() => {
@@ -60,12 +61,12 @@ export function useReportQueue<T extends ReportRow, D extends T>(
       if (signal.aborted) return;
       const last = Math.max(1, Math.ceil(data.total / filters.pageSize));
       if (filters.page > last) setFilters(prev => ({ ...prev, page: last }));
-      else setResult({ data, key });
+      else setResult({ data, key, queryKey });
     }).catch(err => {
-      if (!signal.aborted) setResult({ error: errorMessage(err), key });
+      if (!signal.aborted) setResult({ error: errorMessage(err), key, queryKey });
     });
     return () => controller.abort();
-  }, [base, query, key, filters.page, filters.pageSize]);
+  }, [base, query, key, queryKey, filters.page, filters.pageSize]);
   useEffect(() => () => detailRequest.current?.abort(), []);
 
   function refresh() {
@@ -73,6 +74,7 @@ export function useReportQueue<T extends ReportRow, D extends T>(
     void refreshPending();
   }
   async function open(id: number, offset?: number) {
+    const existingRow = result?.data?.items.find((r) => r.report_id === id);
     detailRequest.current?.abort();
     const controller = new AbortController();
     detailRequest.current = controller;
@@ -83,7 +85,9 @@ export function useReportQueue<T extends ReportRow, D extends T>(
       if (controller.signal.aborted) return;
       if (offset === undefined) {
         setDetail(item);
-        refresh();
+        if (!existingRow || existingRow.status !== item.status) {
+          refresh();
+        }
       }
       return item;
     } catch (err) {
@@ -119,6 +123,8 @@ export function useReportQueue<T extends ReportRow, D extends T>(
   return {
     filters, search, setSearch, detail, opening, saving, open, save, close, refresh, setDetail,
     filter: (changes: Partial<ReportFilters>) => setFilters(prev => ({ ...prev, page: 1, ...changes })),
-    data: result?.data, loading: result?.key !== key, error: result?.key === key ? result.error : undefined,
+    data: result?.data,
+    loading: !result || (result.queryKey !== queryKey && result.key !== key),
+    error: result?.key === key ? result.error : undefined,
   };
 }

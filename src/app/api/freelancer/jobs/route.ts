@@ -2,6 +2,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { authenticateRequest, isAdministratorSession } from "@/lib/authenticated-session";
 import { safeErrorMessage } from "@/lib/api-error";
+import {
+  DEFAULT_DISTANCE,
+  matchesJobDistance,
+  parseDistanceFilter,
+} from "@/modules/shared/distance/job-distance";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -130,49 +135,53 @@ async function getCompanyNames(companyIds: number[]): Promise<Record<number, Com
   ].join(",");
 
   try {
-    const res = await fetch(
-      `${DIRECTUS_BASE}/items/vs_company?filter[company_id][_in]=${companyIds.join(",")}&fields=${companyFields}&limit=200`,
-      { headers: getHeaders(), cache: "no-store" }
-    );
-    if (!res.ok) return result;
-    const json = await res.json();
-    const companies: {
-      company_id: number;
-      company_code?: string | null;
-      company_name: string;
-      company_logo?: string | null;
-      company_cover?: string | null;
-      company_email?: string | null;
-      company_contact?: string | null;
-      company_address?: string | null;
-      company_city?: string | null;
-      company_province?: string | null;
-      company_facebook?: string | null;
-      company_linkedin?: string | null;
-      company_instagram?: string | null;
-      company_x?: string | null;
-      company_youtube?: string | null;
-      verification_status?: string | null;
-    }[] = json.data ?? [];
-    companies.forEach((c) => {
-      result[c.company_id] = {
-        code: c.company_code ?? null,
-        name: c.company_name,
-        logo: c.company_logo ?? null,
-        cover: c.company_cover ?? null,
-        email: c.company_email ?? null,
-        contact: c.company_contact ?? null,
-        address: c.company_address ?? null,
-        city: c.company_city ?? null,
-        province: c.company_province ?? null,
-        facebook: c.company_facebook ?? null,
-        linkedin: c.company_linkedin ?? null,
-        instagram: c.company_instagram ?? null,
-        x: c.company_x ?? null,
-        youtube: c.company_youtube ?? null,
-        verification_status: c.verification_status ?? null,
-      };
-    });
+    const chunkSize = 200;
+    for (let i = 0; i < companyIds.length; i += chunkSize) {
+      const batch = companyIds.slice(i, i + chunkSize);
+      const res = await fetch(
+        `${DIRECTUS_BASE}/items/vs_company?filter[company_id][_in]=${batch.join(",")}&fields=${companyFields}&limit=${batch.length}`,
+        { headers: getHeaders(), cache: "no-store" }
+      );
+      if (!res.ok) continue;
+      const json = await res.json();
+      const companies: {
+        company_id: number;
+        company_code?: string | null;
+        company_name: string;
+        company_logo?: string | null;
+        company_cover?: string | null;
+        company_email?: string | null;
+        company_contact?: string | null;
+        company_address?: string | null;
+        company_city?: string | null;
+        company_province?: string | null;
+        company_facebook?: string | null;
+        company_linkedin?: string | null;
+        company_instagram?: string | null;
+        company_x?: string | null;
+        company_youtube?: string | null;
+        verification_status?: string | null;
+      }[] = json.data ?? [];
+      companies.forEach((c) => {
+        result[c.company_id] = {
+          code: c.company_code ?? null,
+          name: c.company_name,
+          logo: c.company_logo ?? null,
+          cover: c.company_cover ?? null,
+          email: c.company_email ?? null,
+          contact: c.company_contact ?? null,
+          address: c.company_address ?? null,
+          city: c.company_city ?? null,
+          province: c.company_province ?? null,
+          facebook: c.company_facebook ?? null,
+          linkedin: c.company_linkedin ?? null,
+          instagram: c.company_instagram ?? null,
+          x: c.company_x ?? null,
+          youtube: c.company_youtube ?? null,
+          verification_status: c.verification_status ?? null,
+        };
+      });
+    }
   } catch (err) {
     console.error("Error fetching companies:", err);
   }
@@ -256,6 +265,8 @@ export async function GET(req: NextRequest) {
     const workArrangementParam = searchParams.get("work_arrangements") || searchParams.get("work_arrangement");
     const experienceLevelParam = searchParams.get("experience_levels") || searchParams.get("experience_level");
     const datePostedParam = searchParams.get("date_posted");
+    const distance = requestedJobId ? DEFAULT_DISTANCE : parseDistanceFilter(searchParams);
+    const hasDistanceFilter = distance.range !== "any";
 
     const session = await authenticateRequest(req);
     const userId = session?.userId ? Number(session.userId) : null;
@@ -327,8 +338,11 @@ export async function GET(req: NextRequest) {
       "experience_level", "education", "status", "created_at",
     ].join(",");
 
-    const hasCustomFilters = andConditions.length > 1;
-    const directusUrl = `${DIRECTUS_BASE}/items/vs_job_posting?filter=${encodeURIComponent(filterJson)}&sort[]=-created_at&fields=${fields}&limit=${limit}&offset=${offset}&meta=*`;
+    const DISTANCE_SCAN_LIMIT = 500;
+    const hasCustomFilters = andConditions.length > 1 || hasDistanceFilter;
+    const queryLimit = hasDistanceFilter ? DISTANCE_SCAN_LIMIT : limit;
+    const queryOffset = hasDistanceFilter ? 0 : offset;
+    const directusUrl = `${DIRECTUS_BASE}/items/vs_job_posting?filter=${encodeURIComponent(filterJson)}&sort[]=-created_at&fields=${fields}&limit=${queryLimit}&offset=${queryOffset}&meta=*`;
     const activeTotalFilter = JSON.stringify({ status: { _eq: "ACTIVE" } });
     const activeTotalUrl = `${DIRECTUS_BASE}/items/vs_job_posting?filter=${encodeURIComponent(activeTotalFilter)}&limit=0&meta=filter_count`;
 
@@ -367,24 +381,54 @@ export async function GET(req: NextRequest) {
     const filterCount = directusFilterCount ?? (hasMore ? offset + rawJobs.length + 1 : offset + rawJobs.length);
     const totalCount = totalActiveCount;
 
-    if (rawJobs.length === 0) {
+    let targetRawJobs = rawJobs;
+    let finalFilterCount = filterCount;
+    let finalHasMore = hasMore;
+    let preloadedCompaniesMap: Record<number, CompanyEnriched> | null = null;
+
+    if (hasDistanceFilter) {
+      if (rawJobs.length === 0) {
+        targetRawJobs = [];
+        finalFilterCount = 0;
+        finalHasMore = false;
+      } else {
+        const allCompanyIds = [...new Set(rawJobs.map((j) => j.company_id as number).filter(Boolean))];
+        preloadedCompaniesMap = await getCompanyNames(allCompanyIds);
+
+        const matchedJobs = rawJobs.filter((j) => {
+          const company = preloadedCompaniesMap![j.company_id as number];
+          return matchesJobDistance(
+            distance,
+            typeof j.job_location === "string" ? j.job_location : null,
+            company?.city ?? null,
+            company?.province ?? null
+          );
+        });
+
+        finalFilterCount = matchedJobs.length;
+        targetRawJobs = matchedJobs.slice(offset, offset + limit);
+        finalHasMore = offset + targetRawJobs.length < finalFilterCount;
+      }
+    }
+
+    if (targetRawJobs.length === 0) {
       return NextResponse.json({
         jobs: [],
         total: totalCount,
-        filterCount: filterCount,
+        filterCount: finalFilterCount,
         hasMore: false,
         suggestions: [],
       });
     }
 
-    const jobIds = rawJobs.map((j) => j.job_id as number);
-    const companyIds = [...new Set(rawJobs.map((j) => j.company_id as number).filter(Boolean))];
+    const jobIds = targetRawJobs.map((j) => j.job_id as number);
+    const companyIds = [...new Set(targetRawJobs.map((j) => j.company_id as number).filter(Boolean))];
 
     const [skillsMap, benefitsMap, questionsMap, companiesMap, ratingsMap, userSkills] = await Promise.all([
       getJobSkills(jobIds),
       getJobBenefits(jobIds),
       getJobScreeningQuestions(jobIds),
-      getCompanyNames(companyIds),
+      preloadedCompaniesMap ? Promise.resolve(preloadedCompaniesMap) : getCompanyNames(companyIds),
       getCompanyRatings(companyIds),
       userId ? getUserSkills(userId) : Promise.resolve([]),
     ]);
@@ -415,7 +459,7 @@ export async function GET(req: NextRequest) {
         .map((item) => item.label);
     }
 
-    const jobs = rawJobs.map((j) => {
+    const jobs = targetRawJobs.map((j) => {
       const jobId = j.job_id as number;
       const companyId = j.company_id as number;
       const jobSkills = skillsMap[jobId] ?? [];
@@ -478,8 +522,8 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({
       jobs,
       total: totalCount,
-      filterCount: filterCount,
-      hasMore,
+      filterCount: finalFilterCount,
+      hasMore: finalHasMore,
       suggestions,
     });
   } catch (err: unknown) {

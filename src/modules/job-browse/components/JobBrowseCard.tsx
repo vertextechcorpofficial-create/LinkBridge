@@ -2,7 +2,7 @@
 
 import React from "react";
 import Image from "next/image";
-import { MapPin, Briefcase, Clock, Building2, ChevronRight, Wifi, Users, Bookmark, UserCheck } from "lucide-react";
+import { MapPin, Briefcase, Clock, Building2, ChevronRight, Wifi, Users, Bookmark, UserCheck, CheckCircle2, BadgeCheck, Star } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { PublicJobPosting, JOB_TYPE_LABELS } from "../types";
@@ -83,6 +83,20 @@ export function JobBrowseCard({ job, onViewDetail, isBookmarked, onToggleBookmar
     return { label: `${days}d left`, isUrgent: false };
   }, [expiresAt, now]);
 
+  const hasMatch = typeof job.match_percentage === "number" && Number.isFinite(job.match_percentage);
+  const matchValue = hasMatch ? Math.round(job.match_percentage!) : null;
+  const isVerified = Boolean(job.client?.is_verified);
+  const hasRating = typeof job.client?.rating === "number" && Number.isFinite(job.client.rating);
+  const hasClientBadge = isVerified || hasRating;
+  const showTrustRow = hasMatch || hasClientBadge;
+
+  const matchBadgeClass =
+    matchValue !== null && matchValue >= 80
+      ? "bg-[#ECFDF5] text-[#047857]"
+      : matchValue !== null && matchValue >= 60
+      ? "bg-[#FFFBEB] text-[#B45309]"
+      : "bg-[#F3F4F6] text-[#4B5563]";
+
   return (
     <div
       className="group bg-card border border-border/80 rounded-2xl p-5 shadow-sm hover:shadow-md hover:border-primary/40 transition-all duration-200 cursor-pointer flex flex-col justify-between h-full gap-4"
@@ -145,6 +159,38 @@ export function JobBrowseCard({ job, onViewDetail, isBookmarked, onToggleBookmar
             </span>
           )}
         </div>
+
+        {/* Trust & Match Badges */}
+        {showTrustRow && (
+          <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
+            {hasMatch && matchValue !== null && (
+              <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full font-medium shrink-0 ${matchBadgeClass}`}>
+                {matchValue >= 60 && <CheckCircle2 className="h-3 w-3 shrink-0" />}
+                {matchValue}% Match
+              </span>
+            )}
+            {hasClientBadge && (
+              <span
+                className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full font-medium shrink-0 ${
+                  isVerified ? "bg-[#EFF6FF] text-[#1D4ED8]" : "bg-[#F9FAFB] text-[#374151]"
+                }`}
+              >
+                {isVerified && (
+                  <>
+                    <BadgeCheck className="h-3 w-3 shrink-0" />
+                    <span>Verified Client</span>
+                  </>
+                )}
+                {hasRating && (
+                  <>
+                    <Star className="h-3 w-3 shrink-0 fill-[#F59E0B] text-[#F59E0B]" />
+                    <span>{job.client!.rating!.toFixed(1)}</span>
+                  </>
+                )}
+              </span>
+            )}
+          </div>
+        )}
 
         {/* Meta pills */}
         <div className="flex flex-wrap items-center gap-1.5 text-[11px]">

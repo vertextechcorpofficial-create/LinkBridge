@@ -107,7 +107,7 @@ export function ProfilePageHeader() {
             <FreelancerFollowingModal
                 open={followModalOpen}
                 onOpenChange={setFollowModalOpen}
-                initialTab={followModalTab}
+                mode={followModalTab}
                 onCountsChange={handleCountsChange}
             />
         </div>

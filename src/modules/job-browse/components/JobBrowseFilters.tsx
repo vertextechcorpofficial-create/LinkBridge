@@ -29,6 +29,7 @@ interface Props {
   onClearAll?: () => void;
   totalCount: number;
   filteredCount: number;
+  suggestions?: string[];
 }
 
 const JOB_TYPE_OPTIONS = (Object.entries(JOB_TYPE_LABELS) as [JobType, string][]).map(([k, v]) => ({
@@ -62,19 +63,93 @@ export function JobBrowseFilters({
   onClearAll,
   totalCount,
   filteredCount,
+  suggestions = [],
 }: Props) {
+  const chips = suggestions.slice(0, 3);
+  const showClear = search.trim().length > 0;
+  const inputRightPadding = chips.length > 0 ? "md:pr-[340px]" : showClear ? "md:pr-20" : "";
+
+  const handleChipClick = (chip: string) => {
+    const isActive = search.trim().toLowerCase() === chip.trim().toLowerCase();
+    onSearchChange(isActive ? "" : chip);
+  };
+
   return (
     <div className="space-y-4">
       {/* Search */}
-      <div className="relative">
-        <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none" />
-        <Input
-          id="job-browse-search"
-          placeholder="Search jobs, companies, locations..."
-          value={search}
-          onChange={(e) => onSearchChange(e.target.value)}
-          className="pl-9 h-11 md:h-10 rounded-xl text-base md:text-sm"
-        />
+      <div>
+        <div className="relative">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none" />
+          <Input
+            id="job-browse-search"
+            placeholder="Search jobs, companies, locations..."
+            value={search}
+            onChange={(e) => onSearchChange(e.target.value)}
+            className={`pl-9 h-11 md:h-10 rounded-xl text-base md:text-sm ${inputRightPadding}`}
+          />
+          {(chips.length > 0 || showClear) && (
+            <div className="hidden md:flex absolute right-2.5 top-1/2 -translate-y-1/2 items-center gap-1.5">
+              {chips.map((chip) => {
+                const isActive = search.trim().toLowerCase() === chip.trim().toLowerCase();
+                return (
+                  <button
+                    key={chip}
+                    type="button"
+                    onClick={() => handleChipClick(chip)}
+                    className={`rounded-full text-xs px-2.5 py-1 cursor-pointer transition-colors whitespace-nowrap ${
+                      isActive
+                        ? "bg-[#2563EB] text-white"
+                        : "bg-[#F1F5F9] hover:bg-[#E2E8F0] text-[#334155]"
+                    }`}
+                  >
+                    {chip}
+                  </button>
+                );
+              })}
+              {showClear && (
+                <button
+                  type="button"
+                  onClick={() => onSearchChange("")}
+                  className="text-xs text-[#64748B] hover:text-[#0F172A] px-1.5 py-1 cursor-pointer transition-colors whitespace-nowrap"
+                >
+                  Clear
+                </button>
+              )}
+            </div>
+          )}
+        </div>
+
+        {/* Mobile Quick-Filter Suggestions */}
+        {(chips.length > 0 || showClear) && (
+          <div className="flex md:hidden overflow-x-auto flex-nowrap gap-2 pt-2">
+            {chips.map((chip) => {
+              const isActive = search.trim().toLowerCase() === chip.trim().toLowerCase();
+              return (
+                <button
+                  key={chip}
+                  type="button"
+                  onClick={() => handleChipClick(chip)}
+                  className={`rounded-full text-xs px-2.5 py-1 cursor-pointer transition-colors whitespace-nowrap shrink-0 ${
+                    isActive
+                      ? "bg-[#2563EB] text-white"
+                      : "bg-[#F1F5F9] hover:bg-[#E2E8F0] text-[#334155]"
+                  }`}
+                >
+                  {chip}
+                </button>
+              );
+            })}
+            {showClear && (
+              <button
+                type="button"
+                onClick={() => onSearchChange("")}
+                className="text-xs text-[#64748B] hover:text-[#0F172A] px-1.5 py-1 cursor-pointer transition-colors whitespace-nowrap shrink-0"
+              >
+                Clear
+              </button>
+            )}
+          </div>
+        )}
       </div>
 
       {/* Filters Row */}

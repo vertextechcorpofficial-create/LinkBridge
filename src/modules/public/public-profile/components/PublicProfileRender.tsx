@@ -34,8 +34,8 @@ export function PublicProfileRender({ profile }: Props) {
       {/* Header Section */}
       <div className="relative overflow-hidden rounded-2xl border bg-card text-card-foreground shadow-sm">
         <div className="h-28 w-full bg-gradient-to-r from-primary/40 via-primary/20 to-primary/5 sm:h-32"></div>
-        <div className="relative z-10 -mt-12 flex flex-col items-start gap-4 px-4 pb-6 pt-0 sm:flex-row sm:items-end sm:gap-6 sm:px-8 sm:pb-8">
-          <div className="h-20 w-20 rounded-full border-4 border-background bg-muted flex items-center justify-center shrink-0 overflow-hidden shadow-md sm:h-24 sm:w-24">
+        <div className="relative z-10 flex flex-col items-start gap-4 px-4 pb-6 pt-0 sm:flex-row sm:gap-6 sm:px-8 sm:pb-8">
+          <div className="-mt-12 h-20 w-20 rounded-full border-4 border-background bg-muted flex items-center justify-center shrink-0 overflow-hidden shadow-md sm:h-24 sm:w-24">
             {profile.avatar_url ? (
               /* eslint-disable-next-line @next/next/no-img-element */
               <img src={profile.avatar_url} alt="Avatar" className="h-full w-full object-cover" />
@@ -43,7 +43,7 @@ export function PublicProfileRender({ profile }: Props) {
               <User className="h-9 w-9 text-muted-foreground sm:h-10 sm:w-10" />
             )}
           </div>
-          <div className="min-w-0 w-full flex-1 space-y-1">
+          <div className="min-w-0 w-full flex-1 space-y-1 sm:pt-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h1 className="text-2xl font-bold tracking-tight wrap-anywhere sm:text-3xl">
                 {profile.user_fname} {profile.user_lname}

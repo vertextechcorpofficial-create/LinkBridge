@@ -129,14 +129,12 @@ export function CompanyHeader({ company, onTabChange }: HeaderProps) {
         )}
       </div>
 
-      {/* Main Stats Overlay Header Container */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-6 relative z-10 -mt-16 md:-mt-20">
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
-          {/* Logo overlay & details */}
-          <div className="flex flex-col md:flex-row items-start md:items-end gap-5">
-            {/* Logo box */}
+      {/* Only the logo overlaps the cover so the name stays on the card background. */}
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-6 relative z-10">
+        <div className="flex flex-col md:flex-row md:flex-wrap md:items-end justify-between gap-6">
+          <div className="flex min-w-0 flex-col md:flex-row items-start gap-5">
             <div
-              className={`w-24 h-24 md:w-36 md:h-36 rounded-3xl bg-card border-4 border-card shadow-lg flex items-center justify-center text-4xl font-bold overflow-hidden shrink-0 relative select-none ${company_logo && !logoError ? "cursor-pointer group" : ""
+              className={`-mt-16 md:-mt-10 w-24 h-24 md:w-36 md:h-36 rounded-3xl bg-card border-4 border-card shadow-lg flex items-center justify-center text-4xl font-bold overflow-hidden shrink-0 relative select-none ${company_logo && !logoError ? "cursor-pointer group" : ""
                 }`}
               onClick={() =>
                 company_logo &&
@@ -181,7 +179,7 @@ export function CompanyHeader({ company, onTabChange }: HeaderProps) {
             </div>
 
             {/* Title & Stats description */}
-            <div className="md:mb-2">
+            <div className="min-w-0 max-w-full wrap-anywhere md:pt-4">
               <div className="flex flex-wrap items-center gap-2 mb-2">
                 <h1 className="text-2xl md:text-4xl font-extrabold text-foreground tracking-tight">
                   {company_name}
@@ -213,7 +211,7 @@ export function CompanyHeader({ company, onTabChange }: HeaderProps) {
           </div>
 
           {/* Action buttons */}
-          <div className="flex flex-wrap items-center gap-3 md:mb-2 w-full md:w-auto shrink-0">
+          <div className="flex flex-wrap items-center gap-3 md:mb-2 w-full md:w-auto max-w-full shrink-0">
             <ReportContentButton
               targetType="COMPANY"
               targetId={company.company_id}

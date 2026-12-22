@@ -271,13 +271,13 @@ export const CompanyVerificationDetailModal: React.FC<CompanyVerificationDetailM
                   </div>
 
                   {/* Overlaid Avatar Logo */}
-                  <div className="px-6 pb-5 pt-0 relative flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-                    <div className="flex items-end gap-4 -mt-10 relative z-10">
+                  <div className="px-6 pb-5 pt-0 relative flex flex-col sm:flex-row sm:flex-wrap sm:items-end justify-between gap-4">
+                    <div className="flex min-w-0 items-start gap-4 relative z-10">
                       <div
                         onClick={() => {
                           if (logoUrl) openPreview({ url: logoUrl, title: `${company.company_name} - Profile Logo`, type: "logo" });
                         }}
-                        className={`h-20 w-20 rounded-2xl border-4 border-background bg-card shadow-md overflow-hidden flex items-center justify-center shrink-0 group relative ${logoUrl ? "cursor-pointer" : ""
+                        className={`-mt-10 h-20 w-20 rounded-2xl border-4 border-background bg-card shadow-md overflow-hidden flex items-center justify-center shrink-0 group relative ${logoUrl ? "cursor-pointer" : ""
                           }`}
                       >
                         {logoUrl ? (
@@ -301,8 +301,8 @@ export const CompanyVerificationDetailModal: React.FC<CompanyVerificationDetailM
                         )}
                       </div>
 
-                      <div className="space-y-0.5 mb-1">
-                        <h2 className="text-lg font-bold text-foreground flex items-center gap-2">
+                      <div className="min-w-0 space-y-0.5 pt-3 mb-1 wrap-anywhere">
+                        <h2 className="text-lg font-bold text-foreground flex flex-wrap items-center gap-2">
                           {company.company_name}
                           {company.is_public === 1 && (
                             <Badge variant="outline" className="text-[10px] bg-emerald-500/10 text-emerald-600 border-emerald-500/20 px-1.5 py-0">

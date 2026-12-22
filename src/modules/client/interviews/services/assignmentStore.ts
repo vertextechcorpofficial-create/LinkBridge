@@ -15,9 +15,9 @@ export const assignmentChange = z.union([
 ]);
 
 // One atomic file per evaluation. No names, contact details or interview notes.
-export function assignmentStore(companyId: number, root = process.env.CLIENT_FEEDBACK_DIR || path.join(process.cwd(), "zdata", "feedback")) {
-  const directory = path.join(root, String(z.number().int().positive().parse(companyId)));
-  const fileFor = (id: number) => path.join(directory, evaluationId.parse(id) + ".json");
+export function assignmentStore(companyId: number, root = process.env.CLIENT_FEEDBACK_DIR || path.join(/*turbopackIgnore: true*/ process.cwd(), "zdata", "feedback")) {
+  const directory = path.join(/*turbopackIgnore: true*/ root, String(z.number().int().positive().parse(companyId)));
+  const fileFor = (id: number) => path.join(/*turbopackIgnore: true*/ directory, evaluationId.parse(id) + ".json");
   return {
     async read(id: number) {
       try {

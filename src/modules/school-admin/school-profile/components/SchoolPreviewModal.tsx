@@ -96,7 +96,7 @@ export default function SchoolPreviewModal({
         </SheetHeader>
 
         {/* Hero Cover Banner */}
-        <div className="relative w-full h-48 sm:h-56 bg-muted overflow-hidden">
+        <div className="relative w-full h-48 sm:h-56 shrink-0 bg-muted overflow-hidden">
           {school.school_cover ? (
             <img
               src={getImageUrl(school.school_cover)}
@@ -110,7 +110,7 @@ export default function SchoolPreviewModal({
             </div>
           )}
 
-          <div className="absolute top-4 right-4 z-20">
+          <div className="absolute top-4 left-4 z-20">
             <Badge className="bg-background/80 text-foreground backdrop-blur-md border border-border shadow-xs text-xs font-bold">
               Public Preview
             </Badge>
@@ -118,10 +118,10 @@ export default function SchoolPreviewModal({
         </div>
 
         {/* Profile Card Header */}
-        <div className="px-6 pb-6 relative -mt-12 sm:-mt-14 z-10 space-y-6">
-          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-            <div className="flex items-end gap-4">
-              <div className="w-24 h-24 sm:w-28 sm:h-28 rounded-2xl border-4 border-background bg-card shadow-lg flex items-center justify-center overflow-hidden shrink-0">
+        <div className="px-6 pb-6 relative z-10 space-y-6">
+          <div className="flex flex-col sm:flex-row gap-4">
+            <div className="flex min-w-0 items-start gap-4">
+              <div className="-mt-12 sm:-mt-14 w-24 h-24 sm:w-28 sm:h-28 rounded-2xl border-4 border-background bg-card shadow-lg flex items-center justify-center overflow-hidden shrink-0">
                 {school.school_logo_url ? (
                   <img
                     src={getImageUrl(school.school_logo_url)}

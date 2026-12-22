@@ -150,7 +150,7 @@ export function PublicSchoolAdminProfileRender({
 
           {badgeText && (
             <div className="absolute top-4 right-4 z-20">
-              <Badge className="bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-400 border-0 text-xs font-semibold shadow-xs">
+              <Badge className="bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-400 border-0 text-xs font-semibold shadow-xs">
                 {badgeText}
               </Badge>
             </div>

@@ -191,7 +191,6 @@ export async function GET(req: NextRequest) {
         });
 
         settingsUrl.searchParams.set("pending_link", "google");
-        settingsUrl.searchParams.set("email", normalizedEmail);
         const redirectTarget = transaction.popup
           ? new URL(
             `/auth/popup-callback?status=success&provider=google&flow=link&redirectUrl=${encodeURIComponent(
@@ -266,14 +265,20 @@ export async function GET(req: NextRequest) {
             reason: `Google identity conflict: Google sub (${googleProfile.sub}) is linked to user ${identity.user_id}, but verified email (${normalizedEmail}) belongs to user ${emailUser.user_id}`,
           });
 
-          const res = NextResponse.redirect(new URL("/login?error=google_identity_conflict", requestOrigin));
+          const redirectTarget = transaction.popup
+            ? new URL("/auth/popup-callback?status=error&error=google_identity_conflict&provider=google&flow=login", requestOrigin)
+            : new URL("/login?error=google_identity_conflict", requestOrigin);
+          const res = NextResponse.redirect(redirectTarget);
           clearTxCookie(res);
           return res;
         }
 
         const user = await getUserById(identity.user_id);
         if (!user) {
-          const res = NextResponse.redirect(new URL("/login?error=account_not_found", requestOrigin));
+          const redirectTarget = transaction.popup
+            ? new URL("/auth/popup-callback?status=error&error=account_not_found&provider=google&flow=login", requestOrigin)
+            : new URL("/login?error=account_not_found", requestOrigin);
+          const res = NextResponse.redirect(redirectTarget);
           clearTxCookie(res);
           return res;
         }
@@ -289,13 +294,19 @@ export async function GET(req: NextRequest) {
             reason: "Google login denied: Account is blocked",
           });
 
-          const res = NextResponse.redirect(new URL("/login?error=account_blocked", requestOrigin));
+          const redirectTarget = transaction.popup
+            ? new URL("/auth/popup-callback?status=error&error=account_blocked&provider=google&flow=login", requestOrigin)
+            : new URL("/login?error=account_blocked", requestOrigin);
+          const res = NextResponse.redirect(redirectTarget);
           clearTxCookie(res);
           return res;
         }
 
         if (!canAuthenticate(user)) {
-          const res = NextResponse.redirect(new URL("/login?error=account_inactive", requestOrigin));
+          const redirectTarget = transaction.popup
+            ? new URL("/auth/popup-callback?status=error&error=account_inactive&provider=google&flow=login", requestOrigin)
+            : new URL("/login?error=account_inactive", requestOrigin);
+          const res = NextResponse.redirect(redirectTarget);
           clearTxCookie(res);
           return res;
         }
@@ -360,7 +371,7 @@ export async function GET(req: NextRequest) {
           reason: `Google login rejected: Email ${normalizedEmail} exists in LinkBridge but Google identity is not connected`,
         });
 
-        const errorUrl = new URL(`/login?error=google_not_connected&email=${encodeURIComponent(normalizedEmail)}`, requestOrigin);
+        const errorUrl = new URL("/login?error=google_not_connected", requestOrigin);
         const redirectTarget = transaction.popup
           ? new URL(`/auth/popup-callback?status=error&error=google_not_connected&provider=google&flow=login`, requestOrigin)
           : errorUrl;
@@ -416,7 +427,7 @@ export async function GET(req: NextRequest) {
           reason: `Google sign-up refused: email ${normalizedEmail} belongs to an account that is not connected to Google`,
         });
 
-        const errorUrl = new URL(`/login?error=google_not_connected&email=${encodeURIComponent(normalizedEmail)}`, requestOrigin);
+        const errorUrl = new URL("/login?error=google_not_connected", requestOrigin);
         const redirectTarget = transaction.popup
           ? new URL(`/auth/popup-callback?status=error&error=google_not_connected&provider=google&flow=signup`, requestOrigin)
           : errorUrl;
@@ -480,13 +491,19 @@ export async function GET(req: NextRequest) {
         reason: "Google login denied: Account is blocked",
       });
 
-      const res = NextResponse.redirect(new URL("/login?error=account_blocked", requestOrigin));
+      const redirectTarget = transaction.popup
+        ? new URL("/auth/popup-callback?status=error&error=account_blocked&provider=google&flow=signup", requestOrigin)
+        : new URL("/login?error=account_blocked", requestOrigin);
+      const res = NextResponse.redirect(redirectTarget);
       clearTxCookie(res);
       return res;
     }
 
     if (!canAuthenticate(user)) {
-      const res = NextResponse.redirect(new URL("/login?error=account_inactive", requestOrigin));
+      const redirectTarget = transaction.popup
+        ? new URL("/auth/popup-callback?status=error&error=account_inactive&provider=google&flow=signup", requestOrigin)
+        : new URL("/login?error=account_inactive", requestOrigin);
+      const res = NextResponse.redirect(redirectTarget);
       clearTxCookie(res);
       return res;
     }

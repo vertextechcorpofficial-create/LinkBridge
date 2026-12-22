@@ -103,10 +103,17 @@ export function CancelledClientContent() {
 
   const returnTo = useMemo(() => {
     const raw = searchParams.get("returnTo");
-    if (raw && (raw.startsWith("/") || raw.startsWith("http"))) {
-      return raw;
+    if (!raw || !/^\/(?![/\\])/.test(raw) || raw.includes("\\")) {
+      return null;
     }
-    return null;
+    try {
+      const base = "https://vos-sync.invalid";
+      const parsed = new URL(raw, base);
+      if (parsed.origin !== base) return null;
+      return `${parsed.pathname}${parsed.search}${parsed.hash}`;
+    } catch {
+      return null;
+    }
   }, [searchParams]);
 
   const providerMeta: ProviderMeta = useMemo(() => {

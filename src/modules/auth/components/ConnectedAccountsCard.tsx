@@ -209,9 +209,9 @@ export function ConnectedAccountsCard({ returnTo }: ConnectedAccountsCardProps) 
       router.replace(nextUrl.pathname + nextUrl.search);
     }
 
-    if (pendingLink === "google" && pendingEmail) {
+    if (pendingLink === "google") {
       queueMicrotask(() => {
-        setPendingLinkEmail(pendingEmail);
+        setPendingLinkEmail(pendingEmail || "");
         setPendingLinkOpen(true);
       });
       const nextUrl = new URL(window.location.href);
@@ -333,10 +333,8 @@ export function ConnectedAccountsCard({ returnTo }: ConnectedAccountsCardProps) 
               const parsed = new URL(redirectUrl, window.location.origin);
               if (parsed.searchParams.get("pending_link") === "google") {
                 const emailParam = parsed.searchParams.get("email");
-                if (emailParam) {
-                  setPendingLinkEmail(emailParam);
-                  setPendingLinkOpen(true);
-                }
+                setPendingLinkEmail(emailParam || "");
+                setPendingLinkOpen(true);
                 return;
               }
             } catch {
@@ -958,7 +956,7 @@ export function ConnectedAccountsCard({ returnTo }: ConnectedAccountsCardProps) 
                           } catch {
                             // ignore
                           }
-                          window.location.href = `/login?email=${encodeURIComponent(conflictModal.email || "")}`;
+                          window.location.href = "/login";
                         }}
                       >
                         <LogIn className="w-3.5 h-3.5 mr-1.5 shrink-0" />

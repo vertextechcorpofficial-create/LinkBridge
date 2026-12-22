@@ -180,9 +180,7 @@ export async function GET(req: NextRequest) {
         if (transaction.popup) {
           const res = NextResponse.redirect(
             new URL(
-              `/auth/popup-callback?status=error&error=email_already_registered&provider=linkedin&email=${encodeURIComponent(
-                normalizedEmail
-              )}&flow=link`,
+              `/auth/popup-callback?status=error&error=email_already_registered&provider=linkedin&flow=link`,
               requestOrigin
             )
           );
@@ -192,7 +190,6 @@ export async function GET(req: NextRequest) {
 
         settingsUrl.searchParams.set("conflict", "email_already_registered");
         settingsUrl.searchParams.set("conflict_provider", "linkedin");
-        settingsUrl.searchParams.set("email", normalizedEmail);
         const res = NextResponse.redirect(settingsUrl);
         clearTxCookie(res);
         return res;
@@ -358,7 +355,7 @@ export async function GET(req: NextRequest) {
           reason: `LinkedIn login rejected: Email ${normalizedEmail} exists in LinkBridge but LinkedIn identity is not connected`,
         });
 
-        const errorUrl = new URL(`/login?error=linkedin_not_connected&email=${encodeURIComponent(normalizedEmail)}`, requestOrigin);
+        const errorUrl = new URL("/login?error=linkedin_not_connected", requestOrigin);
         const redirectTarget = transaction.popup
           ? new URL(`/auth/popup-callback?status=error&error=linkedin_not_connected&provider=linkedin&flow=login`, requestOrigin)
           : errorUrl;
@@ -414,7 +411,7 @@ export async function GET(req: NextRequest) {
           reason: `LinkedIn sign-up refused: email ${normalizedEmail} belongs to an account that is not connected to LinkedIn`,
         });
 
-        const errorUrl = new URL(`/login?error=linkedin_not_connected&email=${encodeURIComponent(normalizedEmail)}`, requestOrigin);
+        const errorUrl = new URL("/login?error=linkedin_not_connected", requestOrigin);
         const redirectTarget = transaction.popup
           ? new URL(`/auth/popup-callback?status=error&error=linkedin_not_connected&provider=linkedin&flow=signup`, requestOrigin)
           : errorUrl;

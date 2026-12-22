@@ -85,6 +85,7 @@ export function openOAuthPopup({
 
   let resolved = false;
   let pollTimer: ReturnType<typeof setInterval> | null = null;
+  let channel: BroadcastChannel | null = null;
 
   const cleanup = () => {
     if (pollTimer) {
@@ -92,6 +93,36 @@ export function openOAuthPopup({
       pollTimer = null;
     }
     window.removeEventListener("message", messageHandler);
+    if (channel) {
+      try {
+        channel.close();
+      } catch {
+        // Ignore close errors
+      }
+      channel = null;
+    }
+  };
+
+  const handleOAuthResponse = (data: Record<string, unknown>) => {
+    if (resolved) return;
+    resolved = true;
+    cleanup();
+
+    const status = typeof data.status === "string" ? data.status : "";
+    const provider = typeof data.provider === "string" ? data.provider : "";
+    const flow = typeof data.flow === "string" ? data.flow : "";
+    const redirectUrl = typeof data.redirectUrl === "string" ? data.redirectUrl : undefined;
+    const error = typeof data.error === "string" ? data.error : undefined;
+    const notice = typeof data.notice === "string" ? data.notice : undefined;
+    const email = typeof data.email === "string" ? data.email : undefined;
+
+    if (status === "success") {
+      onSuccess?.({ provider, flow, redirectUrl, notice });
+    } else if (status === "cancelled") {
+      onCancel?.({ provider, flow });
+    } else {
+      onError?.({ provider, error, email });
+    }
   };
 
   const messageHandler = (event: MessageEvent) => {
@@ -99,21 +130,33 @@ export function openOAuthPopup({
     if (event.origin !== window.location.origin) return;
     if (event.data?.type !== "OAUTH_RESPONSE") return;
 
-    resolved = true;
-    cleanup();
-
-    const { status, provider, flow, redirectUrl, error, notice, email } = event.data;
-
-    if (status === "success") {
-      onSuccess?.({ provider: provider || "", flow: flow || "", redirectUrl, notice });
-    } else if (status === "cancelled") {
-      onCancel?.({ provider: provider || "", flow: flow || "" });
-    } else {
-      onError?.({ provider: provider || "", error, email });
-    }
+    handleOAuthResponse(event.data as Record<string, unknown>);
   };
 
   window.addEventListener("message", messageHandler);
+
+  // Fallback for HTTPS flows where COOP severs window.opener across provider redirects
+  if (typeof BroadcastChannel !== "undefined") {
+    try {
+      channel = new BroadcastChannel("vos_sync_oauth_popup");
+      channel.onmessage = (event: MessageEvent) => {
+        if (event.data?.type !== "OAUTH_RESPONSE") return;
+        try {
+          channel?.postMessage({ type: "OAUTH_RESPONSE_ACK" });
+        } catch {
+          // Ignore ack errors
+        }
+        handleOAuthResponse(event.data as Record<string, unknown>);
+        try {
+          if (popup && !popup.closed) popup.close();
+        } catch {
+          // Ignore cross-origin or browser close errors
+        }
+      };
+    } catch {
+      channel = null;
+    }
+  }
 
   // Poll for manual popup dismissal
   pollTimer = setInterval(() => {

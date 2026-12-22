@@ -101,24 +101,6 @@ function LoginForm() {
 
     React.useEffect(() => {
         const error = searchParams.get("error")
-        const queryEmail = searchParams.get("email")
-        if (
-            (error === "google_not_connected" ||
-                error === "google_not_linked" ||
-                error === "facebook_not_connected" ||
-                error === "facebook_not_linked" ||
-                error === "linkedin_not_connected" ||
-                error === "linkedin_not_linked") &&
-            queryEmail
-        ) {
-            queueMicrotask(() => {
-                setEmail(queryEmail)
-            })
-        }
-    }, [searchParams])
-
-    React.useEffect(() => {
-        const error = searchParams.get("error")
         if (!error) return
 
         const errorMap: Record<string, string> = {
@@ -363,11 +345,6 @@ function LoginForm() {
                                         size="sm"
                                         variant="default"
                                         onClick={() => {
-                                            const queryEmail = searchParams.get("email");
-                                            if (queryEmail) {
-                                                setEmail(queryEmail);
-                                                if (errors.email) setErrors((p) => ({ ...p, email: undefined }));
-                                            }
                                             passwordInputRef.current?.focus();
                                         }}
                                         className="h-8 px-3 text-xs font-medium"
@@ -405,11 +382,6 @@ function LoginForm() {
                                         size="sm"
                                         variant="default"
                                         onClick={() => {
-                                            const queryEmail = searchParams.get("email");
-                                            if (queryEmail) {
-                                                setEmail(queryEmail);
-                                                if (errors.email) setErrors((p) => ({ ...p, email: undefined }));
-                                            }
                                             passwordInputRef.current?.focus();
                                         }}
                                         className="h-8 px-3 text-xs font-medium"
@@ -447,11 +419,6 @@ function LoginForm() {
                                         size="sm"
                                         variant="default"
                                         onClick={() => {
-                                            const queryEmail = searchParams.get("email");
-                                            if (queryEmail) {
-                                                setEmail(queryEmail);
-                                                if (errors.email) setErrors((p) => ({ ...p, email: undefined }));
-                                            }
                                             passwordInputRef.current?.focus();
                                         }}
                                         className="h-8 px-3 text-xs font-medium"

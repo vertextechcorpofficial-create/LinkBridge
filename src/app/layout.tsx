@@ -2,6 +2,7 @@
 import type { Metadata } from "next"
 import { headers } from "next/headers"
 import { Geist, Geist_Mono } from "next/font/google"
+import "sonner/dist/styles.css"
 import "./globals.css"
 import { config } from '@fortawesome/fontawesome-svg-core'
 import '@fortawesome/fontawesome-svg-core/styles.css'

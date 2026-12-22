@@ -20,6 +20,37 @@ function getDirectusConfig(): { baseUrl: string; token: string } | null {
 const INLINE_SAFE_CONTENT_TYPES =
   /^image\/(?:png|jpeg|jpg|gif|webp|avif|bmp|x-icon|vnd\.microsoft\.icon)|^application\/pdf/i;
 
+const ALLOWED_FIT_MODES = new Set(["cover", "contain", "inside", "outside"]);
+const ALLOWED_IMAGE_FORMATS = new Set(["webp", "png", "jpg", "jpeg", "avif"]);
+
+function parseBoundedInt(raw: string | null, min: number, max: number): string | null {
+  if (!raw || !/^\d+$/.test(raw)) return null;
+  const num = Number(raw);
+  if (!Number.isSafeInteger(num) || num < min || num > max) return null;
+  return String(num);
+}
+
+function sanitizeAssetTransformQuery(searchParams: URLSearchParams): string {
+  const safe = new URLSearchParams();
+
+  const width = parseBoundedInt(searchParams.get("width"), 1, 2048);
+  if (width) safe.set("width", width);
+
+  const height = parseBoundedInt(searchParams.get("height"), 1, 2048);
+  if (height) safe.set("height", height);
+
+  const quality = parseBoundedInt(searchParams.get("quality"), 1, 100);
+  if (quality) safe.set("quality", quality);
+
+  const fit = searchParams.get("fit")?.toLowerCase();
+  if (fit && ALLOWED_FIT_MODES.has(fit)) safe.set("fit", fit);
+
+  const format = searchParams.get("format")?.toLowerCase();
+  if (format && ALLOWED_IMAGE_FORMATS.has(format)) safe.set("format", format);
+
+  return safe.toString();
+}
+
 /** Shared protected/public asset proxy used by the legacy URL aliases. */
 export async function proxyDirectusAsset(
   req: NextRequest,
@@ -35,7 +66,18 @@ export async function proxyDirectusAsset(
 
   const access = await authorizeAssetAccess(id, session);
   if (!access.allowed) {
-    if (access.notFound) return new NextResponse(null, { status: 404 });
+    if (access.notFound) {
+      return NextResponse.json(
+        { error: "Asset not found." },
+        {
+          status: 404,
+          headers: {
+            "X-Content-Type-Options": "nosniff",
+            "Cache-Control": "no-store",
+          },
+        },
+      );
+    }
     return NextResponse.json(
       { error: session ? "You are not authorized to access this asset." : "Unauthorized." },
       { status: session ? 403 : 401 },
@@ -43,7 +85,9 @@ export async function proxyDirectusAsset(
   }
 
   try {
-    const query = new URL(req.url).searchParams.toString();
+    const reqSearchParams = new URL(req.url).searchParams;
+    const query = sanitizeAssetTransformQuery(reqSearchParams);
+    const forceDownload = reqSearchParams.has("download");
     const baseAssetUrl = `${config.baseUrl}/assets/${encodeURIComponent(id)}`;
     const url = query ? `${baseAssetUrl}?${query}` : baseAssetUrl;
     let response = await fetch(url, {
@@ -59,7 +103,18 @@ export async function proxyDirectusAsset(
         cache: "no-store",
       });
     }
-    if (!response.ok) return new NextResponse(null, { status: response.status });
+    if (!response.ok) {
+      return NextResponse.json(
+        { error: "Asset unavailable." },
+        {
+          status: response.status,
+          headers: {
+            "X-Content-Type-Options": "nosniff",
+            "Cache-Control": "no-store",
+          },
+        },
+      );
+    }
 
     const contentType = response.headers.get("content-type") || "application/octet-stream";
     const isSafeInline = INLINE_SAFE_CONTENT_TYPES.test(contentType);
@@ -80,7 +135,7 @@ export async function proxyDirectusAsset(
       const lastModified = response.headers.get("last-modified");
       if (lastModified) responseHeaders["Last-Modified"] = lastModified;
     }
-    if (!isSafeInline) {
+    if (!isSafeInline || forceDownload) {
       responseHeaders["Content-Disposition"] = "attachment";
     }
     const contentLength = response.headers.get("content-length");

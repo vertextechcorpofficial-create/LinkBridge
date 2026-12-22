@@ -384,8 +384,8 @@ export function CompanyHeader({ company, onTabChange }: HeaderProps) {
       {/* Full View Lightbox Modal */}
       <Dialog open={!!previewImage} onOpenChange={(open) => !open && setPreviewImage(null)}>
         <DialogContent
-          className={`p-4 sm:p-6 bg-background border-border shadow-2xl transition-all duration-200 w-full ${previewImage?.type === "cover"
-              ? "max-w-[95vw] sm:max-w-5xl"
+          className={`p-4 sm:p-6 bg-background border-border shadow-2xl transition-all duration-200 w-full max-h-[95dvh] ${previewImage?.type === "cover"
+              ? "max-w-[95vw] sm:max-w-[90vw] 2xl:max-w-[1600px]"
               : "max-w-md sm:max-w-lg"
             }`}
         >
@@ -406,7 +406,7 @@ export function CompanyHeader({ company, onTabChange }: HeaderProps) {
                 width={0}
                 height={0}
                 sizes="100vw"
-                className="w-full h-auto max-h-[70vh] object-contain"
+                className="w-full h-auto max-h-[82vh] object-contain"
                 unoptimized
               />
             </div>

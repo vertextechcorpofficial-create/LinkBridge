@@ -2,9 +2,25 @@
 "use client";
 
 import * as React from "react";
-import { AlertTriangle, Pencil, Pin, PinOff, Trash2 } from "lucide-react";
+import {
+  AlertTriangle,
+  Copy,
+  Eye,
+  MoreHorizontal,
+  Pencil,
+  Pin,
+  PinOff,
+  Trash2,
+} from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { Switch } from "@/components/ui/switch";
 import {
   Table,
@@ -67,6 +83,13 @@ function StatusBadge({ status }: { status: SeasonStatus }) {
       </Badge>
     );
   }
+  if (status === "expired") {
+    return (
+      <Badge variant="outline" className="text-amber-700 dark:text-amber-400 border-amber-500/40 bg-amber-500/10">
+        Expired
+      </Badge>
+    );
+  }
   return (
     <Badge variant="outline" className="text-muted-foreground">
       Inactive
@@ -77,26 +100,45 @@ function StatusBadge({ status }: { status: SeasonStatus }) {
 export function SeasonTable({
   seasons,
   liveSeasonKey,
+  previewSeasonKey = null,
   overlaps,
   busyId,
+  isFiltered = false,
+  onClearFilters,
   onEdit,
+  onDuplicate,
+  onPreview,
   onToggleActive,
   onTogglePin,
   onRequestDelete,
 }: {
   seasons: AdminSeasonRecord[];
   liveSeasonKey: string | null;
+  previewSeasonKey?: string | null;
   overlaps: Map<number, SeasonOverlapWarning[]>;
   busyId: number | null;
+  isFiltered?: boolean;
+  onClearFilters?: () => void;
   onEdit: (season: AdminSeasonRecord) => void;
+  onDuplicate: (season: AdminSeasonRecord) => void;
+  onPreview: (season: AdminSeasonRecord) => void;
   onToggleActive: (season: AdminSeasonRecord) => void;
   onTogglePin: (season: AdminSeasonRecord) => void;
   onRequestDelete: (season: AdminSeasonRecord) => void;
 }) {
   if (seasons.length === 0) {
     return (
-      <div className="rounded-xl border border-dashed p-10 text-center text-sm text-muted-foreground">
-        No seasonal themes configured yet. Create a season to schedule holiday or event colors.
+      <div className="rounded-xl border border-dashed p-10 text-center space-y-3 text-sm text-muted-foreground">
+        <p>
+          {isFiltered
+            ? "No seasonal themes match your current search or filter."
+            : "No seasonal themes configured yet. Create a season to schedule holiday or event colors."}
+        </p>
+        {isFiltered && onClearFilters && (
+          <Button type="button" variant="outline" size="sm" onClick={onClearFilters}>
+            Clear filters
+          </Button>
+        )}
       </div>
     );
   }
@@ -109,7 +151,7 @@ export function SeasonTable({
             <TableHead>Name</TableHead>
             <TableHead>Palette</TableHead>
             <TableHead>Dates (Manila)</TableHead>
-            <TableHead className="w-20">
+            <TableHead className="w-16 text-center">
               <Tooltip>
                 <TooltipTrigger asChild>
                   <span className="cursor-help underline decoration-dotted underline-offset-4">
@@ -124,7 +166,7 @@ export function SeasonTable({
             <TableHead>Announcement banner</TableHead>
             <TableHead>Status</TableHead>
             <TableHead>Updated</TableHead>
-            <TableHead className="text-right">Actions</TableHead>
+            <TableHead className="w-[84px] text-right">Actions</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -132,33 +174,43 @@ export function SeasonTable({
             const status = getSeasonStatus(season, liveSeasonKey);
             const rowOverlaps = overlaps.get(season.season_id) ?? [];
             const isBusy = busyId === season.season_id;
+            const isPreviewing = previewSeasonKey === season.season_key;
+            const windowRange = formatSeasonWindow(season).replace(/\s*\(yearly\)$/i, "");
 
             return (
               <TableRow key={season.season_id}>
-                <TableCell className="align-top">
+                <TableCell className="align-top whitespace-normal max-w-[200px]">
                   <div className="font-semibold text-foreground">{season.season_name}</div>
                   <div className="text-xs text-muted-foreground font-mono">
                     {season.season_key}
                   </div>
                   {rowOverlaps.length > 0 && (
-                    <div className="mt-1.5 space-y-1">
-                      {rowOverlaps.map((ov) => (
-                        <div
-                          key={ov.otherSeasonId}
-                          className="inline-flex items-start gap-1.5 rounded-md bg-amber-500/10 px-2 py-1 text-[11px] text-amber-800 dark:text-amber-300 border border-amber-500/20"
-                        >
-                          <AlertTriangle className="h-3.5 w-3.5 shrink-0 mt-0.5" />
-                          <span>
-                            Overlaps with <strong>{ov.otherSeasonName}</strong> —{" "}
-                            <strong>{ov.winnerName}</strong> wins.
+                    <div className="mt-1.5">
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <span className="inline-flex max-w-full cursor-help items-center gap-1 rounded-md border border-amber-500/25 bg-amber-500/10 px-2 py-0.5 text-[11px] font-medium text-amber-800 dark:text-amber-300">
+                            <AlertTriangle className="h-3 w-3 shrink-0" />
+                            <span className="truncate">
+                              {rowOverlaps.length > 1
+                                ? `Overlaps (${rowOverlaps.length})`
+                                : `Overlaps · ${rowOverlaps[0]!.winnerName} wins`}
+                            </span>
                           </span>
-                        </div>
-                      ))}
+                        </TooltipTrigger>
+                        <TooltipContent className="max-w-xs space-y-1 text-left">
+                          {rowOverlaps.map((ov) => (
+                            <p key={ov.otherSeasonId} className="text-xs">
+                              Overlaps with <strong>{ov.otherSeasonName}</strong> —{" "}
+                              <strong>{ov.winnerName}</strong> wins.
+                            </p>
+                          ))}
+                        </TooltipContent>
+                      </Tooltip>
                     </div>
                   )}
                 </TableCell>
 
-                <TableCell className="align-top">
+                <TableCell className="align-top whitespace-normal max-w-[170px]">
                   <div className="space-y-1">
                     <PalettePreview
                       paletteKey={season.palette_key}
@@ -169,7 +221,7 @@ export function SeasonTable({
                         to: season.custom_to_hex,
                       }}
                     />
-                    <div className="text-[11px] text-muted-foreground">
+                    <div className="text-[11px] text-muted-foreground leading-snug">
                       {(() => {
                         if (!season.decor_enabled) return "Colors only";
                         const resolved = resolveMotifConfig(
@@ -193,23 +245,26 @@ export function SeasonTable({
                   </div>
                 </TableCell>
 
-                <TableCell className="align-top text-xs sm:text-sm whitespace-nowrap">
-                  {formatSeasonWindow(season)}
+                <TableCell className="align-top whitespace-normal text-xs sm:text-sm">
+                  <div className="whitespace-nowrap">{windowRange}</div>
+                  <div className="text-[11px] text-muted-foreground">
+                    {season.recurs_yearly ? "Yearly" : "One-off"}
+                  </div>
                 </TableCell>
 
-                <TableCell className="align-top font-mono text-xs sm:text-sm">
+                <TableCell className="align-top font-mono text-xs sm:text-sm text-center w-16">
                   {season.priority}
                 </TableCell>
 
-                <TableCell className="align-top max-w-xs">
+                <TableCell className="align-top whitespace-normal max-w-[220px]">
                   {season.banner_enabled && season.banner_text ? (
-                    <div className="space-y-0.5 text-xs">
+                    <div className="space-y-0.5 text-xs min-w-0">
                       <div className="flex flex-wrap items-center gap-1.5">
                         <Badge variant="outline" className="text-[10px] py-0">
                           {season.banner_scope === "public" ? "All public pages" : "Homepage"}
                         </Badge>
                         {season.banner_badge && (
-                          <span className="text-[11px] font-semibold text-primary">
+                          <span className="text-[11px] font-semibold text-primary truncate">
                             {season.banner_badge}
                           </span>
                         )}
@@ -228,69 +283,53 @@ export function SeasonTable({
                 </TableCell>
 
                 <TableCell className="align-top">
-                  <div className="flex items-center gap-2">
-                    <StatusBadge status={status} />
-                    <Tooltip>
-                      <TooltipTrigger asChild>
-                        <span className="inline-flex">
-                          <Switch
-                            size="sm"
-                            checked={season.is_active}
-                            disabled={isBusy}
-                            onCheckedChange={() => onToggleActive(season)}
-                            aria-label={`Toggle ${season.season_name} active state`}
-                          />
-                        </span>
-                      </TooltipTrigger>
-                      <TooltipContent>
-                        {season.is_active ? "Disable this season" : "Enable this season"}
-                      </TooltipContent>
-                    </Tooltip>
+                  <div className="space-y-1">
+                    <div className="flex items-center gap-2">
+                      <StatusBadge status={status} />
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <span className="inline-flex">
+                            <Switch
+                              size="sm"
+                              checked={season.is_active}
+                              disabled={isBusy}
+                              onCheckedChange={() => onToggleActive(season)}
+                              aria-label={`Toggle ${season.season_name} active state`}
+                            />
+                          </span>
+                        </TooltipTrigger>
+                        <TooltipContent>
+                          {season.is_active ? "Disable this season" : "Enable this season"}
+                        </TooltipContent>
+                      </Tooltip>
+                    </div>
+                    {isPreviewing && (
+                      <Badge
+                        variant="outline"
+                        className="text-[10px] py-0 text-amber-700 dark:text-amber-400 border-amber-500/40 bg-amber-500/10 gap-1"
+                      >
+                        <Eye className="h-2.5 w-2.5" />
+                        Previewing
+                      </Badge>
+                    )}
                   </div>
                 </TableCell>
 
-                <TableCell className="align-top text-xs text-muted-foreground whitespace-nowrap">
-                  <div className="text-foreground/90">
+                <TableCell className="align-top whitespace-normal text-xs text-muted-foreground max-w-[140px]">
+                  <div className="text-foreground/90 truncate">
                     {season.updated_by_name ?? "Seed / System"}
                   </div>
-                  <div>{formatUpdatedAt(season.updated_at)}</div>
+                  <div className="text-[11px]">{formatUpdatedAt(season.updated_at)}</div>
                 </TableCell>
 
-                <TableCell className="align-top text-right whitespace-nowrap">
+                <TableCell className="align-top text-right whitespace-nowrap w-[84px]">
                   <div className="inline-flex items-center gap-1">
-                    <Tooltip>
-                      <TooltipTrigger asChild>
-                        <Button
-                          variant={season.is_pinned ? "secondary" : "ghost"}
-                          size="icon"
-                          disabled={isBusy}
-                          onClick={() => onTogglePin(season)}
-                          className={season.is_pinned ? "text-primary" : undefined}
-                          aria-label={
-                            season.is_pinned
-                              ? `Unpin ${season.season_name}`
-                              : `Pin ${season.season_name} live now`
-                          }
-                        >
-                          {season.is_pinned ? (
-                            <PinOff className="h-4 w-4" />
-                          ) : (
-                            <Pin className="h-4 w-4" />
-                          )}
-                        </Button>
-                      </TooltipTrigger>
-                      <TooltipContent>
-                        {season.is_pinned
-                          ? "Clear live override (return to schedule)"
-                          : "Pin live now (override date schedule)"}
-                      </TooltipContent>
-                    </Tooltip>
-
                     <Tooltip>
                       <TooltipTrigger asChild>
                         <Button
                           variant="ghost"
                           size="icon"
+                          className="h-8 w-8"
                           disabled={isBusy}
                           onClick={() => onEdit(season)}
                           aria-label={`Edit ${season.season_name}`}
@@ -301,21 +340,57 @@ export function SeasonTable({
                       <TooltipContent>Edit season</TooltipContent>
                     </Tooltip>
 
-                    <Tooltip>
-                      <TooltipTrigger asChild>
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
                         <Button
                           variant="ghost"
                           size="icon"
+                          className="h-8 w-8"
                           disabled={isBusy}
+                          aria-label={`More actions for ${season.season_name}`}
+                        >
+                          <MoreHorizontal className="h-4 w-4" />
+                        </Button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="end" className="w-48">
+                        <DropdownMenuItem
+                          onClick={() => onTogglePin(season)}
+                          className={season.is_pinned ? "text-primary font-medium" : undefined}
+                        >
+                          {season.is_pinned ? (
+                            <PinOff className="h-4 w-4" />
+                          ) : (
+                            <Pin className="h-4 w-4" />
+                          )}
+                          <span>
+                            {season.is_pinned ? "Clear live override" : "Pin live now"}
+                          </span>
+                        </DropdownMenuItem>
+                        <DropdownMenuItem
+                          onClick={() => onPreview(season)}
+                          className={
+                            isPreviewing
+                              ? "text-amber-700 dark:text-amber-400 font-medium"
+                              : undefined
+                          }
+                        >
+                          <Eye className="h-4 w-4" />
+                          <span>{isPreviewing ? "Stop previewing" : "Preview on site"}</span>
+                        </DropdownMenuItem>
+                        <DropdownMenuItem onClick={() => onDuplicate(season)}>
+                          <Copy className="h-4 w-4" />
+                          <span>Duplicate season</span>
+                        </DropdownMenuItem>
+                        <DropdownMenuSeparator />
+                        <DropdownMenuItem
                           onClick={() => onRequestDelete(season)}
-                          className="text-destructive hover:text-destructive"
-                          aria-label={`Delete ${season.season_name}`}
+                          className="text-destructive focus:text-destructive"
                         >
                           <Trash2 className="h-4 w-4" />
-                        </Button>
-                      </TooltipTrigger>
-                      <TooltipContent>Delete season</TooltipContent>
-                    </Tooltip>
+                          <span>Delete season</span>
+                        </DropdownMenuItem>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
                   </div>
                 </TableCell>
               </TableRow>

@@ -1,4 +1,3 @@
-/* eslint-disable react-hooks/set-state-in-effect */
 // src/components/theme/ThemeSettingsProvider.tsx
 "use client";
 
@@ -7,8 +6,9 @@ import { useTheme } from "next-themes";
 
 import {
     DEFAULT_THEME_SETTINGS,
-    loadSettingsFromStorage,
+    getThemeSettingsSnapshot,
     saveSettingsToStorage,
+    subscribeThemeSettings,
     accentTripletsForMode,
     type ThemeSettings,
 } from "./theme-settings";
@@ -65,28 +65,31 @@ function applyAccent(accent: ThemeSettings["accent"], isDark: boolean) {
     root.style.setProperty("--sidebar-primary-foreground", "0 0% 100%");
 }
 
+const SERVER_SNAPSHOT = () => DEFAULT_THEME_SETTINGS;
+
 export default function ThemeSettingsProvider({
     children,
+    seasonKey = null,
     seasonId = null,
     seasonMotif = null,
     seasonMotifConfig = null,
     seasonDecorEnabled = false,
+    seasonColorSignature = null,
 }: {
     children: React.ReactNode;
+    seasonKey?: string | null;
     seasonId?: string | null;
     seasonMotif?: string | null;
     seasonMotifConfig?: ResolvedMotifConfig | null;
     seasonDecorEnabled?: boolean;
+    seasonColorSignature?: string | null;
 }) {
     const { theme, systemTheme } = useTheme();
-    const [mounted, setMounted] = React.useState(false);
-
-    const [settings, setSettings] = React.useState<ThemeSettings>(DEFAULT_THEME_SETTINGS);
-
-    React.useEffect(() => {
-        setMounted(true);
-        setSettings(loadSettingsFromStorage());
-    }, []);
+    const settings = React.useSyncExternalStore(
+        subscribeThemeSettings,
+        getThemeSettingsSnapshot,
+        SERVER_SNAPSHOT
+    );
 
     const resolvedTheme = theme === "system" ? systemTheme : theme;
     const isDark = resolvedTheme === "dark";
@@ -96,16 +99,20 @@ export default function ThemeSettingsProvider({
         : isPresetPaletteKey(seasonId)
         ? seasonId
         : null;
+    const showSeasonalColors = Boolean(
+        activeSeasonPalette && settings.seasonalColors && settings.accent === "blue"
+    );
     const showSeasonalDecor = Boolean(
-        activeSeasonPalette && seasonDecorEnabled && settings.seasonalColors
+        activeSeasonPalette &&
+            seasonDecorEnabled &&
+            settings.seasonalColors &&
+            settings.seasonalDecor
     );
 
     React.useEffect(() => {
-        if (!mounted) return;
-
         // Keep <html> attributes in sync on client router.refresh() (Next.js App Router does not
         // always remove stale attributes on <html> during soft refreshes).
-        if (activeSeasonPalette) {
+        if (showSeasonalColors && activeSeasonPalette) {
             document.documentElement.setAttribute("data-palette", activeSeasonPalette);
         } else {
             document.documentElement.removeAttribute("data-palette");
@@ -117,33 +124,32 @@ export default function ThemeSettingsProvider({
 
         // Seasonal palette applies only for users on the default Blue accent with the toggle on.
         // Removing inline properties lets :root[data-palette] / .dark[data-palette] take over cleanly.
-        if (activeSeasonPalette && settings.seasonalColors && settings.accent === "blue") {
+        if (showSeasonalColors) {
             clearAccent();
         } else {
             applyAccent(settings.accent, isDark);
         }
 
         // Sync the global decor gate so pure-CSS seasonal element rules in seasons.css
-        // respond immediately to the user's "Seasonal theme" toggle without re-rendering primitives.
+        // respond immediately to the user's "Seasonal theme" mode without re-rendering primitives.
         if (showSeasonalDecor) {
             document.documentElement.setAttribute("data-season-decor", "on");
         } else {
             document.documentElement.removeAttribute("data-season-decor");
         }
+    }, [settings, isDark, activeSeasonPalette, showSeasonalColors, showSeasonalDecor]);
 
-        // Persist
-        saveSettingsToStorage(settings);
-    }, [mounted, settings, isDark, activeSeasonPalette, showSeasonalDecor]);
+    const setSettings = React.useCallback((next: ThemeSettings) => {
+        saveSettingsToStorage(next);
+    }, []);
 
-    const updateSettings = React.useCallback(
-        (patch: Partial<ThemeSettings>) => {
-            setSettings((prev) => ({ ...prev, ...patch }));
-        },
-        []
-    );
+    const updateSettings = React.useCallback((patch: Partial<ThemeSettings>) => {
+        const current = getThemeSettingsSnapshot();
+        saveSettingsToStorage({ ...current, ...patch });
+    }, []);
 
     const resetSettings = React.useCallback(() => {
-        setSettings(DEFAULT_THEME_SETTINGS);
+        saveSettingsToStorage(DEFAULT_THEME_SETTINGS);
     }, []);
 
     const ctxValue = React.useMemo(
@@ -152,18 +158,25 @@ export default function ThemeSettingsProvider({
             setSettings,
             updateSettings,
             resetSettings,
+            activeSeasonKey: seasonKey,
             activeSeasonPalette,
             activeSeasonMotif,
             activeMotifConfig: seasonMotifConfig,
+            seasonColorSignature,
+            showSeasonalColors,
             showSeasonalDecor,
         }),
         [
             settings,
+            setSettings,
             updateSettings,
             resetSettings,
+            seasonKey,
             activeSeasonPalette,
             activeSeasonMotif,
             seasonMotifConfig,
+            seasonColorSignature,
+            showSeasonalColors,
             showSeasonalDecor,
         ]
     );

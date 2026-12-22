@@ -3,7 +3,7 @@
 
 import * as React from "react";
 import { useTheme } from "next-themes";
-import { AlertTriangle, CheckCircle2, Info } from "lucide-react";
+import { AlertTriangle, CheckCircle2, ExternalLink, Info } from "lucide-react";
 import {
   PALETTE_KEYS,
   PALETTE_LABELS,
@@ -22,6 +22,10 @@ import {
   type MotifKeyOption,
 } from "@/modules/public/site-season/motif-config";
 import { deriveCustomPalette } from "@/modules/public/site-season/custom-palette";
+import {
+  formatShortEndDate,
+  isSafeInternalHref,
+} from "@/modules/public/site-season/site-season.helpers";
 import type { BannerScope } from "@/modules/public/site-season/types";
 import { SeasonBannerCard } from "@/components/public/SeasonBanner";
 import { Button } from "@/components/ui/button";
@@ -53,42 +57,59 @@ const DEFAULT_CUSTOM_PRIMARY = "#0f766e";
 const DEFAULT_CUSTOM_VIA = "#06b6d4";
 const DEFAULT_CUSTOM_TO = "#6366f1";
 
-function initialState(season: AdminSeasonRecord | null): SeasonFormValues {
-  if (season) {
-    const paletteKey = isPaletteKey(season.palette_key) ? season.palette_key : PALETTE_KEYS[0];
+function slugifySeasonKey(name: string): string {
+  return name
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 64);
+}
+
+function initialState(
+  season: AdminSeasonRecord | null,
+  duplicateFrom: AdminSeasonRecord | null = null
+): SeasonFormValues {
+  const source = season ?? duplicateFrom;
+  if (source) {
+    const isDuplicate = Boolean(!season && duplicateFrom);
+    const paletteKey = isPaletteKey(source.palette_key) ? source.palette_key : PALETTE_KEYS[0];
     const motifKey: MotifKeyOption | "none" | null =
-      season.motif_key === "none"
+      source.motif_key === "none"
         ? "none"
-        : isMotifKeyOption(season.motif_key)
-        ? season.motif_key
+        : isMotifKeyOption(source.motif_key)
+        ? source.motif_key
         : isPresetPaletteKey(paletteKey)
         ? paletteKey
         : null;
+    const baseKey = isDuplicate
+      ? `${source.season_key.slice(0, 58)}-copy`
+      : source.season_key;
     return {
-      season_key: season.season_key,
-      season_name: season.season_name,
+      season_key: baseKey,
+      season_name: isDuplicate ? `${source.season_name} (Copy)` : source.season_name,
       palette_key: paletteKey,
-      custom_primary_hex: season.custom_primary_hex ?? DEFAULT_CUSTOM_PRIMARY,
-      custom_via_hex: season.custom_via_hex ?? DEFAULT_CUSTOM_VIA,
-      custom_to_hex: season.custom_to_hex ?? DEFAULT_CUSTOM_TO,
+      custom_primary_hex: source.custom_primary_hex ?? DEFAULT_CUSTOM_PRIMARY,
+      custom_via_hex: source.custom_via_hex ?? DEFAULT_CUSTOM_VIA,
+      custom_to_hex: source.custom_to_hex ?? DEFAULT_CUSTOM_TO,
       motif_key: motifKey,
-      motif_config: season.motif_config ?? null,
-      start_date: season.start_date,
-      end_date: season.end_date,
-      recurs_yearly: season.recurs_yearly,
-      priority: season.priority,
-      is_active: season.is_active,
-      is_pinned: season.is_pinned,
-      decor_enabled: season.decor_enabled,
-      banner_enabled: season.banner_enabled,
-      banner_scope: season.banner_scope ?? "home",
-      banner_badge: season.banner_badge ?? "",
-      banner_text: season.banner_text ?? "",
-      banner_cta_label: season.banner_cta_label ?? "",
-      banner_cta_href: season.banner_cta_href ?? "",
-      banner_dismissible: season.banner_dismissible ?? true,
-      banner_show_end_date: season.banner_show_end_date ?? false,
-      content_version: season.content_version,
+      motif_config: source.motif_config ?? null,
+      start_date: source.start_date,
+      end_date: source.end_date,
+      recurs_yearly: source.recurs_yearly,
+      priority: source.priority,
+      is_active: isDuplicate ? false : source.is_active,
+      is_pinned: isDuplicate ? false : source.is_pinned,
+      decor_enabled: source.decor_enabled,
+      banner_enabled: source.banner_enabled,
+      banner_scope: source.banner_scope ?? "home",
+      banner_badge: source.banner_badge ?? "",
+      banner_text: source.banner_text ?? "",
+      banner_cta_label: source.banner_cta_label ?? "",
+      banner_cta_href: source.banner_cta_href ?? "",
+      banner_dismissible: source.banner_dismissible ?? true,
+      banner_show_end_date: source.banner_show_end_date ?? false,
+      content_version: isDuplicate ? undefined : source.content_version,
     };
   }
   return {
@@ -159,20 +180,31 @@ function ColorPickerField({
 export function SeasonFormModal({
   open,
   season,
+  duplicateFrom = null,
   submitting,
   onOpenChange,
   onSubmit,
 }: {
   open: boolean;
   season: AdminSeasonRecord | null;
+  duplicateFrom?: AdminSeasonRecord | null;
   submitting: boolean;
   onOpenChange: (open: boolean) => void;
   onSubmit: (values: SeasonFormValues) => Promise<boolean>;
 }) {
   const isEditing = Boolean(season);
+  const isDuplicating = Boolean(!season && duplicateFrom);
   const { resolvedTheme } = useTheme();
-  const isDark = resolvedTheme === "dark";
-  const [form, setForm] = React.useState<SeasonFormValues>(() => initialState(season));
+  const [previewMode, setPreviewMode] = React.useState<"light" | "dark">(() =>
+    resolvedTheme === "dark" ? "dark" : "light"
+  );
+  const isPreviewDark = previewMode === "dark";
+  const [form, setForm] = React.useState<SeasonFormValues>(() =>
+    initialState(season, duplicateFrom)
+  );
+  const [keyManuallyEdited, setKeyManuallyEdited] = React.useState(
+    Boolean(season || duplicateFrom)
+  );
   const [fieldError, setFieldError] = React.useState<string | null>(null);
 
   const isCustom = form.palette_key === "custom";
@@ -213,7 +245,7 @@ export function SeasonFormModal({
 
   const bannerPreviewStyle = React.useMemo<React.CSSProperties>(() => {
     if (isCustom && customDerived) {
-      const mode = isDark ? customDerived.dark : customDerived.light;
+      const mode = isPreviewDark ? customDerived.dark : customDerived.light;
       return {
         "--primary": mode.primary,
         "--primary-foreground": mode.primaryForeground,
@@ -225,14 +257,14 @@ export function SeasonFormModal({
       const sw = PALETTE_SWATCHES[form.palette_key];
       const unwrap = (hsl: string) => hsl.replace(/^hsl\(|\)$/g, "");
       return {
-        "--primary": unwrap(isDark ? sw.darkPrimary : sw.primary),
-        "--primary-foreground": isDark ? "240 6% 10%" : "0 0% 100%",
+        "--primary": unwrap(isPreviewDark ? sw.darkPrimary : sw.primary),
+        "--primary-foreground": isPreviewDark ? "240 6% 10%" : "0 0% 100%",
         "--season-via": sw.via,
         "--season-to": sw.to,
       } as React.CSSProperties;
     }
     return {};
-  }, [isCustom, customDerived, isDark, form.palette_key]);
+  }, [isCustom, customDerived, isPreviewDark, form.palette_key]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -262,7 +294,11 @@ export function SeasonFormModal({
       <DialogContent className="sm:max-w-2xl max-h-[90dvh] overflow-y-auto wrap-anywhere">
         <DialogHeader>
           <DialogTitle>
-            {isEditing ? `Edit "${season?.season_name}"` : "Add seasonal theme"}
+            {isEditing
+              ? `Edit "${season?.season_name}"`
+              : isDuplicating
+              ? `Duplicate "${duplicateFrom?.season_name}"`
+              : "Add seasonal theme"}
           </DialogTitle>
           <DialogDescription>
             Schedule a preset or custom color theme across LinkBridge, pin it live immediately, and configure an optional announcement banner.
@@ -282,7 +318,17 @@ export function SeasonFormModal({
               <Input
                 id="season-name"
                 value={form.season_name}
-                onChange={(e) => setForm((f) => ({ ...f, season_name: e.target.value }))}
+                onChange={(e) => {
+                  const nextName = e.target.value;
+                  setForm((f) => ({
+                    ...f,
+                    season_name: nextName,
+                    season_key:
+                      !isEditing && !keyManuallyEdited
+                        ? slugifySeasonKey(nextName)
+                        : f.season_key,
+                  }));
+                }}
                 placeholder="e.g. Christmas Season"
                 maxLength={120}
                 required
@@ -313,9 +359,10 @@ export function SeasonFormModal({
               <Input
                 id="season-key"
                 value={form.season_key}
-                onChange={(e) =>
-                  setForm((f) => ({ ...f, season_key: e.target.value.toLowerCase() }))
-                }
+                onChange={(e) => {
+                  setKeyManuallyEdited(true);
+                  setForm((f) => ({ ...f, season_key: e.target.value.toLowerCase() }));
+                }}
                 placeholder="e.g. christmas"
                 maxLength={64}
                 required
@@ -591,8 +638,11 @@ export function SeasonFormModal({
               <MotifConfigEditor
                 motifKey={form.motif_key}
                 motifConfig={editableMotifConfig}
+                hasCustomOverrides={Boolean(form.motif_config)}
                 resolvedPreview={resolvedPreviewMotif}
                 previewStyle={bannerPreviewStyle}
+                previewMode={previewMode}
+                onPreviewModeChange={setPreviewMode}
                 onChange={(nextKey, nextConfig) =>
                   setForm((f) => ({
                     ...f,
@@ -612,7 +662,7 @@ export function SeasonFormModal({
                   Announcement banner
                 </Label>
                 <span className="text-[11px] text-muted-foreground">
-                  Optional frosted-glass announcement shown on the Homepage (or all public pages). Dashboards stay colors-only.
+                  Solid primary announcement bar shown on the Homepage or all public pages.
                 </span>
               </div>
               <Switch
@@ -684,16 +734,34 @@ export function SeasonFormModal({
 
                   <div className="grid gap-1.5">
                     <Label htmlFor="banner-cta-href">Button link</Label>
-                    <Input
-                      id="banner-cta-href"
-                      value={form.banner_cta_href ?? ""}
-                      onChange={(e) =>
-                        setForm((f) => ({ ...f, banner_cta_href: e.target.value }))
-                      }
-                      placeholder="/find-jobs"
-                      maxLength={300}
-                      required
-                    />
+                    <div className="flex items-center gap-1.5">
+                      <Input
+                        id="banner-cta-href"
+                        value={form.banner_cta_href ?? ""}
+                        onChange={(e) =>
+                          setForm((f) => ({ ...f, banner_cta_href: e.target.value }))
+                        }
+                        placeholder="/find-jobs"
+                        maxLength={300}
+                        required
+                      />
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="icon"
+                        disabled={!isSafeInternalHref(form.banner_cta_href?.trim() ?? "")}
+                        aria-label="Test button link"
+                        title="Open link in a new tab to verify it"
+                        onClick={() => {
+                          const target = form.banner_cta_href?.trim() ?? "";
+                          if (isSafeInternalHref(target)) {
+                            window.open(target, "_blank", "noopener,noreferrer");
+                          }
+                        }}
+                      >
+                        <ExternalLink className="h-3.5 w-3.5" />
+                      </Button>
+                    </div>
                     <p className="text-[11px] text-muted-foreground">
                       Internal path starting with &quot;/&quot;. Verify the link returns real results.
                     </p>
@@ -736,7 +804,11 @@ export function SeasonFormModal({
                     text={form.banner_text?.trim() || "Your announcement message will appear here."}
                     ctaLabel={form.banner_cta_label?.trim() || "Browse jobs"}
                     href={form.banner_cta_href?.trim() || "/find-jobs"}
-                    endDateLabel={form.banner_show_end_date ? `Ends ${form.end_date}` : null}
+                    endDateLabel={
+                      form.banner_show_end_date
+                        ? formatShortEndDate(form.end_date, form.recurs_yearly)
+                        : null
+                    }
                     dismissible={form.banner_dismissible}
                     pattern={
                       form.decor_enabled && resolvedPreviewMotif?.banner.enabled

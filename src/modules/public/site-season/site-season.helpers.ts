@@ -39,7 +39,7 @@ export function monthDayOf(dateStr: string): number {
   return Number(match[2]) * 100 + Number(match[3]);
 }
 
-function formatShortEndDate(dateStr: string, recursYearly: boolean): string | null {
+export function formatShortEndDate(dateStr: string, recursYearly: boolean): string | null {
   const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(dateStr);
   if (!m) return null;
   const mon = MONTHS[Number(m[2]) - 1];
@@ -160,17 +160,25 @@ export function resolveActiveSeason(
     const previewed = usable
       .filter((r) => r.season_key === options.previewKey && (r.is_active || options.includeInactive))
       .sort(compareSeasons)[0];
-    if (previewed) return toActiveSeason(previewed);
+    if (previewed) {
+      const active = toActiveSeason(previewed);
+      return active ? { ...active, isPreview: true } : null;
+    }
   }
 
   const pinned = usable
     .filter((r) => r.is_active && r.is_pinned)
     .sort(compareSeasons)[0];
-  if (pinned) return toActiveSeason(pinned);
+  if (pinned) {
+    const active = toActiveSeason(pinned);
+    return active ? { ...active, isPreview: false } : null;
+  }
 
   const today = manilaDate(now);
   const live = usable
     .filter((r) => r.is_active && isSeasonInWindow(r, today))
     .sort(compareSeasons)[0];
-  return live ? toActiveSeason(live) : null;
+  if (!live) return null;
+  const active = toActiveSeason(live);
+  return active ? { ...active, isPreview: false } : null;
 }

@@ -27,6 +27,14 @@ const BACKDROP_CLASS: Record<PresetPaletteKey, string> = {
     "bg-[radial-gradient(1100px_650px_at_85%_-10%,rgba(37,99,235,0.12),transparent_60%),radial-gradient(900px_550px_at_10%_105%,rgba(220,38,38,0.09),transparent_60%),radial-gradient(700px_420px_at_50%_0%,rgba(234,179,8,0.12),transparent_60%),linear-gradient(180deg,#FAFCFF_0%,#F2F6FD_100%)] dark:bg-[radial-gradient(1100px_650px_at_85%_-10%,rgba(37,99,235,0.24),transparent_60%),radial-gradient(900px_550px_at_10%_105%,rgba(220,38,38,0.16),transparent_60%),radial-gradient(700px_420px_at_50%_0%,rgba(234,179,8,0.14),transparent_60%),linear-gradient(180deg,#070B18_0%,#0B1226_100%)]",
   halloween:
     "bg-[radial-gradient(1100px_650px_at_85%_-10%,rgba(147,51,234,0.12),transparent_60%),radial-gradient(900px_550px_at_10%_105%,rgba(249,115,22,0.1),transparent_60%),linear-gradient(180deg,#FDFBFF_0%,#F5EFFB_100%)] dark:bg-[radial-gradient(1100px_650px_at_85%_-10%,rgba(147,51,234,0.26),transparent_60%),radial-gradient(900px_550px_at_10%_105%,rgba(249,115,22,0.16),transparent_60%),linear-gradient(180deg,#0B0714_0%,#140B24_100%)]",
+  valentines:
+    "bg-[radial-gradient(1100px_650px_at_85%_-10%,rgba(190,24,93,0.11),transparent_60%),radial-gradient(900px_550px_at_10%_105%,rgba(244,63,94,0.10),transparent_60%),linear-gradient(180deg,#FFF8FB_0%,#FCEEF5_100%)] dark:bg-[radial-gradient(1100px_650px_at_85%_-10%,rgba(219,39,119,0.24),transparent_60%),radial-gradient(900px_550px_at_10%_105%,rgba(244,63,94,0.16),transparent_60%),linear-gradient(180deg,#140610_0%,#210A19_100%)]",
+  lunar:
+    "bg-[radial-gradient(1100px_650px_at_85%_-10%,rgba(217,119,6,0.12),transparent_60%),radial-gradient(900px_550px_at_10%_105%,rgba(220,38,38,0.10),transparent_60%),linear-gradient(180deg,#FFFBF2_0%,#FCF0E3_100%)] dark:bg-[radial-gradient(1100px_650px_at_85%_-10%,rgba(245,158,11,0.22),transparent_60%),radial-gradient(900px_550px_at_10%_105%,rgba(220,38,38,0.16),transparent_60%),linear-gradient(180deg,#140A06_0%,#211008_100%)]",
+  newyear:
+    "bg-[radial-gradient(1100px_650px_at_85%_-10%,rgba(109,40,217,0.12),transparent_60%),radial-gradient(900px_550px_at_10%_105%,rgba(14,165,233,0.10),transparent_60%),radial-gradient(700px_420px_at_50%_0%,rgba(234,179,8,0.11),transparent_60%),linear-gradient(180deg,#F9F8FF_0%,#F1F0FE_100%)] dark:bg-[radial-gradient(1100px_650px_at_85%_-10%,rgba(124,58,237,0.25),transparent_60%),radial-gradient(900px_550px_at_10%_105%,rgba(56,189,248,0.16),transparent_60%),radial-gradient(700px_420px_at_50%_0%,rgba(250,204,21,0.13),transparent_60%),linear-gradient(180deg,#08061A_0%,#0F0B29_100%)]",
+  summer:
+    "bg-[radial-gradient(1100px_650px_at_85%_-10%,rgba(8,145,178,0.11),transparent_60%),radial-gradient(900px_550px_at_10%_105%,rgba(245,158,11,0.11),transparent_60%),linear-gradient(180deg,#F6FCFD_0%,#EDF7F9_100%)] dark:bg-[radial-gradient(1100px_650px_at_85%_-10%,rgba(6,182,212,0.20),transparent_60%),radial-gradient(900px_550px_at_10%_105%,rgba(251,146,60,0.14),transparent_60%),linear-gradient(180deg,#041014_0%,#071A21_100%)]",
 };
 
 const DYNAMIC_BACKDROP_STYLE: React.CSSProperties = {
@@ -471,9 +479,11 @@ function makeParticles(params: {
 export function SeasonalBackground({
   config,
   palette,
+  colorSignature = null,
 }: {
   config?: ResolvedMotifConfig | null;
   palette?: PresetPaletteKey | null;
+  colorSignature?: string | null;
 }) {
   const resolved = config ?? (palette ? resolveMotifConfig(palette, palette, null) : null);
   const bg = resolved?.background;
@@ -736,7 +746,7 @@ export function SeasonalBackground({
       resetScrollRef.current = null;
       cleanupListeners?.();
     };
-  }, [themeReady, shape, motion, density, emojiKey, useSeasonColors, isDark]);
+  }, [themeReady, shape, motion, density, emojiKey, useSeasonColors, isDark, colorSignature]);
 
   if (!bg?.enabled) return null;
 

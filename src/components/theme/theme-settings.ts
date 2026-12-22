@@ -15,6 +15,7 @@ export type ThemeSettings = {
     radiusRem: number; // e.g. 0.75
     density: DensityMode;
     seasonalColors: boolean;
+    seasonalDecor: boolean;
 };
 
 export const THEME_SETTINGS_STORAGE_KEY = "vos_theme_settings_v1";
@@ -27,6 +28,7 @@ export const DEFAULT_THEME_SETTINGS: ThemeSettings = {
     radiusRem: 0.75,
     density: "comfortable",
     seasonalColors: true,
+    seasonalDecor: true,
 };
 
 /**
@@ -83,6 +85,10 @@ export function safeParseSettings(raw: string | null): ThemeSettings | null {
             typeof obj.seasonalColors === "boolean"
                 ? obj.seasonalColors
                 : DEFAULT_THEME_SETTINGS.seasonalColors;
+        const seasonalDecor =
+            typeof obj.seasonalDecor === "boolean"
+                ? obj.seasonalDecor
+                : DEFAULT_THEME_SETTINGS.seasonalDecor;
 
         const okAccent = ACCENTS.some((a) => a.key === accent);
         const okDensity = density === "comfortable" || density === "compact";
@@ -94,6 +100,7 @@ export function safeParseSettings(raw: string | null): ThemeSettings | null {
             radiusRem: clamp(radiusRem, 0.4, 1.25),
             density,
             seasonalColors,
+            seasonalDecor,
         };
     } catch {
         return null;
@@ -102,13 +109,55 @@ export function safeParseSettings(raw: string | null): ThemeSettings | null {
 
 export function loadSettingsFromStorage(): ThemeSettings {
     if (typeof window === "undefined") return DEFAULT_THEME_SETTINGS;
-    const raw = window.localStorage.getItem(THEME_SETTINGS_STORAGE_KEY);
-    return safeParseSettings(raw) ?? DEFAULT_THEME_SETTINGS;
+    try {
+        const raw = window.localStorage.getItem(THEME_SETTINGS_STORAGE_KEY);
+        return safeParseSettings(raw) ?? DEFAULT_THEME_SETTINGS;
+    } catch {
+        return DEFAULT_THEME_SETTINGS;
+    }
+}
+
+let cachedRawSettings: string | null | undefined;
+let cachedParsedSettings: ThemeSettings = DEFAULT_THEME_SETTINGS;
+
+/** Referentially stable snapshot reader for React.useSyncExternalStore. */
+export function getThemeSettingsSnapshot(): ThemeSettings {
+    if (typeof window === "undefined") return DEFAULT_THEME_SETTINGS;
+    try {
+        const raw = window.localStorage.getItem(THEME_SETTINGS_STORAGE_KEY);
+        if (raw !== cachedRawSettings) {
+            cachedRawSettings = raw;
+            cachedParsedSettings = safeParseSettings(raw) ?? DEFAULT_THEME_SETTINGS;
+        }
+        return cachedParsedSettings;
+    } catch {
+        return DEFAULT_THEME_SETTINGS;
+    }
+}
+
+export function subscribeThemeSettings(listener: () => void): () => void {
+    if (typeof window === "undefined") return () => {};
+    const onStorage = (e: StorageEvent) => {
+        if (!e.key || e.key === THEME_SETTINGS_STORAGE_KEY) listener();
+    };
+    window.addEventListener(THEME_SETTINGS_EVENT, listener);
+    window.addEventListener("storage", onStorage);
+    return () => {
+        window.removeEventListener(THEME_SETTINGS_EVENT, listener);
+        window.removeEventListener("storage", onStorage);
+    };
 }
 
 export function saveSettingsToStorage(settings: ThemeSettings) {
     if (typeof window === "undefined") return;
-    window.localStorage.setItem(THEME_SETTINGS_STORAGE_KEY, JSON.stringify(settings));
+    try {
+        const serialized = JSON.stringify(settings);
+        cachedRawSettings = serialized;
+        cachedParsedSettings = settings;
+        window.localStorage.setItem(THEME_SETTINGS_STORAGE_KEY, serialized);
+    } catch {
+        /* ignore storage quota or blocked errors */
+    }
 
     // ✅ NEW: notify same-tab listeners (storage event won't fire same tab)
     window.dispatchEvent(new CustomEvent(THEME_SETTINGS_EVENT, { detail: settings }));

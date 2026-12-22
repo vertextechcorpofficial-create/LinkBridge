@@ -242,6 +242,39 @@ export function useSeasons() {
     [refresh, router]
   );
 
+  const setPreview = React.useCallback(
+    async (seasonKey: string | null): Promise<boolean> => {
+      try {
+        const res = await fetch(`${API_BASE}/preview`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ season_key: seasonKey }),
+        });
+        const json = (await res.json().catch(() => null)) as {
+          ok?: boolean;
+          previewSeasonKey?: string | null;
+          error?: string;
+        } | null;
+        if (!res.ok || !json?.ok) {
+          toast.error(json?.error || "Could not update theme preview.");
+          return false;
+        }
+        toast.success(
+          seasonKey
+            ? `Previewing "${seasonKey}" in this browser for 2 hours.`
+            : "Cleared theme preview."
+        );
+        await refresh();
+        router.refresh();
+        return true;
+      } catch {
+        toast.error("Network error while updating theme preview.");
+        return false;
+      }
+    },
+    [refresh, router]
+  );
+
   return {
     seasons,
     liveSeasonKey,
@@ -256,6 +289,7 @@ export function useSeasons() {
     updateSeason,
     toggleActive,
     togglePin,
+    setPreview,
     deleteSeason,
   };
 }

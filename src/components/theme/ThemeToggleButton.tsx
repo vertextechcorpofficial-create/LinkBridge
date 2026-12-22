@@ -1,4 +1,3 @@
-/* eslint-disable react-hooks/set-state-in-effect */
 // src/components/theme/ThemeToggleButton.tsx
 "use client";
 
@@ -9,6 +8,8 @@ import { Moon, Sun } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { useThemeCurtain } from "./useThemeCurtain";
+
+const EMPTY_SUBSCRIBE = () => () => {};
 
 export default function ThemeToggleButton({
     variant = "outline",
@@ -22,9 +23,11 @@ export default function ThemeToggleButton({
 }) {
     const { theme, systemTheme } = useTheme();
     const { switchTheme, isTransitioning } = useThemeCurtain();
-    const [mounted, setMounted] = React.useState(false);
-
-    React.useEffect(() => setMounted(true), []);
+    const mounted = React.useSyncExternalStore(
+        EMPTY_SUBSCRIBE,
+        () => true,
+        () => false
+    );
 
     const current = theme === "system" ? systemTheme : theme;
     const isDark = current === "dark";

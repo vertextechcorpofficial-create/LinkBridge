@@ -12,9 +12,12 @@ type Ctx = {
     setSettings: (next: ThemeSettings) => void;
     updateSettings: (patch: Partial<ThemeSettings>) => void;
     resetSettings: () => void;
+    activeSeasonKey: string | null;
     activeSeasonPalette: PaletteKey | null;
     activeSeasonMotif: PresetPaletteKey | null;
     activeMotifConfig: ResolvedMotifConfig | null;
+    seasonColorSignature: string | null;
+    showSeasonalColors: boolean;
     showSeasonalDecor: boolean;
 };
 

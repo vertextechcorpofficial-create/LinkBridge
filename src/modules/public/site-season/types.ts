@@ -59,6 +59,7 @@ export interface ActiveSeason {
   customCss: string | null;
   decorEnabled: boolean;
   isPinned: boolean;
+  isPreview?: boolean;
   banner: SeasonBannerContent | null;
 }
 

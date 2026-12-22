@@ -418,7 +418,12 @@ export function DashboardSidebar({
     };
 
     const showUserCard = !!user?.name && user.email !== "guest@example.com";
-    const { activeSeasonMotif, activeMotifConfig, showSeasonalDecor } = useThemeSettings();
+    const {
+        activeSeasonMotif,
+        activeMotifConfig,
+        seasonColorSignature,
+        showSeasonalDecor,
+    } = useThemeSettings();
     const seasonalPalette = showSeasonalDecor ? activeSeasonMotif : null;
     const seasonalConfig = showSeasonalDecor ? activeMotifConfig : null;
     const hasSeasonalHeaderDecor = Boolean(
@@ -495,7 +500,11 @@ export function DashboardSidebar({
                 share one baseline in both expanded and collapsed states. The bottom border
                 replaces the old <Separator /> and sits inside the 64px, like the header's border. */}
             {(seasonalConfig || seasonalPalette) && (
-                <SeasonalSidebarAmbient config={seasonalConfig} palette={seasonalPalette} />
+                <SeasonalSidebarAmbient
+                    config={seasonalConfig}
+                    palette={seasonalPalette}
+                    colorSignature={seasonColorSignature}
+                />
             )}
             <SidebarHeader className="relative z-10 h-16 max-md:h-auto max-md:min-h-14 max-md:py-1.5 max-md:pr-12 justify-center border-b border-border/60 px-2 py-0 overflow-visible">
                 <SidebarMenu>

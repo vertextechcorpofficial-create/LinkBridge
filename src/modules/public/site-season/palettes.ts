@@ -8,6 +8,10 @@ export const PRESET_PALETTE_KEYS = [
   "labor",
   "independence",
   "halloween",
+  "valentines",
+  "lunar",
+  "newyear",
+  "summer",
 ] as const;
 
 export type PresetPaletteKey = (typeof PRESET_PALETTE_KEYS)[number];
@@ -23,6 +27,10 @@ export const PALETTE_LABELS: Record<PaletteKey, string> = {
   labor: "Labor Day (amber, orange)",
   independence: "Independence Day (blue, red, gold)",
   halloween: "Halloween (purple, orange)",
+  valentines: "Valentine's (magenta, rose, pink)",
+  lunar: "Lunar New Year (gold, crimson, amber)",
+  newyear: "New Year (violet, gold, cyan)",
+  summer: "Spring / Summer (teal, amber, coral)",
   custom: "Custom colors",
 };
 
@@ -32,6 +40,10 @@ export const MOTIF_LABELS: Record<PresetPaletteKey, string> = {
   labor: "Labor Day (sparks, hard hat, craft trim)",
   independence: "Independence Day (stars, PH sun, tri-color ribbon)",
   halloween: "Halloween (wisps, witch hat, glowing garland)",
+  valentines: "Valentine's (floating hearts, heart badge, gradient trim)",
+  lunar: "Lunar New Year (rising lanterns, lantern badge, gold trim)",
+  newyear: "New Year / Celebration (stars, firework badge, glowing garland)",
+  summer: "Spring / Summer (drifting petals, flower badge, gradient trim)",
 };
 
 /** Preview swatches mirroring src/styles/seasons.css (verified by unit tests). */
@@ -68,6 +80,30 @@ export const PALETTE_SWATCHES: Record<
     via: "hsl(28 90% 47%)",
     to: "hsl(14 82% 50%)",
     darkPrimary: "hsl(276 64% 62%)",
+  },
+  valentines: {
+    primary: "hsl(318 68% 40%)",
+    via: "hsl(345 80% 54%)",
+    to: "hsl(330 78% 60%)",
+    darkPrimary: "hsl(318 70% 66%)",
+  },
+  lunar: {
+    primary: "hsl(44 92% 26%)",
+    via: "hsl(352 78% 48%)",
+    to: "hsl(24 90% 48%)",
+    darkPrimary: "hsl(44 92% 54%)",
+  },
+  newyear: {
+    primary: "hsl(252 68% 46%)",
+    via: "hsl(43 90% 46%)",
+    to: "hsl(196 90% 48%)",
+    darkPrimary: "hsl(252 76% 68%)",
+  },
+  summer: {
+    primary: "hsl(188 78% 27%)",
+    via: "hsl(34 92% 48%)",
+    to: "hsl(348 82% 56%)",
+    darkPrimary: "hsl(188 72% 48%)",
   },
 };
 

@@ -2,7 +2,16 @@
 "use client";
 
 import * as React from "react";
-import { ChevronDown, ChevronUp, ImagePlus, Loader2, Sparkles, Trash2 } from "lucide-react";
+import {
+  ChevronDown,
+  ChevronUp,
+  ImagePlus,
+  Loader2,
+  Moon,
+  Sparkles,
+  Sun,
+  Trash2,
+} from "lucide-react";
 import { toast } from "sonner";
 import {
   EXTENDED_MOTIF_TEMPLATES,
@@ -17,6 +26,8 @@ import {
   PARTICLE_SHAPE_LABELS,
   PATTERN_STYLES,
   PATTERN_STYLE_LABELS,
+  SEARCH_ACCENT_LABELS,
+  SEARCH_ACCENT_STYLES,
   SIDEBAR_TRIMS,
   SIDEBAR_TRIM_LABELS,
   cloneMotifTemplate,
@@ -32,6 +43,7 @@ import {
   type ParticleShape,
   type PatternStyle,
   type ResolvedMotifConfig,
+  type SearchAccentStyle,
   type SidebarTrim,
 } from "@/modules/public/site-season/motif-config";
 import {
@@ -66,26 +78,235 @@ const SURFACE_TOGGLES: Array<{
   { key: "banner", label: "Banner texture" },
 ];
 
+function MiniParticlePreview({
+  config,
+  previewMode,
+  primaryHsl,
+  viaColor,
+  toColor,
+}: {
+  config: ResolvedMotifConfig;
+  previewMode: "light" | "dark";
+  primaryHsl?: string;
+  viaColor?: string;
+  toColor?: string;
+}) {
+  const canvasRef = React.useRef<HTMLCanvasElement | null>(null);
+  const bg = config.background;
+  const active = bg.enabled && bg.shape !== "none";
+  const emojiKey = bg.emojis.join("|");
+
+  React.useEffect(() => {
+    if (!active) return;
+    const canvas = canvasRef.current;
+    if (!canvas || !canvas.parentElement) return;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+
+    const reduceMotion =
+      typeof window !== "undefined" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const isDark = previewMode === "dark";
+
+    const parent = canvas.parentElement;
+    let w = parent.clientWidth || 360;
+    let h = parent.clientHeight || 88;
+    const resize = () => {
+      w = parent.clientWidth || 360;
+      h = parent.clientHeight || 88;
+      canvas.width = Math.floor(w);
+      canvas.height = Math.floor(h);
+    };
+    resize();
+
+    const seasonCols = [
+      primaryHsl ? `hsl(${primaryHsl})` : isDark ? "#60A5FA" : "#2563EB",
+      viaColor || (isDark ? "#FACC15" : "#D97706"),
+      toColor || (isDark ? "#F472B6" : "#DB2777"),
+    ];
+    const presetCols: Record<ParticleShape, string[]> = {
+      none: seasonCols,
+      snow: isDark ? ["#F0FDF4", "#FDE047", "#FCA5A5"] : ["#167846", "#CA8A04", "#DC2626"],
+      confetti: isDark ? ["#FACC15", "#60A5FA", "#FDE047"] : ["#CA8A04", "#1D4ED8", "#D97706"],
+      sparks: isDark ? ["#F59E0B", "#FB923C", "#FCD34D"] : ["#B45309", "#EA580C", "#D97706"],
+      stars: isDark ? ["#FACC15", "#60A5FA", "#F87171"] : ["#CA8A04", "#1D4ED8", "#DC2626"],
+      wisps: isDark ? ["#FB923C", "#A855F7", "#C084FC"] : ["#EA580C", "#7E22CE", "#581C87"],
+      hearts: isDark ? ["#FB7185", "#F472B6", "#FDE047"] : ["#E11D48", "#EC4899", "#F43F5E"],
+      petals: isDark ? ["#F9A8D4", "#FDE047", "#86EFAC"] : ["#EC4899", "#F59E0B", "#10B981"],
+      lanterns: isDark ? ["#F87171", "#FACC15", "#FB923C"] : ["#DC2626", "#D97706", "#EA580C"],
+      bubbles: isDark ? ["#38BDF8", "#818CF8", "#34D399"] : ["#0284C7", "#6366F1", "#10B981"],
+      emoji: seasonCols,
+    };
+    const palette = bg.useSeasonColors ? seasonCols : presetCols[bg.shape] ?? seasonCols;
+    const emojis = emojiKey ? emojiKey.split("|") : ["✨", "🎉", "⭐"];
+    const count = bg.density === "subtle" ? 6 : bg.density === "lively" ? 14 : 10;
+
+    const particles = Array.from({ length: count }, (_, i) => ({
+      x: ((i + 0.5) / count) * w + (Math.random() - 0.5) * 18,
+      y: Math.random() * h,
+      r: bg.shape === "emoji" ? 11 : 3.5 + Math.random() * 3.5,
+      vx:
+        bg.motion === "drift"
+          ? (i % 2 === 0 ? 1 : -1) * (0.28 + Math.random() * 0.25)
+          : (Math.random() - 0.5) * 0.18,
+      vy:
+        bg.motion === "rise"
+          ? -(0.22 + Math.random() * 0.25)
+          : bg.motion === "drift"
+          ? (Math.random() - 0.5) * 0.16
+          : 0.22 + Math.random() * 0.25,
+      rot: Math.random() * Math.PI * 2,
+      phase: i * 0.7,
+      color: palette[i % palette.length]!,
+      emoji: emojis[i % emojis.length]!,
+    }));
+
+    let raf = 0;
+    let t = 0;
+    let lastDraw = 0;
+
+    const draw = (now: number) => {
+      if (lastDraw !== 0 && now - lastDraw < 33) {
+        if (!reduceMotion) raf = window.requestAnimationFrame(draw);
+        return;
+      }
+      const dt = lastDraw === 0 ? 1 : Math.min((now - lastDraw) / 16.67, 2.5);
+      lastDraw = now;
+      t += 0.02 * dt;
+      ctx.clearRect(0, 0, w, h);
+
+      for (const p of particles) {
+        if (!reduceMotion) {
+          p.x += (p.vx + Math.sin(t + p.phase) * 0.14) * dt;
+          p.y += p.vy * dt;
+          p.rot += 0.01 * dt;
+          if (p.x < -14) p.x = w + 14;
+          if (p.x > w + 14) p.x = -14;
+          if (p.y < -14) p.y = h + 14;
+          if (p.y > h + 14) p.y = -14;
+        }
+        ctx.save();
+        ctx.translate(p.x, p.y);
+        ctx.globalAlpha = isDark ? 0.55 : 0.42;
+        ctx.fillStyle = p.color;
+        ctx.strokeStyle = p.color;
+
+        if (bg.shape === "emoji") {
+          ctx.font = '12px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillText(p.emoji, 0, 0);
+        } else if (bg.shape === "snow") {
+          ctx.lineWidth = 1.1;
+          ctx.beginPath();
+          for (let k = 0; k < 6; k++) {
+            const a = (k * Math.PI) / 3;
+            ctx.moveTo(0, 0);
+            ctx.lineTo(Math.cos(a) * p.r, Math.sin(a) * p.r);
+          }
+          ctx.stroke();
+        } else if (bg.shape === "confetti") {
+          ctx.rotate(p.rot);
+          ctx.fillRect(-p.r * 0.6, -p.r * 0.3, p.r * 1.2, p.r * 0.6);
+        } else if (bg.shape === "stars") {
+          ctx.beginPath();
+          for (let k = 0; k < 10; k++) {
+            const rad = k % 2 === 0 ? p.r : p.r * 0.45;
+            const a = (k * Math.PI) / 5 - Math.PI / 2;
+            if (k === 0) ctx.moveTo(Math.cos(a) * rad, Math.sin(a) * rad);
+            else ctx.lineTo(Math.cos(a) * rad, Math.sin(a) * rad);
+          }
+          ctx.closePath();
+          ctx.fill();
+        } else if (bg.shape === "hearts") {
+          const r = p.r * 0.9;
+          ctx.beginPath();
+          ctx.moveTo(0, r * 0.7);
+          ctx.bezierCurveTo(-r * 1.1, r * 0.05, -r * 0.9, -r * 0.85, 0, -r * 0.25);
+          ctx.bezierCurveTo(r * 0.9, -r * 0.85, r * 1.1, r * 0.05, 0, r * 0.7);
+          ctx.closePath();
+          ctx.fill();
+        } else if (bg.shape === "petals") {
+          ctx.rotate(p.rot);
+          ctx.beginPath();
+          ctx.moveTo(0, -p.r);
+          ctx.quadraticCurveTo(p.r * 0.85, 0, 0, p.r);
+          ctx.quadraticCurveTo(-p.r * 0.85, 0, 0, -p.r);
+          ctx.closePath();
+          ctx.fill();
+        } else if (bg.shape === "lanterns") {
+          ctx.beginPath();
+          ctx.ellipse(0, 0, p.r * 0.65, p.r * 0.85, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.beginPath();
+          ctx.moveTo(0, p.r * 0.85);
+          ctx.lineTo(0, p.r * 1.3);
+          ctx.stroke();
+        } else if (bg.shape === "bubbles") {
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.arc(0, 0, p.r, 0, Math.PI * 2);
+          ctx.stroke();
+        } else {
+          ctx.beginPath();
+          ctx.arc(0, 0, p.r * 0.7, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+      if (!reduceMotion) raf = window.requestAnimationFrame(draw);
+    };
+
+    draw(performance.now());
+    const ro = new ResizeObserver(resize);
+    ro.observe(parent);
+    return () => {
+      window.cancelAnimationFrame(raf);
+      ro.disconnect();
+    };
+  }, [active, bg.shape, bg.motion, bg.density, bg.useSeasonColors, emojiKey, previewMode, primaryHsl, viaColor, toColor]);
+
+  if (!active) return null;
+  return (
+    <canvas
+      ref={canvasRef}
+      aria-hidden="true"
+      className="pointer-events-none absolute inset-0 z-0 h-full w-full"
+    />
+  );
+}
+
 export function MotifConfigEditor({
   motifKey,
   motifConfig,
+  hasCustomOverrides = false,
   resolvedPreview,
   previewStyle,
+  previewMode,
+  onPreviewModeChange,
   onChange,
 }: {
   motifKey: MotifKeyOption | "none" | null;
   motifConfig: MotifConfig;
+  hasCustomOverrides?: boolean;
   resolvedPreview: ResolvedMotifConfig | null;
   previewStyle: React.CSSProperties;
+  previewMode: "light" | "dark";
+  onPreviewModeChange: (next: "light" | "dark") => void;
   onChange: (nextKey: MotifKeyOption | "none" | null, nextConfig: MotifConfig | null) => void;
 }) {
   const [expanded, setExpanded] = React.useState(motifKey === "custom");
   const [uploading, setUploading] = React.useState(false);
-  const [emojiDraft, setEmojiDraft] = React.useState(() =>
-    motifConfig.background.emojis.join(" ")
-  );
-  const fileInputRef = React.useRef<HTMLInputElement | null>(null);
 
+  const canonicalEmojis = motifConfig.background.emojis.join(" ");
+  const [emojiDraftState, setEmojiDraftState] = React.useState(() => ({
+    source: canonicalEmojis,
+    text: canonicalEmojis,
+  }));
+  const emojiDraft =
+    emojiDraftState.source === canonicalEmojis ? emojiDraftState.text : canonicalEmojis;
+
+  const fileInputRef = React.useRef<HTMLInputElement | null>(null);
   const selectValue = motifKey ?? "none";
 
   const handleTemplateSelect = (val: string) => {
@@ -101,8 +322,9 @@ export function MotifConfigEditor({
     }
     if (isMotifTemplateKey(val)) {
       const cloned = cloneMotifTemplate(val);
-      setEmojiDraft(cloned.background.emojis.join(" "));
-      onChange(val, cloned);
+      const nextCanonical = cloned.background.emojis.join(" ");
+      setEmojiDraftState({ source: nextCanonical, text: nextCanonical });
+      onChange(val, null);
     }
   };
 
@@ -153,7 +375,7 @@ export function MotifConfigEditor({
         },
         search: {
           ...prev.search,
-          style: "match_logo",
+          style: prev.search.style === "match_logo" ? "match_logo" : prev.search.style,
         },
       }));
       toast.success("Sticker uploaded.");
@@ -165,6 +387,15 @@ export function MotifConfigEditor({
   };
 
   const uploadedUrl = formatMotifAssetUrl(motifConfig.logo.assetId);
+  const styleVars = previewStyle as Record<string, string | undefined>;
+  const previewSurfaceClass =
+    previewMode === "dark"
+      ? "bg-[#0B1120] text-[#F8FAFC] border-[#1E293B]"
+      : "bg-[#FFFFFF] text-[#0F172A] border-[#E2E8F0]";
+  const previewPillClass =
+    previewMode === "dark"
+      ? "bg-[#0F172A]/90 border-[#334155] text-[#CBD5E1]"
+      : "bg-[#FFFFFF]/90 border-[#CBD5E1] text-[#475569]";
 
   return (
     <div className="grid gap-3 pt-3 border-t">
@@ -209,63 +440,110 @@ export function MotifConfigEditor({
         )}
       </div>
 
-      {/* Compact live motif preview */}
+      {/* Compact live motif preview with Light/Dark toggle & mini particle canvas */}
       {selectValue !== "none" && resolvedPreview && (
-        <div
-          style={previewStyle}
-          className="relative overflow-hidden rounded-lg border bg-card/80 p-3 grid gap-2.5"
-        >
-          <SeasonalChatWallpaper config={resolvedPreview} />
-          <div className="relative z-10 flex flex-wrap items-center justify-between gap-3">
-            {/* Mini brand + logo accessory + sidebar trim */}
-            <div className="flex items-center gap-2.5">
-              <div className="relative flex h-8 w-8 items-center justify-center rounded-lg border bg-background/90 shadow-2xs overflow-visible">
-                <SeasonalLogoAccessory config={resolvedPreview} />
-                <span className="text-xs font-extrabold text-primary">LB</span>
-              </div>
-              <div className="grid gap-0.5 min-w-[116px]">
-                <SeasonalBrandTrim config={resolvedPreview} position="top" />
-                <span className="text-xs font-bold leading-none text-primary">LinkBridge</span>
-                <SeasonalBrandTrim config={resolvedPreview} position="bottom" />
-              </div>
-            </div>
-
-            {/* Mini search bar preview with corner accent */}
-            <div className="relative flex items-center gap-2 rounded-lg border bg-background/90 px-3 py-1.5 text-[11px] text-muted-foreground shadow-2xs">
-              <SeasonalSearchAccent config={resolvedPreview} />
-              <span>Search jobs...</span>
-              <span className="rounded bg-primary px-2 py-0.5 text-[10px] font-semibold text-primary-foreground">
-                Search
-              </span>
+        <div className="grid gap-1.5">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[11px] font-medium text-muted-foreground uppercase tracking-wider">
+              Interactive motif preview
+            </span>
+            <div className="inline-flex rounded-md border bg-muted/40 p-0.5">
+              <button
+                type="button"
+                onClick={() => onPreviewModeChange("light")}
+                aria-label="Preview in light mode"
+                className={`inline-flex items-center gap-1 rounded px-2 py-0.5 text-[11px] font-medium transition-colors cursor-pointer ${
+                  previewMode === "light"
+                    ? "bg-background text-foreground shadow-2xs"
+                    : "text-muted-foreground hover:text-foreground"
+                }`}
+              >
+                <Sun className="h-3 w-3" />
+                Light
+              </button>
+              <button
+                type="button"
+                onClick={() => onPreviewModeChange("dark")}
+                aria-label="Preview in dark mode"
+                className={`inline-flex items-center gap-1 rounded px-2 py-0.5 text-[11px] font-medium transition-colors cursor-pointer ${
+                  previewMode === "dark"
+                    ? "bg-background text-foreground shadow-2xs"
+                    : "text-muted-foreground hover:text-foreground"
+                }`}
+              >
+                <Moon className="h-3 w-3" />
+                Dark
+              </button>
             </div>
           </div>
 
-          <div className="relative z-10 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-muted-foreground">
-            <span>
-              Background:{" "}
-              <strong className="text-foreground">
-                {resolvedPreview.background.enabled
-                  ? `${PARTICLE_SHAPE_LABELS[resolvedPreview.background.shape]} (${PARTICLE_MOTION_LABELS[resolvedPreview.background.motion].toLowerCase()})`
-                  : "Off"}
-              </strong>
-            </span>
-            <span>
-              Pattern:{" "}
-              <strong className="text-foreground">
-                {resolvedPreview.banner.enabled
-                  ? PATTERN_STYLE_LABELS[resolvedPreview.banner.pattern]
-                  : "Off"}
-              </strong>
-            </span>
-            {resolvedPreview.background.shape === "emoji" &&
-              resolvedPreview.background.emojis.length > 0 && (
-                <span>
-                  Emojis:{" "}
-                  <strong className="text-foreground">
-                    {resolvedPreview.background.emojis.join(" ")}
-                  </strong>
+          <div
+            style={previewStyle}
+            className={`relative overflow-hidden rounded-lg border p-3.5 grid gap-2.5 transition-colors ${previewSurfaceClass}`}
+          >
+            <SeasonalChatWallpaper config={resolvedPreview} />
+            <MiniParticlePreview
+              config={resolvedPreview}
+              previewMode={previewMode}
+              primaryHsl={styleVars["--primary"]}
+              viaColor={styleVars["--season-via"]}
+              toColor={styleVars["--season-to"]}
+            />
+            <div className="relative z-10 flex flex-wrap items-center justify-between gap-3">
+              {/* Mini brand + logo accessory + sidebar trim */}
+              <div className="flex items-center gap-2.5">
+                <div
+                  className={`relative flex h-8 w-8 items-center justify-center rounded-lg border shadow-2xs overflow-visible ${previewPillClass}`}
+                >
+                  <SeasonalLogoAccessory config={resolvedPreview} />
+                  <span className="text-xs font-extrabold text-primary">LB</span>
+                </div>
+                <div className="grid gap-0.5 min-w-[116px]">
+                  <SeasonalBrandTrim config={resolvedPreview} position="top" />
+                  <span className="text-xs font-bold leading-none text-primary">LinkBridge</span>
+                  <SeasonalBrandTrim config={resolvedPreview} position="bottom" />
+                </div>
+              </div>
+
+              {/* Mini search bar preview with corner accent */}
+              <div
+                className={`relative flex items-center gap-2 rounded-lg border px-3 py-1.5 text-[11px] shadow-2xs ${previewPillClass}`}
+              >
+                <SeasonalSearchAccent config={resolvedPreview} />
+                <span>Search jobs...</span>
+                <span className="rounded bg-primary px-2 py-0.5 text-[10px] font-semibold text-primary-foreground">
+                  Search
                 </span>
-              )}
+              </div>
+            </div>
+
+            <div className="relative z-10 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] opacity-80">
+              <span>
+                Background:{" "}
+                <strong className="font-semibold opacity-100">
+                  {resolvedPreview.background.enabled
+                    ? `${PARTICLE_SHAPE_LABELS[resolvedPreview.background.shape]} (${PARTICLE_MOTION_LABELS[resolvedPreview.background.motion].toLowerCase()})`
+                    : "Off"}
+                </strong>
+              </span>
+              <span>
+                Pattern:{" "}
+                <strong className="font-semibold opacity-100">
+                  {resolvedPreview.banner.enabled
+                    ? PATTERN_STYLE_LABELS[resolvedPreview.banner.pattern]
+                    : "Off"}
+                </strong>
+              </span>
+              {resolvedPreview.background.shape === "emoji" &&
+                resolvedPreview.background.emojis.length > 0 && (
+                  <span>
+                    Emojis:{" "}
+                    <strong className="font-semibold opacity-100">
+                      {resolvedPreview.background.emojis.join(" ")}
+                    </strong>
+                  </span>
+                )}
+            </div>
           </div>
         </div>
       )}
@@ -275,9 +553,27 @@ export function MotifConfigEditor({
         <div className="rounded-lg border bg-muted/20 p-3.5 grid gap-3.5">
           {/* Surface toggles */}
           <div className="grid gap-1.5">
-            <span className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-              Active visual surfaces
-            </span>
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                Active visual surfaces
+              </span>
+              {isMotifTemplateKey(motifKey) && hasCustomOverrides && (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => {
+                    const cloned = cloneMotifTemplate(motifKey);
+                    const nextCanonical = cloned.background.emojis.join(" ");
+                    setEmojiDraftState({ source: nextCanonical, text: nextCanonical });
+                    onChange(motifKey, null);
+                  }}
+                  className="h-6 px-2 text-[11px] text-muted-foreground hover:text-foreground"
+                >
+                  Reset to template
+                </Button>
+              )}
+            </div>
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
               {SURFACE_TOGGLES.map(({ key, label }) => (
                 <label
@@ -412,12 +708,13 @@ export function MotifConfigEditor({
                     value={emojiDraft}
                     onChange={(e) => {
                       const raw = e.target.value;
-                      setEmojiDraft(raw);
+                      const parsed = parseEmojiList(raw);
+                      setEmojiDraftState({ source: parsed.join(" "), text: raw });
                       patchConfig((prev) => ({
                         ...prev,
                         background: {
                           ...prev.background,
-                          emojis: parseEmojiList(raw),
+                          emojis: parsed,
                         },
                       }));
                     }}
@@ -438,7 +735,7 @@ export function MotifConfigEditor({
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                 <div className="grid gap-1">
                   <Label htmlFor="motif-logo-accessory" className="text-xs">
-                    Badge icon / sticker
+                    Logo badge / sticker
                   </Label>
                   <Select
                     value={motifConfig.logo.accessory}
@@ -446,7 +743,6 @@ export function MotifConfigEditor({
                       patchConfig((prev) => ({
                         ...prev,
                         logo: { ...prev.logo, accessory: v as LogoAccessory },
-                        search: { ...prev.search, style: "match_logo" },
                       }))
                     }
                   >
@@ -462,6 +758,34 @@ export function MotifConfigEditor({
                     </SelectContent>
                   </Select>
                 </div>
+
+                {motifConfig.search.enabled && (
+                  <div className="grid gap-1">
+                    <Label htmlFor="motif-search-style" className="text-xs">
+                      Search bar accent
+                    </Label>
+                    <Select
+                      value={motifConfig.search.style}
+                      onValueChange={(v) =>
+                        patchConfig((prev) => ({
+                          ...prev,
+                          search: { ...prev.search, style: v as SearchAccentStyle },
+                        }))
+                      }
+                    >
+                      <SelectTrigger id="motif-search-style">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {SEARCH_ACCENT_STYLES.map((st) => (
+                          <SelectItem key={st} value={st}>
+                            {SEARCH_ACCENT_LABELS[st]}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                )}
 
                 {motifConfig.logo.accessory === "emoji" && (
                   <div className="grid gap-1">
@@ -488,7 +812,7 @@ export function MotifConfigEditor({
 
                 {motifConfig.logo.accessory === "upload" && (
                   <div className="grid gap-1">
-                    <Label className="text-xs">Sticker image (PNG / WebP, max 512 KB)</Label>
+                    <Label className="text-xs">Sticker image (PNG / WebP, max 512 KB, 512x512 px)</Label>
                     <div className="flex items-center gap-2">
                       <input
                         ref={fileInputRef}

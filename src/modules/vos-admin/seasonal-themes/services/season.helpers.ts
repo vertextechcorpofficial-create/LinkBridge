@@ -2,6 +2,7 @@
 import type { NextRequest } from "next/server";
 import {
   compareSeasons,
+  manilaDate,
   monthDayOf,
 } from "../../../public/site-season/site-season.helpers";
 import type { SiteSeasonRow } from "../../../public/site-season/types";
@@ -53,13 +54,30 @@ export function isTableMissingError(status: number, error: string): boolean {
   );
 }
 
+function manilaYmd(now: Date): string {
+  const d = manilaDate(now);
+  return `${String(d.year).padStart(4, "0")}-${String(d.month).padStart(2, "0")}-${String(d.day).padStart(2, "0")}`;
+}
+
+export function isSeasonExpired(
+  season: Pick<AdminSeasonRecord, "end_date" | "recurs_yearly">,
+  now: Date = new Date()
+): boolean {
+  if (season.recurs_yearly) return false;
+  const end = season.end_date.slice(0, 10);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(end)) return false;
+  return end < manilaYmd(now);
+}
+
 export function getSeasonStatus(
-  season: Pick<AdminSeasonRecord, "season_key" | "is_active" | "is_pinned">,
-  liveSeasonKey: string | null
+  season: Pick<AdminSeasonRecord, "season_key" | "is_active" | "is_pinned" | "end_date" | "recurs_yearly">,
+  liveSeasonKey: string | null,
+  now: Date = new Date()
 ): SeasonStatus {
   if (!season.is_active) return "inactive";
   if (season.is_pinned && liveSeasonKey === season.season_key) return "pinned";
   if (liveSeasonKey && season.season_key === liveSeasonKey) return "live";
+  if (isSeasonExpired(season, now)) return "expired";
   return "scheduled";
 }
 
@@ -93,6 +111,21 @@ function intervalsOverlap(a: [number, number], b: [number, number]): boolean {
   return a[0] <= b[1] && b[0] <= a[1];
 }
 
+function oneOffYearlyIntervals(startYmd: string, endYmd: string): Array<[number, number]> {
+  const startMd = monthDayOf(startYmd);
+  const endMd = monthDayOf(endYmd);
+  if (Number.isNaN(startMd) || Number.isNaN(endMd)) return [];
+
+  const startMs = Date.parse(`${startYmd.slice(0, 10)}T00:00:00Z`);
+  const endMs = Date.parse(`${endYmd.slice(0, 10)}T00:00:00Z`);
+  if (!Number.isNaN(startMs) && !Number.isNaN(endMs)) {
+    const spanDays = Math.floor((endMs - startMs) / 86_400_000) + 1;
+    if (spanDays >= 365) return [[101, 1231]];
+  }
+
+  return yearlyIntervals(startMd, endMd);
+}
+
 /** Checks whether two active seasons can ever fall on the same calendar day. */
 export function seasonsOverlap(a: AdminSeasonRecord, b: AdminSeasonRecord): boolean {
   if (!a.recurs_yearly && !b.recurs_yearly) {
@@ -104,8 +137,12 @@ export function seasonsOverlap(a: AdminSeasonRecord, b: AdminSeasonRecord): bool
   const bEnd = monthDayOf(b.end_date);
   if ([aStart, aEnd, bStart, bEnd].some(Number.isNaN)) return false;
 
-  const aInts = a.recurs_yearly ? yearlyIntervals(aStart, aEnd) : [[aStart, aEnd] as [number, number]];
-  const bInts = b.recurs_yearly ? yearlyIntervals(bStart, bEnd) : [[bStart, bEnd] as [number, number]];
+  const aInts = a.recurs_yearly
+    ? yearlyIntervals(aStart, aEnd)
+    : oneOffYearlyIntervals(a.start_date, a.end_date);
+  const bInts = b.recurs_yearly
+    ? yearlyIntervals(bStart, bEnd)
+    : oneOffYearlyIntervals(b.start_date, b.end_date);
   return aInts.some((ai) => bInts.some((bi) => intervalsOverlap(ai, bi)));
 }
 
@@ -114,9 +151,12 @@ export function seasonsOverlap(a: AdminSeasonRecord, b: AdminSeasonRecord): bool
  * compareSeasons (priority asc -> latest start -> lowest season_id).
  */
 export function buildOverlapWarnings(
-  seasons: readonly AdminSeasonRecord[]
+  seasons: readonly AdminSeasonRecord[],
+  now: Date = new Date()
 ): Map<number, SeasonOverlapWarning[]> {
-  const active = seasons.filter((s) => s.is_active && !s.deleted_at);
+  const active = seasons.filter(
+    (s) => s.is_active && !s.deleted_at && !isSeasonExpired(s, now)
+  );
   const map = new Map<number, SeasonOverlapWarning[]>();
 
   for (let i = 0; i < active.length; i++) {

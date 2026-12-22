@@ -12,10 +12,20 @@ import {
   resolveMotifConfig,
 } from "../motif-config";
 import { resolveActiveSeason } from "../site-season.helpers";
+import {
+  signPreviewTokenWithSecret,
+  verifyPreviewTokenWithSecret,
+} from "../season-preview-server";
 import type { SiteSeasonRow } from "../types";
 import { seasonUpsertSchema } from "../../../vos-admin/seasonal-themes/types/season.schema";
-import { buildOverlapWarnings } from "../../../vos-admin/seasonal-themes/services/season.helpers";
+import {
+  buildOverlapWarnings,
+  getSeasonStatus,
+  isSeasonExpired,
+  seasonsOverlap,
+} from "../../../vos-admin/seasonal-themes/services/season.helpers";
 import type { AdminSeasonRecord } from "../../../vos-admin/seasonal-themes/types/season.types";
+import { safeParseSettings } from "../../../../components/theme/theme-settings";
 
 function makeRow(overrides: Partial<SiteSeasonRow>): SiteSeasonRow {
   return {
@@ -593,8 +603,134 @@ function runTests() {
     "Non-UUID sticker assetId must fail Zod validation"
   );
 
+  // 14. Expired one-off status & cross-year overlap handling
+  const pastOneOff: AdminSeasonRecord = {
+    ...makeRow({
+      season_id: 201,
+      season_key: "past-event",
+      palette_key: "labor",
+      start_date: "2025-05-01",
+      end_date: "2025-05-10",
+      recurs_yearly: false,
+      is_active: true,
+    }),
+    created_by_user_id: null,
+    updated_by_user_id: null,
+    updated_by_name: null,
+  };
+  const nowCheck = new Date("2026-12-22T04:00:00Z");
+  assert.equal(isSeasonExpired(pastOneOff, nowCheck), true, "Past one-off season must be expired");
+  assert.equal(
+    getSeasonStatus(pastOneOff, null, nowCheck),
+    "expired",
+    "Active past one-off season must report status 'expired'"
+  );
+  assert.equal(
+    buildOverlapWarnings([pastOneOff, adminLabor], nowCheck).size,
+    0,
+    "Expired one-off seasons must not generate overlap warnings"
+  );
+
+  const crossYearOneOff: AdminSeasonRecord = {
+    ...makeRow({
+      season_id: 202,
+      season_key: "holiday-2026",
+      palette_key: "newyear",
+      start_date: "2026-12-20",
+      end_date: "2027-01-05",
+      recurs_yearly: false,
+      is_active: true,
+    }),
+    created_by_user_id: null,
+    updated_by_user_id: null,
+    updated_by_name: null,
+  };
+  const yearlyNewYear: AdminSeasonRecord = {
+    ...makeRow({
+      season_id: 203,
+      season_key: "new-year-yearly",
+      palette_key: "newyear",
+      start_date: "2000-01-01",
+      end_date: "2000-01-03",
+      recurs_yearly: true,
+      is_active: true,
+    }),
+    created_by_user_id: null,
+    updated_by_user_id: null,
+    updated_by_name: null,
+  };
+  assert.equal(
+    seasonsOverlap(crossYearOneOff, yearlyNewYear),
+    true,
+    "Cross-year one-off season must detect overlap with yearly Jan season"
+  );
+
+  // 15. Signed admin preview token (valid, wrong secret, tampered, expired)
+  const testSecret = "unit-test-secret-with-at-least-32-chars!!";
+  const baseMs = Date.parse("2026-12-22T00:00:00Z");
+  const signedToken = signPreviewTokenWithSecret("lunar-2027", testSecret, 3600, baseMs);
+  assert.equal(
+    verifyPreviewTokenWithSecret(signedToken, testSecret, baseMs + 1000),
+    "lunar-2027",
+    "Valid signed preview token must verify"
+  );
+  assert.equal(
+    verifyPreviewTokenWithSecret(signedToken, "different-secret-32-characters-long!!", baseMs + 1000),
+    null,
+    "Preview token with wrong secret must fail"
+  );
+  assert.equal(
+    verifyPreviewTokenWithSecret(signedToken.replace("lunar-2027", "christmas"), testSecret, baseMs + 1000),
+    null,
+    "Tampered preview token must fail"
+  );
+  assert.equal(
+    verifyPreviewTokenWithSecret(signedToken, testSecret, baseMs + 3601_000),
+    null,
+    "Expired preview token must fail"
+  );
+  assert.equal(
+    resolveActiveSeason([draftBanner], new Date("2026-07-01T04:00:00Z"), {
+      previewKey: "custom-holiday",
+      includeInactive: true,
+    })?.isPreview,
+    true,
+    "Previewed season must carry isPreview=true"
+  );
+  assert.equal(
+    resolveActiveSeason([christmas], new Date("2026-12-10T04:00:00Z"))?.isPreview,
+    false,
+    "Normal scheduled season must carry isPreview=false"
+  );
+
+  // 16. Backward-compatible ThemeSettings parsing for seasonalDecor
+  const legacyParsed = safeParseSettings(
+    JSON.stringify({
+      accent: "blue",
+      radiusRem: 0.75,
+      density: "comfortable",
+      seasonalColors: true,
+    })
+  );
+  assert.equal(
+    legacyParsed?.seasonalDecor,
+    true,
+    "Legacy stored ThemeSettings without seasonalDecor must default to true"
+  );
+  const colorsOnlyParsed = safeParseSettings(
+    JSON.stringify({
+      accent: "blue",
+      radiusRem: 0.75,
+      density: "compact",
+      seasonalColors: true,
+      seasonalDecor: false,
+    })
+  );
+  assert.equal(colorsOnlyParsed?.seasonalColors, true);
+  assert.equal(colorsOnlyParsed?.seasonalDecor, false);
+
   console.log(
-    `All site-season tests passed (${PRESET_PALETTE_KEYS.length} presets + ${EXTENDED_MOTIF_TEMPLATES.length} motif templates + custom color engine + pin override + resolver + schema + dynamic element CSS).`
+    `All site-season tests passed (${PRESET_PALETTE_KEYS.length} presets + ${EXTENDED_MOTIF_TEMPLATES.length} motif templates + custom color engine + pin override + signed preview + expired/overlap + schema + dynamic element CSS).`
   );
 }
 

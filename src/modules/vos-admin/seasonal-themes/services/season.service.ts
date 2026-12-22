@@ -157,7 +157,7 @@ export async function createSeasonService(
         ok: false,
         status: 503,
         error:
-          "Table vs_site_season is not available yet. Run scripts/sql/site-season.sql and expose the collection in Directus first.",
+          "Seasonal themes storage is currently unavailable. Please contact your system administrator.",
       };
     }
     const lower = created.error.toLowerCase();

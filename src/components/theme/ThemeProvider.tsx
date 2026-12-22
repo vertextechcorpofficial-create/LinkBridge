@@ -7,8 +7,10 @@ import { ThemeCurtainProvider } from "./ThemeCurtainProvider";
 
 export default function ThemeProvider({
                                           children,
+                                          nonce,
                                       }: {
     children: React.ReactNode;
+    nonce?: string;
 }) {
     return (
         <NextThemesProvider
@@ -16,6 +18,7 @@ export default function ThemeProvider({
             defaultTheme="system"
             enableSystem
             disableTransitionOnChange
+            nonce={nonce}
         >
             <ThemeCurtainProvider>
                 {children}

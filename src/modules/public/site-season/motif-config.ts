@@ -166,6 +166,22 @@ export const SIDEBAR_TRIM_LABELS: Record<SidebarTrim, string> = {
   gradient_line: "Season gradient line",
 };
 
+export const SEARCH_ACCENT_LABELS: Record<SearchAccentStyle, string> = {
+  match_logo: "Match logo badge",
+  none: "None",
+  holly: "Holly sprigs",
+  cap: "Graduation cap",
+  sparkle: "Golden sparkle",
+  ribbon: "Tri-color ribbon",
+  moon: "Crescent moon",
+  heart: "Heart",
+  lantern: "Lantern",
+  firework: "Firework spark",
+  flower: "Blossom flower",
+  emoji: "Logo / particle emoji",
+  upload: "Uploaded sticker",
+};
+
 export const PATTERN_STYLE_LABELS: Record<PatternStyle, string> = {
   none: "None",
   snow: "Snowflakes",

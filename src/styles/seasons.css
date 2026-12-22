@@ -143,6 +143,102 @@
   --season-to: hsl(14 82% 50%);
 }
 
+/* valentines */
+:root[data-palette="valentines"] {
+  --primary: 318 68% 40%;
+  --primary-foreground: 0 0% 100%;
+  --ring: 318 68% 40%;
+  --sidebar-primary: 318 68% 40%;
+  --sidebar-primary-foreground: 0 0% 100%;
+  --sidebar-ring: 318 68% 40%;
+  --season-glow: hsl(318 68% 40% / 0.14);
+  --season-via: hsl(345 80% 54%);
+  --season-to: hsl(330 78% 60%);
+}
+.dark[data-palette="valentines"] {
+  --primary: 318 70% 66%;
+  --primary-foreground: 240 6% 10%;
+  --ring: 318 70% 66%;
+  --sidebar-primary: 318 70% 66%;
+  --sidebar-primary-foreground: 240 6% 10%;
+  --sidebar-ring: 318 70% 66%;
+  --season-glow: hsl(318 70% 66% / 0.20);
+  --season-via: hsl(345 82% 62%);
+  --season-to: hsl(330 80% 68%);
+}
+
+/* lunar */
+:root[data-palette="lunar"] {
+  --primary: 44 92% 26%;
+  --primary-foreground: 0 0% 100%;
+  --ring: 44 92% 26%;
+  --sidebar-primary: 44 92% 26%;
+  --sidebar-primary-foreground: 0 0% 100%;
+  --sidebar-ring: 44 92% 26%;
+  --season-glow: hsl(44 92% 26% / 0.14);
+  --season-via: hsl(352 78% 48%);
+  --season-to: hsl(24 90% 48%);
+}
+.dark[data-palette="lunar"] {
+  --primary: 44 92% 54%;
+  --primary-foreground: 240 6% 10%;
+  --ring: 44 92% 54%;
+  --sidebar-primary: 44 92% 54%;
+  --sidebar-primary-foreground: 240 6% 10%;
+  --sidebar-ring: 44 92% 54%;
+  --season-glow: hsl(44 92% 54% / 0.20);
+  --season-via: hsl(352 80% 56%);
+  --season-to: hsl(24 92% 56%);
+}
+
+/* newyear */
+:root[data-palette="newyear"] {
+  --primary: 252 68% 46%;
+  --primary-foreground: 0 0% 100%;
+  --ring: 252 68% 46%;
+  --sidebar-primary: 252 68% 46%;
+  --sidebar-primary-foreground: 0 0% 100%;
+  --sidebar-ring: 252 68% 46%;
+  --season-glow: hsl(252 68% 46% / 0.14);
+  --season-via: hsl(43 90% 46%);
+  --season-to: hsl(196 90% 48%);
+}
+.dark[data-palette="newyear"] {
+  --primary: 252 76% 68%;
+  --primary-foreground: 240 6% 10%;
+  --ring: 252 76% 68%;
+  --sidebar-primary: 252 76% 68%;
+  --sidebar-primary-foreground: 240 6% 10%;
+  --sidebar-ring: 252 76% 68%;
+  --season-glow: hsl(252 76% 68% / 0.20);
+  --season-via: hsl(43 92% 56%);
+  --season-to: hsl(196 92% 58%);
+}
+
+/* summer */
+:root[data-palette="summer"] {
+  --primary: 188 78% 27%;
+  --primary-foreground: 0 0% 100%;
+  --ring: 188 78% 27%;
+  --sidebar-primary: 188 78% 27%;
+  --sidebar-primary-foreground: 0 0% 100%;
+  --sidebar-ring: 188 78% 27%;
+  --season-glow: hsl(188 78% 27% / 0.14);
+  --season-via: hsl(34 92% 48%);
+  --season-to: hsl(348 82% 56%);
+}
+.dark[data-palette="summer"] {
+  --primary: 188 72% 48%;
+  --primary-foreground: 240 6% 10%;
+  --ring: 188 72% 48%;
+  --sidebar-primary: 188 72% 48%;
+  --sidebar-primary-foreground: 240 6% 10%;
+  --sidebar-ring: 188 72% 48%;
+  --season-glow: hsl(188 72% 48% / 0.20);
+  --season-via: hsl(34 92% 56%);
+  --season-to: hsl(348 84% 62%);
+}
+
 /* ============================================================================
    DYNAMIC SEASONAL UI ELEMENTS
    Active only when a season palette is set AND data-season-decor="on"
@@ -200,4 +296,131 @@
   box-shadow:
     inset 0 1px 0 hsl(var(--primary-foreground) / 0.2),
     0 4px 14px -4px var(--season-glow);
+}
+
+/* ============================================================================
+   SEASONAL BRAND & TRIM ANIMATIONS
+   Gentle, GPU-friendly ambient micro-motion for logo accessories & sidebar trims.
+   Disabled automatically under prefers-reduced-motion.
+   ============================================================================ */
+
+@keyframes season-hat-rock {
+  0%, 100% { transform: rotate(-2.5deg); }
+  50% { transform: rotate(2.5deg); }
+}
+
+@keyframes season-pendulum {
+  0%, 100% { transform: rotate(-4.5deg); }
+  50% { transform: rotate(4.5deg); }
+}
+
+@keyframes season-slow-spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+@keyframes season-heart-pulse {
+  0%, 100% { transform: scale(1); }
+  20% { transform: scale(1.09); }
+  40% { transform: scale(1); }
+  60% { transform: scale(1.05); }
+  80% { transform: scale(1); }
+}
+
+@keyframes season-spark-pulse {
+  0%, 100% { transform: scale(0.95); opacity: 0.88; }
+  50% { transform: scale(1.06); opacity: 1; }
+}
+
+@keyframes season-flower-sway {
+  0%, 100% { transform: rotate(-6deg); }
+  50% { transform: rotate(6deg); }
+}
+
+@keyframes season-sticker-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-1.8px); }
+}
+
+@keyframes season-dash-glide {
+  from { stroke-dashoffset: 0; }
+  to { stroke-dashoffset: -20; }
+}
+
+@keyframes season-ribbon-sheen {
+  0%, 100% { opacity: 0.65; }
+  50% { opacity: 1; }
+}
+
+@keyframes season-gradient-flow {
+  0%, 100% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+}
+
+.season-anim-hat-rock {
+  transform-box: fill-box;
+  transform-origin: 50% 85%;
+  animation: season-hat-rock 5.5s ease-in-out infinite;
+}
+
+.season-anim-pendulum {
+  transform-box: fill-box;
+  transform-origin: 50% 0%;
+  animation: season-pendulum 4.6s ease-in-out infinite;
+}
+
+.season-anim-slow-spin {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: season-slow-spin 22s linear infinite;
+}
+
+.season-anim-heart-pulse {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: season-heart-pulse 3.6s ease-in-out infinite;
+}
+
+.season-anim-spark-pulse {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: season-spark-pulse 3.2s ease-in-out infinite;
+}
+
+.season-anim-flower-sway {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: season-flower-sway 7s ease-in-out infinite;
+}
+
+.season-anim-sticker-float {
+  animation: season-sticker-float 4.8s ease-in-out infinite;
+}
+
+.season-anim-dash-glide {
+  animation: season-dash-glide 6s linear infinite;
+}
+
+.season-anim-ribbon-sheen {
+  animation: season-ribbon-sheen 4.5s ease-in-out infinite;
+}
+
+.season-anim-gradient-flow {
+  background-size: 200% 100%;
+  animation: season-gradient-flow 7s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .season-anim-hat-rock,
+  .season-anim-pendulum,
+  .season-anim-slow-spin,
+  .season-anim-heart-pulse,
+  .season-anim-spark-pulse,
+  .season-anim-flower-sway,
+  .season-anim-sticker-float,
+  .season-anim-dash-glide,
+  .season-anim-ribbon-sheen,
+  .season-anim-gradient-flow {
+    animation: none !important;
+  }
 }

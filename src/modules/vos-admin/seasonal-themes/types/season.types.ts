@@ -3,7 +3,7 @@ import type { PaletteKey } from "@/modules/public/site-season/palettes";
 import type { MotifConfig, MotifKeyOption } from "@/modules/public/site-season/motif-config";
 import type { BannerScope } from "@/modules/public/site-season/types";
 
-export type SeasonStatus = "pinned" | "live" | "scheduled" | "inactive";
+export type SeasonStatus = "pinned" | "live" | "scheduled" | "expired" | "inactive";
 
 export interface AdminSeasonRecord {
   season_id: number;

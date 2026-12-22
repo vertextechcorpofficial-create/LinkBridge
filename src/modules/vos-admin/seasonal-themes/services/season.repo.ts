@@ -117,13 +117,26 @@ export async function clearOtherPinsRepo(
   adminId: number,
   now: string
 ): Promise<void> {
-  const res = await listAdminSeasonsRepo();
-  if (!res.ok) return;
-  const others = res.rows.filter((r) => r.is_pinned && r.season_id !== exceptSeasonId);
+  const res = await directusSettled<{ data?: Record<string, unknown>[] }>(
+    `/items/${SITE_SEASON_TABLE}`,
+    {
+      query: "filter[deleted_at][_null]=true&filter[is_pinned][_eq]=1&fields=season_id,content_version&limit=50",
+    }
+  );
+  if (!res.ok || !Array.isArray(res.data?.data)) return;
+
+  const others = res.data.data
+    .map((r) => ({
+      season_id: Number(r.season_id),
+      content_version: Number(r.content_version ?? 1),
+    }))
+    .filter((r) => Number.isSafeInteger(r.season_id) && r.season_id > 0 && r.season_id !== exceptSeasonId);
+
   await Promise.all(
     others.map((r) =>
       updateSeasonRepo(r.season_id, {
         is_pinned: 0,
+        content_version: r.content_version + 1,
         updated_by_user_id: adminId,
         updated_at: now,
       })

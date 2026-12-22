@@ -7,7 +7,12 @@ import { useThemeSettings } from "@/components/theme/useThemeSettings";
 
 export function PublicBackgroundWrapper() {
   const pathname = usePathname();
-  const { activeSeasonMotif, activeMotifConfig, showSeasonalDecor } = useThemeSettings();
+  const {
+    activeSeasonMotif,
+    activeMotifConfig,
+    seasonColorSignature,
+    showSeasonalDecor,
+  } = useThemeSettings();
 
   // Keep test-background sandbox isolated for evaluating distinct background variants
   if (pathname?.startsWith("/test-background")) {
@@ -26,6 +31,7 @@ export function PublicBackgroundWrapper() {
       <SeasonalBackground
         config={activeMotifConfig}
         palette={activeSeasonMotif}
+        colorSignature={seasonColorSignature}
       />
     );
   }

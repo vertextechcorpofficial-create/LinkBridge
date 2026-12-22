@@ -14,6 +14,7 @@ import { Toaster } from "@/components/ui/sonner"
 import TopProgressBar from "@/components/shared/TopProgressBar"
 import RouteFetchGuard from "@/components/shared/RouteFetchGuard"
 import { NonceProvider } from "@/components/shared/NonceProvider"
+import { SeasonPreviewBar } from "@/components/seasonal/SeasonPreviewBar"
 import { getActiveSeason } from "@/modules/public/site-season/site-season.service"
 import { resolveMetadataBase } from "@/lib/seo"
 
@@ -72,14 +73,23 @@ export default async function RootLayout({
                     <TopProgressBar />
                     <RouteFetchGuard />
                     <ThemeSettingsProvider
+                        seasonKey={activeSeason?.seasonKey ?? null}
                         seasonId={activeSeason?.paletteKey ?? null}
                         seasonMotif={activeSeason?.motifKey ?? null}
                         seasonMotifConfig={activeSeason?.motifConfig ?? null}
                         seasonDecorEnabled={activeSeason?.decorEnabled ?? false}
+                        seasonColorSignature={
+                            activeSeason
+                                ? `${activeSeason.paletteKey}:${activeSeason.customCss ?? ""}`
+                                : null
+                        }
                     >
                         <RealtimeProvider>
                             {children}
                         </RealtimeProvider>
+                        {activeSeason?.isPreview && (
+                            <SeasonPreviewBar seasonKey={activeSeason.seasonKey} />
+                        )}
                     </ThemeSettingsProvider>
 
                     {/* Global toast host (Sonner / shadcn) — offset below sticky mobile header */}

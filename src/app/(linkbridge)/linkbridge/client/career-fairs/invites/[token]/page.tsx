@@ -31,6 +31,7 @@ import {
   XCircle,
 } from "lucide-react";
 import { formatDisplayDateTime } from "@/lib/datetime";
+import { sanitizeHtml } from "@/lib/sanitize-html";
 import type {
   CareerFairMeetingFormat,
   CareerFairQueueMode,
@@ -246,7 +247,7 @@ export default function ClientCareerFairInvitePage() {
                     </h3>
                     <div
                       className="prose prose-sm dark:prose-invert max-w-none text-sm"
-                      dangerouslySetInnerHTML={{ __html: view.event.description }}
+                      dangerouslySetInnerHTML={{ __html: sanitizeHtml(view.event.description) }}
                     />
                   </div>
                 )}

@@ -23,6 +23,7 @@ import {
   Video,
 } from "lucide-react";
 import { formatDisplayDateTime } from "@/lib/datetime";
+import { sanitizeHtml } from "@/lib/sanitize-html";
 import type { AdminCareerFairEventStatus } from "../types/admin-career-fairs.types";
 import { useAdminCareerFairsContext } from "../providers/AdminCareerFairsProvider";
 import { useAdminEventBooths } from "../hooks/useAdminEventBooths";
@@ -230,7 +231,7 @@ export function AdminEventManageDrawer() {
                 {selectedEvent.description ? (
                   <div
                     className="prose prose-sm dark:prose-invert max-w-none text-sm"
-                    dangerouslySetInnerHTML={{ __html: selectedEvent.description }}
+                    dangerouslySetInnerHTML={{ __html: sanitizeHtml(selectedEvent.description) }}
                   />
                 ) : (
                   <p className="text-xs text-muted-foreground">No description provided.</p>

@@ -14,6 +14,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { ArrowRight, Ban, Calendar, Clock, Edit3, ExternalLink, MapPin, Video } from "lucide-react";
 import { formatDisplayDateTime } from "@/lib/datetime";
+import { sanitizeHtml } from "@/lib/sanitize-html";
 import type { CareerFairEventStatus } from "../types/career-fairs.types";
 import { useSchoolCareerFairsContext } from "../providers/SchoolCareerFairsProvider";
 import { useEventEmployerBooths } from "../hooks/useEventEmployerBooths";
@@ -217,7 +218,7 @@ export function EventManageDrawer() {
                 {selectedEvent.description ? (
                   <div
                     className="prose prose-sm dark:prose-invert max-w-none text-sm"
-                    dangerouslySetInnerHTML={{ __html: selectedEvent.description }}
+                    dangerouslySetInnerHTML={{ __html: sanitizeHtml(selectedEvent.description) }}
                   />
                 ) : (
                   <p className="text-xs text-muted-foreground">No description provided.</p>

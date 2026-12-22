@@ -62,7 +62,7 @@ export default function SharedEmptyState({
       {action && (
         <Link
           href={action.href}
-          className="inline-flex items-center justify-center rounded-full bg-gradient-to-r from-primary via-[var(--season-via)] to-[var(--season-to)] px-5 py-2.5 text-sm font-semibold text-primary-foreground shadow-md shadow-primary/20 transition-all hover:brightness-110 active:scale-[0.98]"
+          className="inline-flex items-center justify-center rounded-full bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground shadow-md shadow-primary/20 transition-all hover:bg-primary/90 active:scale-[0.98]"
         >
           {action.label}
         </Link>

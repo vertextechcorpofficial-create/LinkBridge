@@ -1,4 +1,5 @@
 // src/app/(public)/layout.tsx
+import { connection } from "next/server";
 import { Header } from "@/components/layout/header";
 import { Footer } from "@/components/layout/footer";
 import { PublicMotionProvider } from "@/components/shared/MotionContainer";
@@ -16,6 +17,7 @@ export default async function PublicLayout({
 }: {
   children: React.ReactNode;
 }) {
+  await connection();
   const [initialCompany, initialSession, activeSeason] = await Promise.all([
     getPrimaryPlatformCompanyServer().catch(() => null),
     getInitialPublicAuthSession().catch(() => null),

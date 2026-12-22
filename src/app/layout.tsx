@@ -1,5 +1,6 @@
 // src/app/layout.tsx
 import type { Metadata } from "next"
+import { headers } from "next/headers"
 import { Geist, Geist_Mono } from "next/font/google"
 import "./globals.css"
 import { config } from '@fortawesome/fontawesome-svg-core'
@@ -12,6 +13,7 @@ import { RealtimeProvider } from "@/modules/shared/providers/RealtimeProvider"
 import { Toaster } from "@/components/ui/sonner"
 import TopProgressBar from "@/components/shared/TopProgressBar"
 import RouteFetchGuard from "@/components/shared/RouteFetchGuard"
+import { NonceProvider } from "@/components/shared/NonceProvider"
 import { getActiveSeason } from "@/modules/public/site-season/site-season.service"
 import { resolveMetadataBase } from "@/lib/seo"
 
@@ -45,6 +47,7 @@ export default async function RootLayout({
 }: Readonly<{
     children: React.ReactNode
 }>) {
+    const nonce = (await headers()).get("x-nonce") ?? undefined
     const activeSeason = await getActiveSeason()
 
     return (
@@ -58,12 +61,14 @@ export default async function RootLayout({
                 {activeSeason?.customCss && (
                     <style
                         id="lb-custom-season"
+                        nonce={nonce}
                         dangerouslySetInnerHTML={{ __html: activeSeason.customCss }}
                     />
                 )}
             </head>
             <body className={`${geistSans.variable} ${geistMono.variable} antialiased`}>
-                <ThemeProvider>
+                <NonceProvider nonce={nonce}>
+                    <ThemeProvider nonce={nonce}>
                     <TopProgressBar />
                     <RouteFetchGuard />
                     <ThemeSettingsProvider
@@ -82,7 +87,8 @@ export default async function RootLayout({
                         position="top-right"
                         mobileOffset={{ top: "4.5rem", left: "1rem", right: "1rem" }}
                     />
-                </ThemeProvider>
+                    </ThemeProvider>
+                </NonceProvider>
             </body>
         </html>
     )

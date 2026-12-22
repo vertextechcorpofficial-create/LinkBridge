@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Script from "next/script";
+import { useNonce } from "@/components/shared/NonceProvider";
 import { cn } from "@/lib/utils";
 
 interface TurnstileWidgetProps {
@@ -42,6 +43,7 @@ export function TurnstileWidget({
   const widgetIdRef = useRef<string | null>(null);
   const [scriptLoaded, setScriptLoaded] = useState(false);
   const [scriptFailed, setScriptFailed] = useState(false);
+  const nonce = useNonce();
 
   const onVerifyRef = useRef(onVerify);
   const onExpireRef = useRef(onExpire);
@@ -104,6 +106,7 @@ export function TurnstileWidget({
     <div className={cn("my-2 flex flex-col items-center justify-center min-h-[65px]", className)}>
       <Script
         src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit"
+        nonce={nonce}
         async
         defer
         onLoad={() => setScriptLoaded(true)}

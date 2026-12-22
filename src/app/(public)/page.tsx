@@ -1,5 +1,6 @@
 // src/app/(public)/page.tsx
 import type { Metadata } from "next";
+import { headers } from "next/headers";
 import Link from "next/link";
 import {
   MapPin,
@@ -500,15 +501,18 @@ export default async function Page() {
     typeof faqSection.content_json?.maxItems === "number"
       ? faqSection.content_json.maxItems
       : 4;
+  const nonce = (await headers()).get("x-nonce") ?? undefined;
 
   return (
     <div className="relative isolate min-h-screen text-foreground font-sans selection:bg-muted">
       <script
         type="application/ld+json"
+        nonce={nonce}
         dangerouslySetInnerHTML={{ __html: serializeJsonLd(websiteJsonLd) }}
       />
       <script
         type="application/ld+json"
+        nonce={nonce}
         dangerouslySetInnerHTML={{ __html: serializeJsonLd(organizationJsonLd) }}
       />
       <ScrollProgressBeam />

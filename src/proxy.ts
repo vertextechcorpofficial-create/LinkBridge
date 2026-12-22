@@ -8,14 +8,122 @@ import { handleSeasonPreview } from "@/modules/public/site-season/season-preview
 
 const COOKIE_NAME = "vos_sync_access_token";
 const PROTECTED_PREFIXES = ["/dashboard", "/scm", "/fm", "/hrm", "/bia", "/arf", "/cafeteria", "/linkbridge", "/main-dashboard"];
+const AUTH_OR_SENSITIVE_PREFIXES = [
+    "/login",
+    "/signup",
+    "/forgot-password",
+    "/auth",
+    "/cancelled",
+    "/school-register",
+    "/student-register",
+];
 const PUBLIC_FILE = /\.(.*)$/;
+
+function extractOrigin(raw?: string): string | null {
+    const trimmed = raw?.trim();
+    if (!trimmed) return null;
+    try {
+        const parsed = new URL(trimmed);
+        if (parsed.protocol !== "http:" && parsed.protocol !== "https:") return null;
+        return parsed.origin;
+    } catch {
+        return null;
+    }
+}
+
+function buildCspHeader(nonce: string, isDev: boolean): string {
+    const extraOrigins = Array.from(
+        new Set(
+            [extractOrigin(process.env.DIRECTUS_URL), extractOrigin(process.env.NEXT_PUBLIC_API_BASE_URL)].filter(
+                (origin): origin is string => Boolean(origin)
+            )
+        )
+    );
+    const extraImgOrigins = extraOrigins.length > 0 ? ` ${extraOrigins.join(" ")}` : "";
+
+    const directives = [
+        "default-src 'self'",
+        `script-src 'self' 'nonce-${nonce}' 'strict-dynamic' https://challenges.cloudflare.com${isDev ? " 'unsafe-eval'" : ""}`,
+        `style-src 'self' ${isDev ? "'unsafe-inline'" : `'nonce-${nonce}'`}`,
+        "style-src-attr 'unsafe-inline'",
+        `img-src 'self' data: blob: https://lh3.googleusercontent.com https://media.licdn.com https://platform-lookaside.fbsbx.com${extraImgOrigins}`,
+        "font-src 'self' data:",
+        `connect-src 'self' https://challenges.cloudflare.com${isDev ? " ws:" : ""}`,
+        "frame-src 'self' https://challenges.cloudflare.com",
+        "worker-src 'self' blob:",
+        "object-src 'none'",
+        "base-uri 'self'",
+        "form-action 'self'",
+        "frame-ancestors 'self'",
+    ];
+
+    return directives.join("; ");
+}
 
 function isProtectedPath(pathname: string) {
     const pathLower = pathname.toLowerCase();
     return PROTECTED_PREFIXES.some((p) => pathLower === p || pathLower.startsWith(`${p}/`));
 }
 
+function isAuthOrSensitivePath(pathname: string) {
+    const pathLower = pathname.toLowerCase();
+    return AUTH_OR_SENSITIVE_PREFIXES.some((p) => pathLower === p || pathLower.startsWith(`${p}/`));
+}
+
+function isOAuthPopupRoute(pathname: string) {
+    const pathLower = pathname.toLowerCase();
+    return (
+        pathLower === "/auth/popup-callback" ||
+        pathLower.startsWith("/auth/popup-callback/") ||
+        pathLower.startsWith("/api/auth/")
+    );
+}
+
+function applySecurityHeaders(response: NextResponse, cspValue: string, pathname: string): NextResponse {
+    response.headers.set("Content-Security-Policy", cspValue);
+    response.headers.set("X-Frame-Options", "SAMEORIGIN");
+    response.headers.set("X-Content-Type-Options", "nosniff");
+    response.headers.set("Strict-Transport-Security", "max-age=31536000; includeSubDomains; preload");
+    response.headers.set(
+        "Cross-Origin-Opener-Policy",
+        isOAuthPopupRoute(pathname) ? "unsafe-none" : "same-origin-allow-popups"
+    );
+    response.headers.set("Referrer-Policy", "strict-origin-when-cross-origin");
+    response.headers.set("Permissions-Policy", "camera=(self), microphone=(), geolocation=(self)");
+
+    if (
+        !pathname.startsWith("/_next") &&
+        !PUBLIC_FILE.test(pathname) &&
+        (isProtectedPath(pathname) || isAuthOrSensitivePath(pathname))
+    ) {
+        response.headers.set("Cache-Control", "no-store, no-cache, must-revalidate");
+        response.headers.set("Pragma", "no-cache");
+    }
+
+    return response;
+}
+
 export async function proxy(req: NextRequest) {
+    const nonce = Buffer.from(crypto.randomUUID()).toString("base64");
+    const isDev = process.env.NODE_ENV !== "production";
+    const cspValue = buildCspHeader(nonce, isDev);
+
+    const requestHeaders = new Headers(req.headers);
+    requestHeaders.set("x-nonce", nonce);
+    requestHeaders.set("Content-Security-Policy", cspValue);
+
+    const nextResponse = () =>
+        NextResponse.next({
+            request: {
+                headers: requestHeaders,
+            },
+        });
+
+    const response = await handleProxy(req, nextResponse);
+    return applySecurityHeaders(response, cspValue, req.nextUrl.pathname);
+}
+
+async function handleProxy(req: NextRequest, nextResponse: () => NextResponse): Promise<NextResponse> {
     const { pathname } = req.nextUrl;
 
     if (
@@ -28,7 +136,7 @@ export async function proxy(req: NextRequest) {
     }
 
     if (isDevAuthBypassEnabled()) {
-        return NextResponse.next();
+        return nextResponse();
     }
 
     if (
@@ -40,7 +148,7 @@ export async function proxy(req: NextRequest) {
         pathname.startsWith("/api/health") ||
         PUBLIC_FILE.test(pathname)
     ) {
-        return NextResponse.next();
+        return nextResponse();
     }
 
     if (pathname === "/login" || pathname === "/signup") {
@@ -66,7 +174,7 @@ export async function proxy(req: NextRequest) {
                 const nextParam = req.nextUrl.searchParams.get("next");
                 if (nextParam && nextParam === roleDashboard) {
                     const isHttps = req.headers.get("x-forwarded-proto") === "https" || req.nextUrl.protocol === "https:";
-                    const response = NextResponse.next();
+                    const response = nextResponse();
                     response.cookies.delete(COOKIE_NAME);
                     response.cookies.set({
                         name: COOKIE_NAME,
@@ -88,7 +196,7 @@ export async function proxy(req: NextRequest) {
             } catch {
                 // Stale or invalid token — clear and proceed to login/signup page
                 const isHttps = req.headers.get("x-forwarded-proto") === "https" || req.nextUrl.protocol === "https:";
-                const response = NextResponse.next();
+                const response = nextResponse();
                 response.cookies.delete(COOKIE_NAME);
                 response.cookies.set({
                     name: COOKIE_NAME,
@@ -103,7 +211,7 @@ export async function proxy(req: NextRequest) {
                 return response;
             }
         }
-        return NextResponse.next();
+        return nextResponse();
     }
 
     if (
@@ -112,11 +220,11 @@ export async function proxy(req: NextRequest) {
         pathname.startsWith("/api/auth/logout") ||
         pathname.startsWith("/api/auth/google")
     ) {
-        return NextResponse.next();
+        return nextResponse();
     }
 
     if (!isProtectedPath(pathname)) {
-        return NextResponse.next();
+        return nextResponse();
     }
 
     const token = req.cookies.get(COOKIE_NAME)?.value;
@@ -242,10 +350,10 @@ export async function proxy(req: NextRequest) {
             return NextResponse.redirect(url);
         }
 
-        const response = NextResponse.next();
+        const response = nextResponse();
 
         // Prevent browser caching (bfcache) so the back button forces a new request to proxy
-        response.headers.set("Cache-Control", "no-store, max-age=0");
+        response.headers.set("Cache-Control", "no-store, no-cache, must-revalidate");
 
         return response;
     } catch (err) {
